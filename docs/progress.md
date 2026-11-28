@@ -213,10 +213,11 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] C6 Small fixes (2026-11-27): "the original recipe" in the scaled line, a source label on every card and Image / By me in Filters (D52), smaller similar cards, a one-row header on a phone
 - [x] C7 The header in one row from 375 px: larger tab text on a phone, lower tabs, the ready count on its corner; Write a recipe floats below 1024 px
 - [x] C8 Several photos as one recipe: a picture button in the paste box opens a dialog where photos are dropped or chosen, wait as thumbnails (added or removed one at a time), and its Pinch it sends them as one import
+- [x] C9 A tag of the user's own in the editor's Tags sheet: lower case, one tag whatever the case, none added twice (D53)
 
 ## The launch audit (docs/ux/launch-audit.md, 2026-11-30)
 
-- [ ] LA1 The Pinching toast takes the import's id, and a Save after the draft is gone says "No draft yet" (`flows-1`)
+- [x] LA1 The Pinching toast takes the import's id, and a Save after the draft is gone says "No draft yet" (`flows-1`)
 
 ## M11 — Pinch online (design §15, §8.3, D31–D38)
 
