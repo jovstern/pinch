@@ -75,6 +75,8 @@ export const he: Translation<typeof en> = {
     chosenPhotos: "התמונות שנבחרו",
     photo: "תמונה {{number}}",
     removePhoto: "להסיר את תמונה {{number}}",
+    photosFull: "{{max}} תמונות, המקסימום למתכון אחד",
+    photosRefused: "עד {{max}} תמונות בסך הכול (PNG,‏ JPEG או WebP), עד {{megabytes}} MB כל אחת.",
     uploadHelp: {
       label: "על העלאת תמונות",
       what: "צילום של דף מתוך ספר בישול או של כרטיס מתכון בכתב יד, או צילומי מסך של פוסט שהקישור שלו לא עובד.",

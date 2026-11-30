@@ -937,7 +937,9 @@ test("more than 4 photos, across picks, or one too big, are refused before anyth
     screenshot("4.png"),
     screenshot("5.png"),
   ]);
-  expect(await screen.findByRole("alert")).toHaveTextContent(messages.screenshots);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Up to 4 photos in all (PNG, JPEG or WebP), up to 10 MB each.",
+  );
   // The pick that didn't fit is left out whole; the three before it stay.
   expect(
     within(screen.getByRole("group", { name: "Chosen photos" })).getAllByRole("img"),
@@ -946,11 +948,13 @@ test("more than 4 photos, across picks, or one too big, are refused before anyth
   const big = screenshot("big.png");
   Object.defineProperty(big, "size", { value: 11_000_000 });
   await userEvent.upload(screen.getByLabelText("Add another photo"), [big]);
-  expect(screen.getByRole("alert")).toHaveTextContent(messages.screenshots);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Up to 4 photos in all (PNG, JPEG or WebP), up to 10 MB each.",
+  );
   expect(sentForms(fetch)).toHaveLength(0);
 });
 
-test("with 4 photos chosen, the picker takes no more", async () => {
+test("with 4 photos chosen, the picker says so and doesn't open", async () => {
   stubApi([[]]);
   renderScreenshots();
 
@@ -958,13 +962,80 @@ test("with 4 photos chosen, the picker takes no more", async () => {
     screen.getByLabelText("Or upload photos of a recipe"),
     ["1", "2", "3", "4"].map((n) => screenshot(`${n}.png`)),
   );
-  const picker = screen.getByLabelText("Add another photo");
+  // It says why, and its click doesn't open the device's picker.
+  const picker = screen.getByLabelText("4 photos, the most for one recipe");
   expect(picker).toHaveAttribute("aria-disabled", "true");
-  await userEvent.upload(picker, [screenshot("5.png")]);
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+  picker.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
 
   expect(
     within(screen.getByRole("group", { name: "Chosen photos" })).getAllByRole("img"),
   ).toHaveLength(4);
+});
+
+test("a refused pick's message goes once the photos already chosen are sent", async () => {
+  stubApi([[]], () =>
+    Response.json({ error: { fields: { images: "Not an image." } } }, { status: 400 }),
+  );
+  renderScreenshots();
+
+  await userEvent.upload(
+    screen.getByLabelText("Or upload photos of a recipe"),
+    ["1", "2", "3"].map((n) => screenshot(`${n}.png`)),
+  );
+  await userEvent.upload(screen.getByLabelText("Add another photo"), [
+    screenshot("4.png"),
+    screenshot("5.png"),
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  // The API's reason for these photos, not the pick's.
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not an image.");
+});
+
+test("Pinch it under the photos says how many it sends", async () => {
+  stubApi([[]]);
+  renderScreenshots();
+
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
+    screenshot("one.png"),
+    screenshot("two.png"),
+  ]);
+
+  expect(screen.getByRole("button", { name: "Pinch it" })).toHaveAccessibleDescription("2 images");
+});
+
+test("a send that ends after focus moved on leaves focus where it is", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string, init?: RequestInit) => {
+      if (init?.method === "POST") return new Promise<Response>((resolve) => (answer = resolve));
+      if (path === "/api/imports") return Promise.resolve(Response.json({ items: [] }));
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <input aria-label="Elsewhere" />
+        <ScreenshotsUpload />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+  await userEvent.click(screen.getByLabelText("Elsewhere"));
+  answer(Response.json(importOf({}), { status: 202 }));
+
+  await waitFor(() => {
+    expect(screen.queryByRole("group", { name: "Chosen photos" })).not.toBeInTheDocument();
+  });
+  expect(screen.getByLabelText("Elsewhere")).toHaveFocus();
 });
 
 test("the API's reason for refusing the photos is shown, tied to the picker, and they're kept", async () => {

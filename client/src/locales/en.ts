@@ -94,6 +94,9 @@ export const en = {
     chosenPhotos: "Chosen photos",
     photo: "Photo {{number}}",
     removePhoto: "Remove photo {{number}}",
+    // With as many as one import takes, and a pick that would go past it or isn't a picture.
+    photosFull: "{{max}} photos, the most for one recipe",
+    photosRefused: "Up to {{max}} photos in all (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
     // The (i) beside it: its name, then what can be sent, the limits, and what comes of it.
     uploadHelp: {
       label: "About uploading photos",

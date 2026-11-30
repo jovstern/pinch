@@ -32,8 +32,10 @@ export function ScreenshotsUpload() {
   // Only the local check is kept; the send's failure is the mutation's own.
   const [refused, setRefused] = useState(false);
   const errorId = useId();
+  const countId = useId();
   // Where focus goes once the ✕ pressed or Pinch it is gone, so it isn't lost to the page.
   const pickerRef = useRef<HTMLInputElement>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
   const upload = useMutation({
     mutationFn: (files: File[]) => {
       const form = new FormData();
@@ -41,8 +43,10 @@ export function ScreenshotsUpload() {
       return sendForm("/api/imports/screenshots", form, ImportSchema);
     },
     onSuccess: (job) => {
+      // Only if focus is still on the group's Pinch it: a send takes seconds on a phone, and the
+      // user may have moved on to the paste box.
+      if (groupRef.current?.contains(document.activeElement)) pickerRef.current?.focus();
       setPhotos([]);
-      pickerRef.current?.focus();
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
       toastPinching(() => cancelImport(queryClient, job.id));
@@ -74,6 +78,13 @@ export function ScreenshotsUpload() {
     pickerRef.current?.focus();
   }
 
+  // Its words say what a pick does now; with 4, why it takes no more.
+  function pickerLabel() {
+    if (photos.length === 0) return t("imports.addScreenshots");
+    if (full) return t("imports.photosFull", { max: MAX_SCREENSHOTS });
+    return t("imports.addAnotherPhoto");
+  }
+
   const message = errorMessage(refused, upload.error);
   // A day's limit is a quiet note, as under the paste box; the rest are errors.
   const limit = refused ? undefined : limitNote(upload.error);
@@ -96,7 +107,7 @@ export function ScreenshotsUpload() {
           className="relative cursor-pointer px-0 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-aria-disabled:cursor-not-allowed has-aria-disabled:opacity-60"
         >
           <label dir={dir}>
-            {photos.length === 0 ? t("imports.addScreenshots") : t("imports.addAnotherPhoto")}
+            {pickerLabel()}
             <input
               ref={pickerRef}
               type="file"
@@ -148,12 +159,15 @@ export function ScreenshotsUpload() {
       {photos.length > 0 && (
         // In the order they'll be read, the first (the recipe's picture) on the left, as the row.
         // A named group, so its Pinch it is told from the paste box's.
+        // The gaps (16 px) are wider than a ✕'s touch area reaches past its thumbnail (14 px), so
+        // a tap on the picker or Pinch it never lands on a ✕.
         <div
+          ref={groupRef}
           role="group"
           aria-label={t("imports.chosenPhotos")}
-          className="mt-2 flex flex-wrap items-center gap-3"
+          className="mt-4 flex flex-wrap items-center gap-4"
         >
-          <ul className="flex flex-wrap gap-3">
+          <ul className="flex flex-wrap gap-4">
             {photos.map((file, index) => (
               // By place: the same file can be chosen twice, and the thumbnail follows its file.
               <li key={index} className="relative">
@@ -164,7 +178,7 @@ export function ScreenshotsUpload() {
                   variant="secondary"
                   aria-label={t("imports.removePhoto", { number: index + 1 })}
                   aria-disabled={upload.isPending}
-                  className="absolute -end-2 -top-2 size-6 min-h-6 rounded-full p-0 shadow-sm after:absolute after:-inset-2.5 after:content-['']"
+                  className="absolute -end-1 -top-1 size-6 min-h-6 rounded-full p-0 shadow-sm after:absolute after:-inset-2.5 after:content-['']"
                   onClick={() => {
                     remove(index);
                   }}
@@ -180,24 +194,38 @@ export function ScreenshotsUpload() {
             variant="outline"
             aria-disabled={upload.isPending}
             aria-busy={upload.isPending}
+            // How many it sends, so it's told from the paste box's Pinch it in a list of buttons.
+            aria-describedby={countId}
             onClick={() => {
-              if (!upload.isPending) upload.mutate(photos);
+              if (upload.isPending) return;
+              // A refused pick's message was about that pick, not these photos.
+              setRefused(false);
+              upload.mutate(photos);
             }}
           >
             {/* English in Hebrew too (§16.8), as the paste box's. */}
             {upload.isPending ? t("imports.sending") : <span lang="en">Pinch it</span>}
           </Button>
+          <span id={countId} hidden>
+            {t("imports.images", { count: photos.length })}
+          </span>
         </div>
       )}
     </div>
   );
 }
 
-// The pick refused here, or as the paste box says a failed send: the API's message for the
-// files, the day's cap (the user's or everyone's), or a plain retry. The files' message is
-// shared's, said in the page's language (design §16.7).
+// The pick refused here (its own words: the limit counts the photos already chosen), or as the
+// paste box says a failed send: the API's message for the files, the day's cap (the user's or
+// everyone's), or a plain retry. The API's message is shared's, said in the page's language
+// (design §16.7).
 function errorMessage(refused: boolean, error: Error | null): ReactNode {
-  if (refused) return i18next.t("validation.screenshots");
+  if (refused) {
+    return i18next.t("imports.photosRefused", {
+      max: MAX_SCREENSHOTS,
+      megabytes: MAX_SCREENSHOT_BYTES / 1_000_000,
+    });
+  }
   if (!error) return undefined;
   if (error instanceof ApiError && error.fields.images) return serverMessage(error.fields.images);
   return limitNote(error) ?? i18next.t("imports.couldntSendThese");
