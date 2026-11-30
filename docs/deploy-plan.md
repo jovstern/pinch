@@ -86,6 +86,11 @@ What the household needs is: see a reel, press Share, pick Pinch. In order of co
 the Shortcut proves too clumsy on the household's iPhones. Still open: which phones the
 household uses. All Android means step 3 isn't needed at all.
 
+Steps 1 to 3 add to the same responsive site that goes online in stage A; they are not a
+second app. They come **after the domain (stage B)**, as an installed PWA and the Shortcut are
+tied to the address: installed from `fly.dev`, the move to the domain would leave the icons and
+the Shortcut on the old address, and everyone would reinstall and sign in again.
+
 ## 4. Next.js or TanStack Start?
 
 ### What Pinch is today
