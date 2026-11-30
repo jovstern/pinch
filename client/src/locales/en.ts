@@ -88,14 +88,20 @@ export const en = {
     // globalLimitMessage, which the toasts show), chosen by its code (design §16.7).
     dailyLimit: "You've sent {{cap}} imports today. Try again tomorrow.",
     globalLimit: "Pinch has read all it can for today. Try again tomorrow.",
-    addScreenshots: "Or upload a photo of a recipe",
+    addScreenshots: "Or upload photos of a recipe",
+    // Its label once photos are chosen, then the chosen ones: their list, each one, and its ✕.
+    addAnotherPhoto: "Add another photo",
+    chosenPhotos: "Chosen photos",
+    photo: "Photo {{number}}",
+    removePhoto: "Remove photo {{number}}",
     // The (i) beside it: its name, then what can be sent, the limits, and what comes of it.
     uploadHelp: {
-      label: "About uploading a photo",
+      label: "About uploading photos",
       what: "A photo of a cookbook page or a handwritten card, or screenshots of a post whose link doesn't work.",
-      limits: "Up to {{max}} pictures at once (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
+      limits:
+        "Up to {{max}} pictures for one recipe (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
       after:
-        "Pinch reads them into a draft for you to review. The first picture becomes the recipe's picture.",
+        "Pinch reads them into one draft for you to review. The first picture becomes the recipe's picture.",
     },
     couldntSendThese: "We couldn't send these. Try again.",
     // The (i) under Pinch it (LazyPasteHelp; hidden for now, ImportPage): its name, then where on each app the share menu is (its

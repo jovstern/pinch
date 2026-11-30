@@ -339,16 +339,18 @@ test("the heading counts what's ready, in progress and failed, a stalled one as 
   ).toBeInTheDocument();
 });
 
-test("under the box, a photo of a recipe can be uploaded, and its (i) says what to send", async () => {
+test("under the box, photos of a recipe can be uploaded, and its (i) says what to send", async () => {
   stubApi([[]]);
   renderApp("/");
 
-  const picker = await screen.findByLabelText("Or upload a photo of a recipe");
+  const picker = await screen.findByLabelText("Or upload photos of a recipe");
   expect(picker).toHaveAttribute("type", "file");
-  await userEvent.click(screen.getByRole("button", { name: "About uploading a photo" }));
-  const help = await screen.findByRole("dialog", { name: "About uploading a photo" });
+  await userEvent.click(screen.getByRole("button", { name: "About uploading photos" }));
+  const help = await screen.findByRole("dialog", { name: "About uploading photos" });
   expect(
-    within(help).getByText("Up to 4 pictures at once (PNG, JPEG or WebP), up to 10 MB each."),
+    within(help).getByText(
+      "Up to 4 pictures for one recipe (PNG, JPEG or WebP), up to 10 MB each.",
+    ),
   ).toBeVisible();
   expect(within(help).getByText(/A photo of a cookbook page/)).toBeVisible();
 });
@@ -852,6 +854,10 @@ test("polling runs only while the worker has a link in hand", () => {
 
 const screenshot = (name: string) => new File(["png"], name, { type: "image/png" });
 
+// jsdom has no blob: URLs; a chosen photo's thumbnail only needs one to show.
+URL.createObjectURL = () => "blob:photo";
+URL.revokeObjectURL = () => undefined;
+
 // The picker on its own, above the queue as on the page: its sends without the paste box's.
 function renderScreenshots() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -865,55 +871,119 @@ function renderScreenshots() {
   );
 }
 
-test("chosen screenshots are sent at once, as a form, and show in the list", async () => {
+const sentForms = (fetch: ReturnType<typeof stubApi>) =>
+  fetch.mock.calls.filter(([path]) => path === "/api/imports/screenshots");
+
+test("chosen photos wait under the picker, more can be added, and Pinch it sends them as one import", async () => {
   const shots = importOf({ input: { type: "images", count: 2 } });
   const fetch = stubApi([[], [shots]], () => Response.json(shots, { status: 202 }));
   renderScreenshots();
 
-  await userEvent.upload(screen.getByLabelText("Or upload a photo of a recipe"), [
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.upload(screen.getByLabelText("Add another photo"), [screenshot("two.png")]);
+
+  const chosen = screen.getByRole("group", { name: "Chosen photos" });
+  expect(within(chosen).getByRole("img", { name: "Photo 1" })).toBeInTheDocument();
+  expect(within(chosen).getByRole("img", { name: "Photo 2" })).toBeInTheDocument();
+  expect(sentForms(fetch)).toHaveLength(0);
+
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  const body = sentForms(fetch)[0]?.[1]?.body;
+  if (!(body instanceof FormData)) throw new Error("No form was sent.");
+  expect(body.getAll("images").map((file) => (file instanceof File ? file.name : file))).toEqual([
+    "one.png",
+    "two.png",
+  ]);
+  expect(await screen.findByText("Screenshots")).toBeInTheDocument();
+  expect(screen.getByText("2 images")).toBeInTheDocument();
+  // Sent, they're gone from under the picker, which has its first words and focus back.
+  expect(screen.queryByRole("group", { name: "Chosen photos" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Or upload photos of a recipe")).toHaveFocus();
+});
+
+test("a chosen photo can be removed before sending, and focus goes back to the picker", async () => {
+  const fetch = stubApi([[]]);
+  renderScreenshots();
+
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
     screenshot("one.png"),
     screenshot("two.png"),
   ]);
+  await userEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
 
-  const body = fetch.mock.calls.find(([path]) => path === "/api/imports/screenshots")?.[1]?.body;
-  if (!(body instanceof FormData)) throw new Error("No form was sent.");
-  expect(body.getAll("images")).toHaveLength(2);
-  expect(await screen.findByText("Screenshots")).toBeInTheDocument();
-  expect(screen.getByText("2 images")).toBeInTheDocument();
+  const chosen = screen.getByRole("group", { name: "Chosen photos" });
+  expect(within(chosen).getAllByRole("img")).toHaveLength(1);
+  expect(screen.getByLabelText("Add another photo")).toHaveFocus();
+
+  await userEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+
+  expect(screen.queryByRole("group", { name: "Chosen photos" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Or upload photos of a recipe")).toHaveFocus();
+  expect(sentForms(fetch)).toHaveLength(0);
 });
 
-test("more than 4 screenshots, or one too big, are refused before anything is sent", async () => {
+test("more than 4 photos, across picks, or one too big, are refused before anything is sent", async () => {
   const fetch = stubApi([[]]);
   renderScreenshots();
-  const picker = screen.getByLabelText("Or upload a photo of a recipe");
 
   await userEvent.upload(
-    picker,
-    ["1", "2", "3", "4", "5"].map((n) => screenshot(`${n}.png`)),
+    screen.getByLabelText("Or upload photos of a recipe"),
+    ["1", "2", "3"].map((n) => screenshot(`${n}.png`)),
   );
+  await userEvent.upload(screen.getByLabelText("Add another photo"), [
+    screenshot("4.png"),
+    screenshot("5.png"),
+  ]);
   expect(await screen.findByRole("alert")).toHaveTextContent(messages.screenshots);
+  // The pick that didn't fit is left out whole; the three before it stay.
+  expect(
+    within(screen.getByRole("group", { name: "Chosen photos" })).getAllByRole("img"),
+  ).toHaveLength(3);
 
   const big = screenshot("big.png");
   Object.defineProperty(big, "size", { value: 11_000_000 });
-  await userEvent.upload(picker, [big]);
+  await userEvent.upload(screen.getByLabelText("Add another photo"), [big]);
   expect(screen.getByRole("alert")).toHaveTextContent(messages.screenshots);
-  expect(fetch).not.toHaveBeenCalledWith("/api/imports/screenshots", expect.anything());
+  expect(sentForms(fetch)).toHaveLength(0);
 });
 
-test("the API's reason for refusing the screenshots is shown, and tied to the picker", async () => {
+test("with 4 photos chosen, the picker takes no more", async () => {
+  stubApi([[]]);
+  renderScreenshots();
+
+  await userEvent.upload(
+    screen.getByLabelText("Or upload photos of a recipe"),
+    ["1", "2", "3", "4"].map((n) => screenshot(`${n}.png`)),
+  );
+  const picker = screen.getByLabelText("Add another photo");
+  expect(picker).toHaveAttribute("aria-disabled", "true");
+  await userEvent.upload(picker, [screenshot("5.png")]);
+
+  expect(
+    within(screen.getByRole("group", { name: "Chosen photos" })).getAllByRole("img"),
+  ).toHaveLength(4);
+});
+
+test("the API's reason for refusing the photos is shown, tied to the picker, and they're kept", async () => {
   stubApi([[]], () =>
     Response.json({ error: { fields: { images: "Not an image." } } }, { status: 400 }),
   );
   renderScreenshots();
 
-  const picker = screen.getByLabelText("Or upload a photo of a recipe");
-  await userEvent.upload(picker, [screenshot("one.png")]);
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Not an image.");
-  expect(picker).toHaveAccessibleDescription(/Not an image\./);
+  expect(screen.getByLabelText("Add another photo")).toHaveAccessibleDescription(/Not an image\./);
+  expect(screen.getByRole("img", { name: "Photo 1" })).toBeInTheDocument();
 });
 
-test("a pick while screenshots are sending sends nothing more", async () => {
+test("while photos are sending, nothing can be added, removed or sent again", async () => {
   // A send that waits until the test answers it.
   let answer: (response: Response) => void = () => undefined;
   const fetch = vi.fn((path: string, init?: RequestInit) => {
@@ -924,36 +994,43 @@ test("a pick while screenshots are sending sends nothing more", async () => {
   vi.stubGlobal("fetch", fetch);
   renderScreenshots();
 
-  await userEvent.upload(screen.getByLabelText("Or upload a photo of a recipe"), [
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
     screenshot("one.png"),
   ]);
-  await userEvent.upload(await screen.findByLabelText("Sending…"), [screenshot("two.png")]);
-  answer(Response.json(importOf({}), { status: 202 }));
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+  const sending = await screen.findByRole("button", { name: "Sending…" });
+  await userEvent.click(sending);
+  await userEvent.upload(screen.getByLabelText("Add another photo"), [screenshot("two.png")]);
+  await userEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
 
+  expect(screen.getAllByRole("img")).toHaveLength(1);
+  answer(Response.json(importOf({}), { status: 202 }));
   expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
 });
 
-test("screenshots past the day's cap say so", async () => {
+test("photos past the day's cap say so", async () => {
   stubApi([[]], () => Response.json({ error: { code: "daily_limit" } }, { status: 429 }));
   renderScreenshots();
 
   const regions = screen.getAllByRole("status");
-  await userEvent.upload(screen.getByLabelText("Or upload a photo of a recipe"), [
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
     screenshot("one.png"),
   ]);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   // A quiet note, not an error (design §14), in a region that was already there.
   expect(regions).toContain(await screen.findByText(dailyLimitMessage));
 });
 
-test("screenshots past the global cap say so", async () => {
+test("photos past the global cap say so", async () => {
   stubApi([[]], () => Response.json({ error: { code: "global_limit" } }, { status: 429 }));
   renderScreenshots();
 
   const regions = screen.getAllByRole("status");
-  await userEvent.upload(screen.getByLabelText("Or upload a photo of a recipe"), [
+  await userEvent.upload(screen.getByLabelText("Or upload photos of a recipe"), [
     screenshot("one.png"),
   ]);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   // A quiet note, not an error (design §14), in a region that was already there.
   expect(regions).toContain(await screen.findByText(globalLimitMessage));
@@ -974,7 +1051,7 @@ test("in Hebrew, Add recipe's box and its upload are in Hebrew, its placeholder 
   expect(screen.getByText("Pinch it")).toHaveAttribute("lang", "en");
   expect(screen.getByRole("button", { name: "Pinch it" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "להוסיף מתכון" })).toBeInTheDocument();
-  expect(screen.getByLabelText("או להעלות תמונה של מתכון")).toHaveAttribute("type", "file");
+  expect(screen.getByLabelText("או להעלות תמונות של מתכון")).toHaveAttribute("type", "file");
   await waitFor(() => {
     expect(document.title).toBe("להוסיף מתכון · Pinch");
   });
@@ -988,7 +1065,7 @@ test("in Hebrew, the paste row is laid out left to right, and what's typed keeps
   // The user's call (design §16.4): the sparkles on the left and Pinch it on the right, as in
   // English; the upload on the left under it.
   expect(box.parentElement).toHaveAttribute("dir", "ltr");
-  const upload = screen.getByLabelText("או להעלות תמונה של מתכון").closest("label");
+  const upload = screen.getByLabelText("או להעלות תמונות של מתכון").closest("label");
   expect(upload?.parentElement?.closest("[dir]")).toHaveAttribute("dir", "ltr");
   // Empty, English: the placeholder and the caret on the left, by the sparkles.
   expect(box).toHaveAttribute("dir", "ltr");
@@ -1034,7 +1111,7 @@ test("in Hebrew, the upload reads right to left inside its ltr row", async () =>
   await renderInHebrew("/");
 
   // Its words in the page's direction inside the ltr row (design §16.4).
-  const picker = await screen.findByLabelText("או להעלות תמונה של מתכון");
+  const picker = await screen.findByLabelText("או להעלות תמונות של מתכון");
   expect(picker.closest("label")).toHaveAttribute("dir", "rtl");
 });
 
@@ -1177,11 +1254,16 @@ test("in Hebrew, the upload and its card are in Hebrew", async () => {
   await inHebrew();
   renderScreenshots();
 
-  expect(screen.getByRole("button", { name: "על העלאת תמונה" })).toBeInTheDocument();
-  await userEvent.upload(screen.getByLabelText("או להעלות תמונה של מתכון"), [
+  expect(screen.getByRole("button", { name: "על העלאת תמונות" })).toBeInTheDocument();
+  await userEvent.upload(screen.getByLabelText("או להעלות תמונות של מתכון"), [
     screenshot("one.png"),
-    screenshot("two.png"),
   ]);
+  await userEvent.upload(screen.getByLabelText("להוסיף עוד תמונה"), [screenshot("two.png")]);
+  const chosen = screen.getByRole("group", { name: "התמונות שנבחרו" });
+  expect(within(chosen).getByRole("img", { name: "תמונה 2" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "להסיר את תמונה 1" })).toBeInTheDocument();
+  // Pinch it stays in English (§16.8), as the paste box's.
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   expect(await screen.findByText("צילומי מסך")).toBeInTheDocument();
   expect(screen.getByText("2 תמונות")).toBeInTheDocument();

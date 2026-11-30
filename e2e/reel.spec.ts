@@ -46,8 +46,12 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
   );
   await page.goto("/");
   await page
-    .getByLabel("Or upload a photo of a recipe")
+    .getByLabel("Or upload photos of a recipe")
     .setInputFiles({ name: "recipe.png", mimeType: "image/png", buffer: screenshot });
+  // Chosen, it waits under the picker until its own Pinch it (not the paste box's).
+  const chosen = page.getByRole("group", { name: "Chosen photos" });
+  await expect(chosen.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await chosen.getByRole("button", { name: "Pinch it" }).click();
 
   // By its count: once ready, the card is named by the draft's title.
   const shots = page.getByRole("listitem").filter({ hasText: "1 image" });
