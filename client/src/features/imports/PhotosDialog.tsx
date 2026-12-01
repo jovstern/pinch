@@ -134,11 +134,12 @@ export function PhotosDialog() {
       {/* The whole dialog takes a drop, not only its zone: a photo let go a little off the zone
           is still chosen, rather than opened by the browser in place of the app. Only files are
           taken, and only while there's room; anything else is shown as refused while dragged. */}
-      {/* Wider than the paste box it opens over (720 px at most, 32 px short of the screen on a
-          phone), so it reads as above it rather than inside it: the user's call on 2026-12-01. */}
+      {/* The user's calls on 2026-12-01: on a phone, exactly the paste box's width (the page's
+          16 px gutters); from 640 px, wider than the box it opens over (720 px at most), and
+          taller, with room around a larger drop zone, so it isn't a thin strip. */}
       <DialogContent
         busy={upload.isPending}
-        className="w-[min(calc(100vw-1rem),52rem)]"
+        className="w-[calc(100vw-2rem)] sm:w-[min(calc(100vw-1rem),52rem)] sm:p-8"
         onDragOver={(event) => {
           event.preventDefault();
           const takes = !locked && event.dataTransfer.types.includes("Files");
@@ -172,7 +173,7 @@ export function PhotosDialog() {
             label shows the input's focus. It lights up while files are held over the dialog. */}
         <label
           className={cn(
-            "mt-4 grid cursor-pointer justify-items-center gap-1 rounded-control border-2 border-dashed border-input px-4 py-6 text-center text-sm *:pointer-events-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+            "mt-4 grid cursor-pointer content-center justify-items-center gap-1 rounded-control border-2 border-dashed border-input px-4 py-6 text-center text-sm *:pointer-events-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:min-h-64",
             dragging && "border-primary bg-secondary",
             locked && "cursor-not-allowed opacity-60",
           )}
