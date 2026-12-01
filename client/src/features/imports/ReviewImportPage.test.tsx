@@ -74,6 +74,29 @@ test("the draft opens in the form; Save approves it as edited and shows the reci
   });
 });
 
+test("a draft gone while it was open says so on Save, not Try again", async () => {
+  const fetch = stubApi();
+  // Undone or discarded elsewhere: approve answers 404.
+  fetch.mockImplementation((path: string) =>
+    Promise.resolve(
+      path.endsWith("/approve")
+        ? Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 })
+        : path === "/api/imports"
+          ? Response.json({ items: [] })
+          : Response.json(ready),
+    ),
+  );
+  renderApp(`/imports/${ready.id}`);
+
+  await screen.findByLabelText("Title");
+  await userEvent.click(screen.getByRole("button", { name: "Save to My recipes" }));
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "No draft yet" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Back to Add recipe" })).toHaveAttribute("href", "/");
+});
+
 test("the draft sits under Add recipe, says where Pinch read it and links to the post", async () => {
   stubApi();
   renderApp(`/imports/${ready.id}`);

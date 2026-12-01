@@ -97,9 +97,13 @@ const finished = {
   classNames: { toast: "border-success! bg-success-soft! text-success!", icon: "*:text-success!" },
 };
 
-// Sent: the queue takes it from here. Undo cancels it.
-export function toastPinching(undo: () => Promise<void>) {
+// Sent: the queue takes it from here. Undo cancels it. The import's id is the toast's, as the
+// queue's toasts are: a draft can be ready before this one's 5 s are up (at once, for a link
+// Pinch has read before, D28), and its ready or failed toast then takes this one's place, and the
+// review page closes it, so its Undo can't delete the draft being reviewed (launch audit flows-1).
+export function toastPinching(id: string, undo: () => Promise<void>) {
   showToast("message", "Pinching it", {
+    id,
     description: "Usually under a minute",
     icon: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
     duration: normal,
