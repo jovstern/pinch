@@ -251,6 +251,35 @@ test("an import with no draft yet says so", async () => {
   ).toBeInTheDocument();
 });
 
+test("a Review opened while the draft cooks opens it once it's ready, with no toast to say so", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const cooking = { ...ready, status: "processing" as const, draft: undefined };
+  // The page's import and the queue's list, cooking until the worker is done.
+  let done = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) => {
+      const job = done ? ready : cooking;
+      if (path === `/api/imports/${ready.id}`) return Promise.resolve(Response.json(job));
+      if (path === "/api/imports") return Promise.resolve(Response.json({ items: [job] }));
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    }),
+  );
+  renderApp(`/imports/${ready.id}`);
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "No draft to review" }),
+  ).toBeInTheDocument();
+
+  done = true;
+  await vi.advanceTimersByTimeAsync(2000);
+
+  expect(await screen.findByLabelText("Title")).toHaveValue("Tomato pasta");
+  // The queue's poll sees it ready too: its toast would point at this very page (launch audit
+  // edges-10).
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(screen.queryByText(/is ready to review/)).not.toBeInTheDocument();
+});
+
 test("an import that doesn't exist has no draft either, and leads back to Add recipe", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
   renderApp(`/imports/${ready.id}`);

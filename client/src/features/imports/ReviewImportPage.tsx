@@ -96,7 +96,7 @@ export function ReviewImportPage() {
     return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
   if (status === "pending") {
-    return <RecipeFormSkeleton label={t("recipe.loading")} breadcrumbs />;
+    return <RecipeFormSkeleton label={t("recipe.loading")} breadcrumbs intro />;
   }
   // A draft is there exactly when the import is ready, and checking it tells TypeScript it's there.
   if (job.draft === undefined) return noDraft;

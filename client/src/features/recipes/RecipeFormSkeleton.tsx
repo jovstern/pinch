@@ -11,13 +11,15 @@ export const editorColumns =
 // 1024 px the details and tags beside them; and the Save bar where Save will be), so the form
 // takes its place without a jump (launch audit states-5). As RecipeSkeleton, `label` is said once
 // for screen readers and the shapes are hidden; `breadcrumbs` while the page doesn't know its
-// own yet.
+// own yet, and `intro` for a draft's banner (Review).
 export function RecipeFormSkeleton({
   label,
   breadcrumbs = false,
+  intro = false,
 }: {
   label: string;
   breadcrumbs?: boolean;
+  intro?: boolean;
 }) {
   return (
     <>
@@ -32,6 +34,7 @@ export function RecipeFormSkeleton({
         )}
         <div className={`mt-4 grid gap-8 ${editorColumns}`}>
           <div className="grid gap-8">
+            {intro && <Skeleton className="h-20 rounded-card" />}
             <Field />
             <Field box="h-24" />
             <div className="grid gap-3 sm:gap-2">

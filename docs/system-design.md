@@ -1005,16 +1005,16 @@ After Save, Save changes, Delete or a draft's Discard, the page that opens takes
 heading, so the keyboard carries on from there rather than from the page's start.
 
 Leaving the editor with changes asks once: Cancel ("Discard your changes?"), a draft's Discard
-(always, as it deletes it), and closing or reloading the tab (the browser's own question). A
-link inside the app (a breadcrumb, a tab, Back) doesn't ask: that needs a data router's
-`useBlocker`, and the router is declarative (D21). The editor is as wide as a recipe's page, so
-its breadcrumbs start where the recipe's do (launch audit visual-8, 2026-12-01). Two columns from
-1024 px: what you edit most (title, ingredients, steps) on the left, at most 48rem wide, the
-picture, source, details, tags and Save on the right, at the page's far edge, which stays in view and fits the window under the header and breadcrumbs, scrolling
-itself on a short screen with Save pinned at its bottom, so Save is whole in view from the first
-paint (launch audit states-11, 2026-12-01). On a phone the page reads in
-the same order (source, details and tags after the steps; only the picture comes first, as on a
-recipe's page), so the keyboard and the eye go the same way; the Save bar's buttons are a
+(always, as it deletes it), and closing or reloading the tab (the browser's own question). A link
+inside the app (a breadcrumb, a tab, Back) doesn't ask: that needs a data router's `useBlocker`, and
+the router is declarative (D21). The editor is as wide as a recipe's page, so its breadcrumbs start
+where the recipe's do (launch audit visual-8, 2026-12-01). Two columns from 1024 px: what you edit
+most (title, ingredients, steps) on the left, at most 48rem wide, the picture, source, details, tags
+and Save on the right, at the page's far edge, which stays in view and fits the window under the
+header and breadcrumbs, scrolling itself on a short screen with Save pinned at its bottom, so Save
+is whole in view from the first paint (launch audit states-11, 2026-12-01). On a phone the page
+reads in the same order (source, details and tags after the steps; only the picture comes first, as
+on a recipe's page), so the keyboard and the eye go the same way; the Save bar's buttons are a
 phone's width up to 1024 px.
 
 **In Hebrew** (M10, §16) every screen is the mirror of the above, "left" and "right" read as start
