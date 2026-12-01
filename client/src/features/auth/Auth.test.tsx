@@ -266,6 +266,21 @@ test("a failed Delete account says so in the question, which stays open", async 
   expect(loadPage).not.toHaveBeenCalled();
 });
 
+test("a Delete account that finds the session gone loads plain Log in", async () => {
+  const user = userEvent.setup();
+  stubFetch((path) =>
+    path === "/api/auth/me" ? Promise.resolve(new Response(null, { status: 401 })) : notFound(),
+  );
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete account…" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete your account?" });
+  await user.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  await vi.waitFor(() => {
+    expect(loadPage).toHaveBeenCalledWith("/login");
+  });
+});
+
 test("the avatar shows the user's Google picture, at the avatar's size, sent without a referrer", () => {
   stubFetch(notFound);
   renderApp("/nope", {

@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "../../components/ui/AlertDialog.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { ApiError } from "../../lib/api.ts";
 import { loadPage } from "../../lib/loadPage.ts";
 import { recipeCountQuery } from "../recipes/recipeQueries.ts";
 import { deleteAccount } from "./authQueries.ts";
@@ -27,12 +28,21 @@ export function DeleteAccountDialog({ onClose, focusOnClose }: DeleteAccountDial
   const { t } = useTranslation();
   const count = useQuery(recipeCountQuery).data?.count;
   // Signed out, Log in, as a new page, as Log out (UserMenu): nothing of the account is kept.
+  // A 401 too: the session is gone (deleted from another tab, or a failure midway, which ends the
+  // sessions first, design §8.3), and a retry here could never work; logged in again, the account,
+  // if it's still there, can be deleted again. lib/api.ts leaves /api/auth/*'s 401s to their page.
   const deletion = useMutation({
     mutationFn: deleteAccount,
     onSuccess: () => {
       loadPage("/login");
     },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401) loadPage("/login");
+    },
   });
+  // Under way, or done and the page on its way: nothing can be undone, so the question can't be
+  // closed meanwhile (a failure after it closed would go unsaid).
+  const busy = deletion.isPending || deletion.isSuccess;
   return (
     <AlertDialog
       open
@@ -41,6 +51,9 @@ export function DeleteAccountDialog({ onClose, focusOnClose }: DeleteAccountDial
       }}
     >
       <AlertDialogContent
+        onEscapeKeyDown={(event) => {
+          if (busy) event.preventDefault();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           focusOnClose();
@@ -61,7 +74,9 @@ export function DeleteAccountDialog({ onClose, focusOnClose }: DeleteAccountDial
         )}
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button variant="secondary">{t("account.keepIt")}</Button>
+            <Button variant="secondary" disabled={busy}>
+              {t("account.keepIt")}
+            </Button>
           </AlertDialogCancel>
           {/* A plain button, as DeleteRecipeDialog's: it stays open until the delete is done or
               shows its error. Done, the page goes, so it never stops saying Deleting…. */}
@@ -71,12 +86,10 @@ export function DeleteAccountDialog({ onClose, focusOnClose }: DeleteAccountDial
             onClick={() => {
               deletion.mutate();
             }}
-            disabled={deletion.isPending || deletion.isSuccess}
-            aria-busy={deletion.isPending || deletion.isSuccess}
+            disabled={busy}
+            aria-busy={busy}
           >
-            {deletion.isPending || deletion.isSuccess
-              ? t("account.deleting")
-              : t("account.deleteIt")}
+            {busy ? t("account.deleting") : t("account.deleteIt")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

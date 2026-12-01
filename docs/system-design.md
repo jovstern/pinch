@@ -739,9 +739,13 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5) and daily
   counts, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
   global cap's count (D30). No transaction (D9), so the order keeps a failure midway safe: the
-  sessions first, so no new request adds to what is being deleted; the account last, so until
-  then it can still log in and delete again, and nothing is left that no one can reach. Not rate
-  limited: it costs what Log out does. Then, as Log out, plain `/login` as a new page.
+  sessions first, so a request that starts after it adds nothing; the account last, so until
+  then it can still log in and delete again; then the sessions again, for a login made meanwhile
+  (`requireUser` reads only the session). A request already under way can still add one
+  document (§11). Not rate limited: it costs what Log out does. Then, as Log out, plain `/login`
+  as a new page; a 401 (the session already gone: another tab, or a failure midway) goes there
+  too, where the account, if it's still there, can log in and delete again. The question can't
+  be closed while it deletes.
 - **Email verification** at sign-up stays out: a password account's email is unproven until a
   reset proves it. What that costs is a squatted address, and a reset recovers it.
 - **The dev user's data:** `npm run db:adopt-dev-data <email>`, run once after signing up,
@@ -873,6 +877,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | i18next costs 18 kB of every page's JS (§16.10) | Measured, and the budgets raised by that much with the user's yes; Hebrew is lazy, so English pays only the library; LCP is checked in both languages |
 | A physical class (`ml-`, `right-`) slips in and breaks Hebrew | The test of D42; the UI review in both languages at the milestone's end |
 | One recipe edited in two tabs: the second Save replaces the first without a word (launch audit `edges-2`) | Accepted, the user's call on 2026-12-01: rare for a one-person recipe app, so the last save wins; an `updatedAt` check and a 409 if it ever matters |
+| Delete account leaves one document behind: a save, or a pinch, already under way in another tab as it starts (D54) | Accepted: no transactions (D9) and a window of milliseconds; the document can't be reached by anyone, and an import's goes with its TTL (§4.3) |
 | A key is missing in Hebrew | `he` is typed against `en` (§16.3), so `tsc` fails; i18next falls back to English at worst |
 
 ## 12. Build plan (small PRs)

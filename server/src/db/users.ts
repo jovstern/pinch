@@ -102,15 +102,19 @@ export async function googleAccount(
 // Delete account (design §8.3, D54): everything the account owns. The photos and pictures are in
 // its recipes and imports (§5), so they go with them. Not the shared links cache (§4.6), which is
 // no one's, nor the global cap's count ("all", D30). No transaction on a standalone Mongo (D9), so
-// the order is what keeps a failure midway safe: the sessions first, so no new request adds to what
-// is being deleted (a save in another tab); the account last, so until then it can still log in
-// and delete again, and nothing is ever left that no one can reach.
+// the order is what keeps a failure midway safe: the sessions first, so a request that starts after
+// it can't add to what is being deleted (a save in another tab); the account last, so until then it
+// can still log in and delete again. Then the sessions once more: one made by a login meanwhile
+// would outlive the account (requireUser reads only the session). A request already under way when
+// it starts can still add one document (a known limit, §11).
 export async function deleteAccount(db: Db, userId: ObjectId) {
-  await sessionsCollection(db).deleteMany({ userId });
+  const sessions = sessionsCollection(db);
+  await sessions.deleteMany({ userId });
   await Promise.all([
     recipesCollection(db).deleteMany({ ownerId: userId }),
     importsCollection(db).deleteMany({ ownerId: userId }),
     usageCollection(db).deleteMany({ ownerId: userId }),
   ]);
   await usersCollection(db).deleteOne({ _id: userId });
+  await sessions.deleteMany({ userId });
 }
