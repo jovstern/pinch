@@ -60,8 +60,8 @@ test("saves a new recipe and shows it, its title focused", async () => {
   await userEvent.type(ingredient(2).getByLabelText("Note"), "soft");
   await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
   await userEvent.click(screen.getByRole("button", { name: "Add tag" }));
-  await userEvent.click(await screen.findByRole("checkbox", { name: "breakfast" }));
-  await userEvent.click(screen.getByRole("checkbox", { name: "quick" }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: "Breakfast" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Quick" }));
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 
@@ -280,11 +280,11 @@ test("a tag chosen in Add tag shows as a chip, and its ✕ removes it", async ()
   renderApp("/recipes/new");
 
   await userEvent.click(await screen.findByRole("button", { name: "Add tag" }));
-  await userEvent.click(await screen.findByRole("checkbox", { name: "spicy" }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: "Spicy" }));
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
-  await userEvent.click(screen.getByRole("button", { name: "Remove spicy" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove Spicy" }));
 
-  expect(screen.queryByRole("button", { name: "Remove spicy" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Remove Spicy" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Add tag" })).toHaveFocus();
 });
 
@@ -348,14 +348,14 @@ test("a tag that's already there isn't added twice, in any case, and one of the 
 
   // One of the lists' tags by its name: that one is ticked, and no tag of the user's is made.
   await addOwnTag("Spicy{Enter}");
-  expect(add).toHaveAccessibleDescription("“spicy” is in the list, so it was ticked there.");
-  expect(screen.getAllByRole("checkbox", { name: "spicy" })).toHaveLength(1);
-  expect(screen.getByRole("checkbox", { name: "spicy" })).toBeChecked();
+  expect(add).toHaveAccessibleDescription("“Spicy” is in the list, so it was ticked there.");
+  expect(screen.getAllByRole("checkbox", { name: "Spicy" })).toHaveLength(1);
+  expect(screen.getByRole("checkbox", { name: "Spicy" })).toBeChecked();
 
-  // By its own word too, with its hyphen: the list's "middle eastern".
+  // By its own word too, with its hyphen: the list's "Middle eastern".
   await addOwnTag("Middle-Eastern{Enter}");
-  expect(screen.getAllByRole("checkbox", { name: /middle.eastern/ })).toHaveLength(1);
-  expect(screen.getByRole("checkbox", { name: "middle eastern" })).toBeChecked();
+  expect(screen.getAllByRole("checkbox", { name: /Middle.eastern/ })).toHaveLength(1);
+  expect(screen.getByRole("checkbox", { name: "Middle eastern" })).toBeChecked();
 });
 
 test("removing the last row moves focus to its list's Add button", async () => {

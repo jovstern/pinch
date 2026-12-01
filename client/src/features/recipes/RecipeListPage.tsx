@@ -247,7 +247,7 @@ export function RecipeListPage() {
           {noMatch && (
             <div className="mt-10 text-center">
               <h2 className="text-xl font-semibold">{t("recipes.noMatch")}</h2>
-              {/* What narrowed it, as typed and picked: “soup”, 30 min or less, italian. In the
+              {/* What narrowed it, as typed and picked: “soup”, 30 min or less, Italian. In the
                   page's direction, the search in its own <bdi> (design §16.5). */}
               <p className="mt-2 text-pretty text-muted-foreground">
                 {filters.q !== "" && (

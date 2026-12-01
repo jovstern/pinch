@@ -15,7 +15,7 @@ export function facetName(facet: TagFacet) {
 // so every tag has its key in both.
 type TagKey = { [F in TagFacet]: `tags.${F}.${keyof (typeof en)["tags"][F] & string}` }[TagFacet];
 
-// "cuisine:middle-eastern" → "middle eastern", or in Hebrew "מזרח תיכוני": its value, in words
+// "cuisine:middle-eastern" → "Middle eastern", or in Hebrew "מזרח תיכוני": its value, in words
 // (design §16.7: the code stays, the label is translated). A tag of the user's own (D53) is its
 // words, as they wrote them. Every other tag a recipe or the address holds is one of shared's
 // lists (isTag: readFilters, recipeFormValues), so each has its key.

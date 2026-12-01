@@ -211,7 +211,7 @@ test("tags in the address tick the Filters, and unticking the last one clears th
   renderApp("/recipes?tags=meal:breakfast", { wide: true });
 
   // The panel's checkbox (from 1024 px: the test's screen is wide).
-  const breakfast = await screen.findByRole("checkbox", { name: "breakfast" });
+  const breakfast = await screen.findByRole("checkbox", { name: "Breakfast" });
   expect(breakfast).toBeChecked();
   expect(fetch).toHaveBeenCalledWith("/api/recipes?tags=meal%3Abreakfast");
   expect(await screen.findByText("1 recipe matches.")).toHaveAttribute("role", "status");
@@ -227,15 +227,15 @@ test("a common tag's chip turns its tag on and off in the address", async () => 
   renderApp("/recipes");
 
   const chips = await screen.findByRole("group", { name: "Common tags" });
-  await userEvent.click(within(chips).getByRole("button", { name: "breakfast" }));
+  await userEvent.click(within(chips).getByRole("button", { name: "Breakfast" }));
   expect(await screen.findByText("1 recipe matches.")).toHaveAttribute("role", "status");
   expect(fetch).toHaveBeenLastCalledWith("/api/recipes?tags=meal%3Abreakfast");
-  expect(within(chips).getByRole("button", { name: "breakfast" })).toHaveAttribute(
+  expect(within(chips).getByRole("button", { name: "Breakfast" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
 
-  await userEvent.click(within(chips).getByRole("button", { name: "breakfast" }));
+  await userEvent.click(within(chips).getByRole("button", { name: "Breakfast" }));
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes");
   });
@@ -247,8 +247,8 @@ test("the Filters sheet applies a tag, a time and an order as they're picked, an
 
   await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
   const sheet = await screen.findByRole("dialog", { name: "Filters" });
-  await userEvent.click(within(sheet).getByRole("checkbox", { name: "breakfast" }));
-  await userEvent.click(within(sheet).getByRole("radio", { name: "30 min or less" }));
+  await userEvent.click(within(sheet).getByRole("checkbox", { name: "Breakfast" }));
+  await userEvent.click(within(sheet).getByRole("radio", { name: "30\u00A0min or less" }));
   await userEvent.click(within(sheet).getByRole("radio", { name: "Quickest" }));
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith(
@@ -343,14 +343,14 @@ test("a source and a time in the address tick the panel, and each one's ✕ take
   renderApp("/recipes?source=instagram,manual&time=30", { wide: true });
 
   expect(await screen.findByRole("checkbox", { name: "Instagram" })).toBeChecked();
-  expect(screen.getByRole("radio", { name: "30 min or less" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "30\u00A0min or less" })).toBeChecked();
   expect(fetch).toHaveBeenCalledWith("/api/recipes?source=instagram%2Cmanual&time=30");
 
   await userEvent.click(screen.getByRole("button", { name: "Remove By me" }));
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes?source=instagram&time=30");
   });
-  await userEvent.click(screen.getByRole("button", { name: "Remove 30 min or less" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove 30\u00A0min or less" }));
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes?source=instagram");
   });
@@ -366,7 +366,7 @@ test("Clear all clears the search and the tags", async () => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes");
   });
   expect(screen.getByRole("searchbox")).toHaveValue("");
-  expect(screen.getByRole("checkbox", { name: "breakfast" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Breakfast" })).not.toBeChecked();
   expect(screen.getByRole("searchbox")).toHaveFocus();
 });
 
@@ -374,7 +374,7 @@ test("an applied tag's ✕ takes it off", async () => {
   const fetch = stubList();
   renderApp("/recipes?tags=meal:breakfast,diet:vegan");
 
-  await userEvent.click(await screen.findByRole("button", { name: "Remove vegan" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Remove Vegan" }));
 
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes?tags=meal%3Abreakfast");
@@ -408,7 +408,7 @@ test("when nothing matches, it says what was asked and offers to clear the searc
 
   expect(await screen.findByText("No recipes match.")).toHaveAttribute("role", "status");
   expect(screen.getByText("soup", { selector: "p bdi" }).closest("p")).toHaveTextContent(
-    "“soup”, italian",
+    "“soup”, Italian",
   );
   expect(screen.getByRole("searchbox")).toHaveValue("soup");
 
@@ -569,7 +569,7 @@ test("in Hebrew, the Filters sheet, its choices, its count and its close are in 
   expect(within(sheet).getByRole("checkbox", { name: "Instagram" })).toBeInTheDocument();
   expect(within(sheet).getByRole("checkbox", { name: "כתבתי" })).toBeInTheDocument();
   await userEvent.click(within(sheet).getByRole("checkbox", { name: "ארוחת בוקר" }));
-  await userEvent.click(within(sheet).getByRole("radio", { name: "עד 30 דק׳" }));
+  await userEvent.click(within(sheet).getByRole("radio", { name: "עד 30\u00A0דק׳" }));
   await waitFor(() => {
     expect(fetch).toHaveBeenLastCalledWith("/api/recipes?tags=meal%3Abreakfast&time=30");
   });
