@@ -2,7 +2,7 @@ import type { Recipe } from "@pinch/shared";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { renderApp, renderInHebrew } from "../../test-utils.tsx";
+import { renderApp, testUser, renderInHebrew } from "../../test-utils.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -178,11 +178,50 @@ test("a save after the session ends keeps the form and says to log in elsewhere"
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 
   // Not sent to Log in, which would lose the recipe (launch audit edges-1).
-  expect(
-    await screen.findByText("You were signed out. Log in in another tab, then save again."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/You were signed out, so it wasn't saved/)).toBeInTheDocument();
   expect(screen.getByLabelText("Title")).toHaveValue("Toast");
   expect(screen.queryByRole("heading", { name: "Log in" })).not.toBeInTheDocument();
+});
+
+test("Log in by the message logs in as the same account, then saves the recipe", async () => {
+  let signedIn = false;
+  const fetch = stubApi(() => Response.json(saved, { status: 201 }));
+  fetch.mockImplementation((path: string, init?: RequestInit) => {
+    if (path === "/api/auth/login") {
+      signedIn = true;
+      return Promise.resolve(Response.json({ ...testUser }));
+    }
+    // The save meets the ended session until Log in, then goes through.
+    if (path === "/api/recipes" && init?.method === "POST") {
+      return Promise.resolve(
+        signedIn
+          ? Response.json(saved, { status: 201 })
+          : Response.json({ error: { code: "unauthorized", message: "Log in." } }, { status: 401 }),
+      );
+    }
+    if (path === "/api/recipes")
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    return Promise.resolve(Response.json(saved));
+  });
+  renderApp("/recipes/new");
+
+  await userEvent.type(await screen.findByLabelText("Title"), "Toast");
+  await userEvent.type(ingredient(1).getByLabelText("Ingredient"), "bread");
+  await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
+  await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Log in" }));
+  const dialog = await screen.findByRole("dialog", { name: "Log in to save" });
+  // Only the password: the account is the one the page was signed in as.
+  expect(dialog).toHaveTextContent("As cook@example.com.");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "a good password");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Log in and save" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: saved.title })).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledWith("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "cook@example.com", password: "a good password" }),
+  });
 });
 
 test("a 400 that names no field still says it couldn't be saved", async () => {

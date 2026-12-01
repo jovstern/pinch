@@ -148,7 +148,12 @@ test("without Google's settings, Log in has no Google button", async ({ page }) 
 
 // Launch audit edges-1: Save after the session has ended keeps what was typed, and says why it
 // didn't save, rather than going to Log in and losing the edit. The shot is the PR's (pr-demo).
-test("a save after the session ends keeps the recipe and says so", async ({ page, request }) => {
+test("a save after the session ends keeps the recipe, and Log in by it saves", async ({
+  page,
+  request,
+}) => {
+  // A phone, where most cooks are and a second tab is a long way round.
+  await page.setViewportSize({ width: 390, height: 844 });
   const email = await signUpUser(request);
   await newVisitor(page);
   await page.goto("/login");
@@ -174,7 +179,14 @@ test("a save after the session ends keeps the recipe and says so", async ({ page
 
   await expect(page).toHaveURL(/\/recipes\/new$/);
   await expect(page.getByLabel("Title")).toHaveValue("Grandma's soup");
-  await expect(
-    page.getByText("You were signed out. Log in in another tab, then save again."),
-  ).toBeVisible();
+  await expect(page.getByText(/You were signed out, so it wasn't saved/)).toBeVisible();
+
+  // Log in here, as the same account, and the recipe saves.
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Log in to save" });
+  await dialog.getByLabel("Password").fill(password);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/shots/la2-dialog.png" });
+  await dialog.getByRole("button", { name: "Log in and save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Grandma's soup" })).toBeVisible();
 });

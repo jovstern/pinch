@@ -11,6 +11,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -18,16 +19,18 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button.tsx";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { ApiError, holdSignOut } from "../../lib/api.ts";
+import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { RecipeTags } from "./RecipeTags.tsx";
+import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
 
 // The question is its own chunk (Radix's AlertDialog), fetched on the press of Cancel or Discard,
 // as DeleteRecipeDialog is: with Add tag's sheet, Radix's dialog was ~12 kB of the editor's
@@ -102,8 +105,12 @@ export function RecipeForm({
   // row after it moves up under it).
   const addIngredientRef = useRef<HTMLButtonElement>(null);
   const addStepRef = useRef<HTMLButtonElement>(null);
+  // Back from a Google sign-in that Save's Log in started (LogInToSave): the values kept before
+  // the trip, in place of the page's, and saved at once (below).
+  const { pathname } = useLocation();
+  const [restored] = useState(() => unsavedFor(pathname));
   const form = useForm({
-    defaultValues,
+    defaultValues: restored ?? defaultValues,
     // Checked on the first Save, then on every change after it (TanStack's revalidateLogic):
     // the errors always describe the form as it is now, and clear as each one is fixed.
     validationLogic: revalidateLogic(),
@@ -159,6 +166,15 @@ export function RecipeForm({
   // An effect too: with changes, an ended session doesn't send the user to Log in (lib/api.ts);
   // Save says it (below).
   useEffect(() => (changed ? holdSignOut() : undefined), [changed]);
+  // An effect: the kept values are sessionStorage's, and saving them is what the user asked for
+  // before they left for Google. Once: an effect event, so it isn't redone as submit changes.
+  const saveRestored = useEffectEvent(() => {
+    forgetUnsaved();
+    void submit();
+  });
+  useEffect(() => {
+    if (restored) saveRestored();
+  }, [restored]);
 
   async function submit() {
     await form.handleSubmit();
@@ -468,6 +484,19 @@ export function RecipeForm({
                 typeof error === "string" && (
                   <p role="alert" className="text-sm text-danger">
                     {error}
+                    {/* The session ended (onSubmitAsync): log in here, on a phone too, where a
+                        second tab is a long way round; once in, it saves. */}
+                    {error === t("editor.signedOut") && (
+                      <>
+                        {" "}
+                        <LogInToSave
+                          saved={() => void submit()}
+                          leaving={() => {
+                            keepUnsaved(pathname, form.state.values);
+                          }}
+                        />
+                      </>
+                    )}
                   </p>
                 )
               }

@@ -693,8 +693,12 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   itself, and the gate goes to `/login?next=…`, so Log in comes back where it was. Except while a
   recipe form (written, edited or reviewed) holds changes: going to Log in would throw them away,
   whether the 401 is its Save's or a read's (the tab's queries are asked again as it's shown), so
-  the form keeps every field and its Save says "You were signed out. Log in in another tab, then
-  save again." (launch audit `edges-1`). Log out is in
+  the form keeps every field and its Save says "You were signed out, so it wasn't saved." with
+  **Log in** beside it (launch audit `edges-1`; the user's call on 2026-12-01: on a phone a second
+  tab is a long way round). It opens a dialog: as the same account (its email is said, not asked),
+  only the password, then **Log in and save** signs in without a new page and saves. Google is a
+  trip there and back, so the form's values are kept in this tab first (sessionStorage) and the
+  same page takes them back once and saves them. Log out is in
   the avatar's menu, with the name and email; it lands on plain `/login`, without `next`: the
   user chose to leave, and the next person on the device shouldn't land on their page.
 - **Password reset (M11, D33):** "Forgot password?" on Log in opens `/forgot`, which sends
