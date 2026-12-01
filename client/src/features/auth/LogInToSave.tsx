@@ -1,7 +1,7 @@
 import { fieldErrors, LoginInputSchema, type Me } from "@pinch/shared";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { InSentence } from "../../components/InSentence.tsx";
@@ -32,6 +32,9 @@ export function LogInToSave({ saved, leaving }: { saved: () => void; leaving: ()
   // changes (lib/api.ts), so the cache keeps them.
   const me = useQuery(meQuery).data;
   const [open, setOpen] = useState(false);
+  // Logged in: focus goes where saved puts it (Save), not back to this button, which goes with
+  // the message.
+  const loggedIn = useRef(false);
   const form = useForm({
     defaultValues: { email: me?.email ?? "", password: "" },
     validationLogic: revalidateLogic(),
@@ -46,6 +49,7 @@ export function LogInToSave({ saved, leaving }: { saved: () => void; leaving: ()
           // The same account, with a new session: nothing else changes, so no new page (Log in's
           // loadPage would lose the form).
           queryClient.setQueryData(meQuery.queryKey, signedIn);
+          loggedIn.current = true;
           setOpen(false);
           saved();
           return null;
@@ -74,7 +78,11 @@ export function LogInToSave({ saved, leaving }: { saved: () => void; leaving: ()
           {t("auth.logIn")}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (loggedIn.current) event.preventDefault();
+        }}
+      >
         <DialogTitle className="pe-8 text-lg font-semibold">{t("auth.logInToSave")}</DialogTitle>
         <DialogDescription className="mt-2 text-sm text-pretty text-text-muted">
           {/* The email in its own direction, in a Hebrew sentence too (design §16.5). */}

@@ -1,10 +1,12 @@
 import type { Recipe } from "@pinch/shared";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { renderApp, testUser, renderInHebrew } from "../../test-utils.tsx";
+import { renderApp, renderInHebrew, testUser } from "../../test-utils.tsx";
+import { emptyRecipe } from "./recipeFormValues.ts";
 
 afterEach(() => {
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -791,4 +793,45 @@ test("in Hebrew, an empty field takes the page's direction, and a filled one its
   // A number is the page's direction, empty or not (§16.4).
   await userEvent.type(screen.getByLabelText("מנות"), "2");
   expect(screen.getByLabelText("מנות")).not.toHaveAttribute("dir");
+});
+
+// Back from a Google sign-in that Log in by Save started (LogInToSave): the form as it was.
+function keptFromGoogle({ owner = testUser.id, minutesAgo = 1 } = {}) {
+  const values = { ...emptyRecipe, title: "Soup from before" };
+  sessionStorage.setItem(
+    "pinch_unsaved_recipe",
+    JSON.stringify({
+      path: "/recipes/new",
+      owner,
+      at: Date.now() - minutesAgo * 60_000,
+      values,
+    }),
+  );
+}
+
+test("a recipe kept for a Google sign-in comes back as changes, not saved", async () => {
+  keptFromGoogle();
+  const fetch = stubApi(() => Response.json(saved, { status: 201 }));
+  renderApp("/recipes/new");
+
+  expect(await screen.findByLabelText("Title")).toHaveValue("Soup from before");
+  expect(screen.getByText("Your recipe is back as it was. It isn't saved yet.")).toHaveAttribute(
+    "role",
+    "status",
+  );
+  // Nothing is sent until Save is pressed, and it comes back only once.
+  expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  expect(sessionStorage.getItem("pinch_unsaved_recipe")).toBeNull();
+});
+
+test("a kept recipe doesn't come back for another account, or after a while", async () => {
+  stubApi(() => Response.json(saved, { status: 201 }));
+  keptFromGoogle({ owner: "6650a1b2c3d4e5f600000042" });
+  renderApp("/recipes/new");
+  expect(await screen.findByLabelText("Title")).toHaveValue("");
+  cleanup();
+
+  keptFromGoogle({ minutesAgo: 20 });
+  renderApp("/recipes/new");
+  expect(await screen.findByLabelText("Title")).toHaveValue("");
 });
