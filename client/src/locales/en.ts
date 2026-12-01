@@ -419,6 +419,15 @@ export const en = {
     // A tag's ✕: "Remove vegetarian".
     removeTag: "Remove {{tag}}",
     addTag: "Add tag",
+    // A tag of the user's own, in the Tags sheet (D53): the group of their tags, the button
+    // that adds one ("Add +", then a bare +) and its field's name, and what the line under them
+    // says when the tag is already there.
+    ownTag: "Add a tag of your own",
+    add: "Add",
+    ownTags: "Your tags",
+    tagAlreadyAdded: "This recipe already has “{{tag}}”.",
+    tagTooLong: "A tag can have up to {{max}} characters.",
+    tagInList: "“{{tag}}” is in the list, so it was ticked there.",
     // The tags' sheet: they apply as they're ticked, so Done only closes it.
     done: "Done",
     // By Save: what's left to fix, and a save that failed for the whole form.
