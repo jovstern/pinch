@@ -125,8 +125,10 @@ test("an incomplete recipe says what to fix, and focuses the first field", async
   expect(screen.getByText("A step can't be empty.")).toBeInTheDocument();
   expect(screen.getByLabelText("Title")).toHaveFocus();
   expect(screen.getByLabelText("Title")).toHaveAccessibleDescription("Give the recipe a title.");
-  // By the Save button, what's left in all.
-  expect(screen.getByText("4 things to fix before saving")).toBeInTheDocument();
+  // By the Save button, what's left in all: the one announcement (launch audit a11y-6), not an
+  // alert from each field.
+  expect(screen.getByRole("status")).toHaveTextContent("4 things to fix before saving");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 });
 
@@ -151,7 +153,8 @@ test("shows the API's message under the field it names", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 
   const name = ingredient(1).getByLabelText("Ingredient");
-  expect(await ingredient(1).findByRole("alert")).toHaveTextContent("Keep it under 200");
+  expect(await ingredient(1).findByText("Keep it under 200 characters.")).toBeInTheDocument();
+  expect(name).toHaveAccessibleDescription("Keep it under 200 characters.");
   expect(name).toHaveFocus();
 });
 
@@ -382,13 +385,13 @@ test("an error stays with its row when a row above it is removed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
   await userEvent.type(ingredient(3).getByLabelText("Ingredient"), "jam");
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-  expect(await ingredient(2).findByRole("alert")).toHaveTextContent("Name the ingredient.");
+  expect(await ingredient(2).findByText("Name the ingredient.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Remove ingredient 1" }));
 
   // The empty row is now the first, with its message; "jam" moved up without one.
-  expect(ingredient(1).getByRole("alert")).toHaveTextContent("Name the ingredient.");
+  expect(ingredient(1).getByText("Name the ingredient.")).toBeInTheDocument();
   expect(ingredient(2).getByLabelText("Ingredient")).toHaveValue("jam");
-  expect(ingredient(2).queryByRole("alert")).not.toBeInTheDocument();
+  expect(ingredient(2).queryByText("Name the ingredient.")).not.toBeInTheDocument();
 });
 
 test("the count by Save goes down as each error is fixed", async () => {
@@ -401,6 +404,9 @@ test("the count by Save goes down as each error is fixed", async () => {
   await userEvent.type(ingredient(1).getByLabelText("Ingredient"), "bread");
 
   expect(screen.getByText("1 thing to fix before saving")).toBeInTheDocument();
+  // The line stays on the page, empty, so the next count is heard too (launch audit a11y-6).
+  await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
 test("Continue with Google by the message keeps the recipe, and leaves without asking", async () => {
@@ -560,7 +566,7 @@ test("in Hebrew, the form's own check says what to fix in Hebrew", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "לשמור מתכון" }));
 
   // shared's messages, by their names (design §16.7).
-  expect(await screen.findByText("צריך לתת למתכון שם.")).toHaveAttribute("role", "alert");
+  expect(await screen.findByText("צריך לתת למתכון שם.")).toBeInTheDocument();
   expect(screen.getByLabelText("שם המתכון")).toHaveAccessibleDescription("צריך לתת למתכון שם.");
   expect(screen.getByText("צריך לכתוב את שם המצרך.")).toBeInTheDocument();
 });
