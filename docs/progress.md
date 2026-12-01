@@ -223,6 +223,8 @@ After M10 (found by M10's UI review, not M10's to fix):
       deploy, a gone chunk loads the page again (`states-1`, `edges-8`)
 - [x] LA4 User text in the other language sits at the page's start edge (recipe, cook mode, queue
       cards) and Safari aligns it by its own direction (`visual-1`, `visual-2`, `visual-3`, `edges-12`)
+- [x] LA5 Focus stays in view: a control tabbed to near the bottom clears the floating Write a
+      recipe, and Tab into cook mode's next card brings it in (`a11y-1`, `a11y-2`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

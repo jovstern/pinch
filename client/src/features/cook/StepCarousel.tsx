@@ -109,10 +109,10 @@ export function StepCarousel({ steps, card, onDone, children, timers }: StepCaro
       </div>
 
       {/* relative: the cards' offsetLeft is measured from the row (nearestStep.ts). The cards out
-          of view aren't inert, on purpose: tabbing into one scrolls it in, and the step follows.
-          items-start: each card as tall as its step, while the row keeps the tallest's height, so
-          Back and Next don't move. From 768 px, where Back and Next are, a card takes the whole
-          row: no peek. */}
+          of view aren't inert, on purpose: tabbing into one brings it in (onFocus below), and the
+          step follows. items-start: each card as tall as its step, while the row keeps the
+          tallest's height, so Back and Next don't move. From 768 px, where Back and Next are, a
+          card takes the whole row: no peek. */}
       <ol
         ref={row}
         aria-label={t("recipe.steps")}
@@ -120,13 +120,20 @@ export function StepCarousel({ steps, card, onDone, children, timers }: StepCaro
         className="relative mt-4 grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[calc(100%-2rem)] grid-flow-col items-start gap-2 overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth md:auto-cols-[100%]"
       >
         {steps.map((step, position) => (
-          // A tap on the peeking card brings it in; a swipe isn't a click, so it doesn't.
+          // A tap on the peeking card brings it in; a swipe isn't a click, so it doesn't. So does
+          // the focus landing in it (Tab past a card's last checkbox): Chromium leaves a focused
+          // control in a snapped row off screen, and Safari's own scroll wouldn't move the step.
+          // Not when the window gets its focus back (no relatedTarget): coming back from a timer
+          // app, a checkbox ticked on an earlier card would pull the row back to it.
           <li
             key={position}
             aria-label={label(position)}
             className="snap-start snap-always"
             onClick={() => {
               if (position !== current) goTo(position);
+            }}
+            onFocus={(event) => {
+              if (position !== current && event.relatedTarget) goTo(position);
             }}
           >
             {card(step)}

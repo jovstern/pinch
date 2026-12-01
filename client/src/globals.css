@@ -225,6 +225,16 @@ body {
   }
 }
 
+/* A control focused near the bottom (a queue card's Review) stays clear of the floating Write a
+   recipe, below 1024 px on Add recipe and My recipes (Header): the pill's 2.75rem, its 1.25rem
+   from the edge and room for the focus ring. A rule of its own: the editor and cook mode have no
+   pill, and need more. */
+@media (width < 64rem) {
+  html:has([data-write-fab]) {
+    scroll-padding-bottom: 5.5rem;
+  }
+}
+
 /* An import being worked on (ImportList): its status line in muted text with a band of colours
    sweeping across it, blue to violet to pink to the brand's, the way apps show a model at work
    (Gemini's; the body's text colour alone was too faint to be seen: the user's calls on
