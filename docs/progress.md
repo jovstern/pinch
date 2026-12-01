@@ -231,6 +231,9 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA7 Typography of the words: a number keeps its unit on its line (no-break spaces), Hebrew
       prefixes take U+2011, not the maqaf, and English tags are in sentence case (`copy-7`, `copy-8`,
       `copy-10`, `visual-15`)
+- [x] LA8 Add recipe's photos: with the box empty, its Pinch it sends the photos waiting (the
+      user's call), and the photos and the box's text wait while the user is on another page
+      (`help-1`, `flows-2`, `flows-3`, `help-13`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

@@ -4,10 +4,10 @@ import {
   MAX_SCREENSHOTS,
   SCREENSHOT_TYPES,
 } from "@pinch/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { ImagePlus, X } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dialog,
@@ -24,20 +24,33 @@ import { serverMessage } from "../../lib/serverMessage.tsx";
 import { toastPinching } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
 import { PhotoThumbnail } from "./PhotoThumbnail.tsx";
+import { setWaiting, useWaiting } from "./waiting.ts";
+
+// The photos' send, by its key: the paste box's Pinch it is busy while it runs, wherever it was
+// pressed.
+const photosSendKey = ["imports", "photos"];
+export function useSendingPhotos() {
+  return useIsMutating({ mutationKey: photosSendKey }) > 0;
+}
 
 // The second way in on / (design §1, §14): photos or screenshots of a recipe, for a post whose
 // link and text won't do, or a recipe on paper. They come instead of a link, so they have a
 // dialog of their own, opened from the picture button in the paste box: dropped or chosen, they
 // wait in it as thumbnails, each with its ✕, so a recipe on several pages is gathered one pick at
 // a time (a camera shot per page), and its Pinch it sends them as one import. Closed, they wait
-// for the next opening (the button counts them). Each pick is checked here first, with the API's
-// own limits, so a wrong one is said before anything is sent.
-export function PhotosDialog() {
+// for the next opening (the button counts them), and the paste box's Pinch it sends them too when
+// the box is empty (send, below). Each pick is checked here first, with the API's own limits, so
+// a wrong one is said before anything is sent.
+export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  // The photos chosen and not yet sent: files on this device, not server data.
-  const [photos, setPhotos] = useState<File[]>([]);
+  // The photos chosen and not yet sent: files on this device, not server data, kept while the
+  // user is elsewhere in the app (waiting.ts).
+  const { photos } = useWaiting();
+  const setPhotos = (photos: File[]) => {
+    setWaiting({ photos });
+  };
   // Only the local check is kept; the send's failure is the mutation's own.
   const [refused, setRefused] = useState(false);
   // Photos held over the drop zone, which shows it.
@@ -47,6 +60,8 @@ export function PhotosDialog() {
   // Where focus goes once the ✕ pressed is gone, so it stays in the dialog.
   const pickerRef = useRef<HTMLInputElement>(null);
   const upload = useMutation({
+    // The paste box's Pinch it shows this send too (sendingPhotos).
+    mutationKey: photosSendKey,
     mutationFn: (files: File[]) => {
       const form = new FormData();
       for (const file of files) form.append("images", file);
@@ -59,6 +74,10 @@ export function PhotosDialog() {
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
       toastPinching(job.id, () => cancelImport(queryClient, job.id));
+    },
+    // Its message is said in the dialog, so a send from the paste box's Pinch it opens it.
+    onError: () => {
+      setOpen(true);
     },
   });
   // Nothing more is added while sending (it would be left out) or once there are as many as the
@@ -93,6 +112,9 @@ export function PhotosDialog() {
     setRefused(false);
     upload.mutate(photos);
   }
+
+  // For the paste box's Pinch it (ImportForm).
+  useImperativeHandle(ref, () => ({ send }));
 
   const name = t("imports.photos.upload");
   const message = errorMessage(refused, upload.error);
