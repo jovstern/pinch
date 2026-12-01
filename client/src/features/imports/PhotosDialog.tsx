@@ -58,7 +58,7 @@ export function PhotosDialog() {
       setOpen(false);
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
-      toastPinching(() => cancelImport(queryClient, job.id));
+      toastPinching(job.id, () => cancelImport(queryClient, job.id));
     },
   });
   // Nothing more is added while sending (it would be left out) or once there are as many as the

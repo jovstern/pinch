@@ -78,7 +78,7 @@ export function ReviewImportPage() {
     },
   });
 
-  // An address typed or kept from before, of an import gone (404), not done yet, or failed: no
+  // An address typed or kept from before, of an import gone (404, now or on Save), not done yet, or failed: no
   // draft yet, and the way back is Add recipe, where the queue is (design §14).
   const noDraft = (
     <>
@@ -91,6 +91,9 @@ export function ReviewImportPage() {
     </>
   );
 
+  // Gone while it was open (undone, or discarded in another tab): Save can never work, so the
+  // page says so, rather than the form's Try again (launch audit flows-1).
+  if (approval.error instanceof ApiError && approval.error.status === 404) return noDraft;
   if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
   if (isLoadingError) {
     if (error instanceof ApiError && error.status === 404) return noDraft;

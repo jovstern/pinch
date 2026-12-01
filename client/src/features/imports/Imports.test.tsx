@@ -550,6 +550,23 @@ test("Undo on Pinch it's toast cancels the import, and the queue drops it", asyn
   expect(screen.queryByText("Waiting to start…")).not.toBeInTheDocument();
 });
 
+test("a draft ready before Pinching it's toast is gone takes its place, Undo and all", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  stubApi([[], [importOf({})], [importOf({ status: "ready", draft })]]);
+  renderApp("/");
+
+  await pinchReel();
+  expect(await findToast("Pinching it")).toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(2000);
+
+  // One toast, by the import's id: its Undo can't delete the draft (launch audit flows-1).
+  const ready = await findToast("Tomato pasta is ready to review");
+  expect(screen.queryByText("Pinching it")).not.toBeInTheDocument();
+  // Sonner merges it into the Pinching toast: not with its spinner.
+  expect(ready.querySelector(".lucide-loader-circle")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+});
+
 test("Undo on Dismiss's toast brings the failed link back", async () => {
   const failed = importOf({ status: "failed", attempts: 3, error: "No." });
   const fetch = stubApi([[failed], [], [failed]], () => Response.json(failed));

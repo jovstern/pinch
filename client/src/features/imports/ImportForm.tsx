@@ -85,7 +85,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
       }
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
       const id = sentId.current;
-      toastPinching(() => cancelImport(queryClient, id));
+      toastPinching(id, () => cancelImport(queryClient, id));
     },
   });
 
