@@ -1,12 +1,13 @@
 import { CloudOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/EmptyState.tsx";
-import { Button } from "../../components/ui/Button.tsx";
 import { NotFoundPage } from "../../components/NotFoundPage.tsx";
+import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { ApiError } from "../../lib/api.ts";
 
 type RecipeLoadErrorProps = {
-  error: Error;
+  // None while Try again asks again (useTryAgain).
+  error: Error | null;
   retry: () => void;
   retrying: boolean;
 };
@@ -26,17 +27,7 @@ export function RecipeLoadError({ error, retry, retrying }: RecipeLoadErrorProps
         title={t("recipe.couldntLoad")}
         subtitle={t("auth.checkAndTryAgain")}
         role="alert"
-        action={
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={retry}
-            disabled={retrying}
-            aria-busy={retrying}
-          >
-            {retrying ? t("auth.trying") : t("auth.tryAgain")}
-          </Button>
-        }
+        action={<TryAgainButton retry={retry} retrying={retrying} />}
       />
     </>
   );

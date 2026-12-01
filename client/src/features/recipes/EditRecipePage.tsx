@@ -9,6 +9,7 @@ import { sendJson } from "../../lib/api.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { toastChangesSaved } from "../../lib/toasts.tsx";
 import { focusHeading } from "../../lib/useHeadingFocus.ts";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "./LazyRecipeForm.tsx";
 import { toFormValues } from "./recipeFormValues.ts";
 import { RecipeLoadError } from "./RecipeLoadError.tsx";
@@ -18,14 +19,9 @@ export function EditRecipePage() {
   const { t } = useTranslation();
   // The route is "recipes/:id/edit", so the id is always there.
   const { id = "" } = useParams();
-  const {
-    status,
-    isLoadingError,
-    data: recipe,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery(recipeQuery(id));
+  const query = useQuery(recipeQuery(id));
+  const { status, isLoadingError, data: recipe, error, isFetching } = query;
+  const tryAgain = useTryAgain(query);
   usePreloadRecipeForm();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -42,12 +38,12 @@ export function EditRecipePage() {
     },
   });
 
-  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
   // Only a first load that failed: a failed refetch (on window focus, say) keeps the recipe on
   // screen, and what the user typed in the form.
-  if (isLoadingError) {
-    return <RecipeLoadError error={error} retry={() => void refetch()} retrying={isFetching} />;
+  if (isLoadingError || tryAgain.asking) {
+    return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
+  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
 
   return (
     <>
@@ -60,8 +56,9 @@ export function EditRecipePage() {
         ]}
         page={t("editor.edit")}
       />
-      {/* The breadcrumbs name the page, so its heading is for screen readers. */}
-      <h1 className="sr-only">
+      {/* The breadcrumbs name the page, so its heading is for screen readers. tabIndex -1: it
+          takes the focus after Try again (TryAgainButton). */}
+      <h1 tabIndex={-1} className="sr-only">
         <InSentence sentence={(title) => t("editor.editTitle", { title })} text={recipe.title} />
       </h1>
       <LazyRecipeForm

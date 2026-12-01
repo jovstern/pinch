@@ -11,6 +11,7 @@ import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
 import { ingredientLine } from "./ingredientLine.ts";
 import { keepRangesTogether } from "./ranges.ts";
@@ -30,29 +31,23 @@ export function RecipePage() {
   // The route is "recipes/:id", so the id is always there.
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
-  const {
-    status,
-    isLoadingError,
-    data: recipe,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery({
+  const query = useQuery({
     ...recipeQuery(id),
     // From My recipes' list while the recipe itself loads: placeholder, not cached as its own.
     placeholderData: () => listedRecipe(queryClient, id),
   });
+  const { status, isLoadingError, data: recipe, error, isFetching } = query;
+  const tryAgain = useTryAgain(query);
   const headingRef = useHeadingFocus();
   // Before the early returns (a hook); the recipe's servings once it's here.
   const scale = useScale(recipe?.servings);
 
-  if (status === "pending") return <RecipeSkeleton />;
-
   // Only a first load that failed: a failed refetch (on window focus, say) keeps the recipe on
   // screen, and what the user typed in the form.
-  if (isLoadingError) {
-    return <RecipeLoadError error={error} retry={() => void refetch()} retrying={isFetching} />;
+  if (isLoadingError || tryAgain.asking) {
+    return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
+  if (status === "pending") return <RecipeSkeleton />;
 
   const recipeDetails = details(recipe);
   const ingredients = scaleIngredients(recipe.ingredients, scale.factor);

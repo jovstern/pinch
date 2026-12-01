@@ -446,9 +446,13 @@ test("when the queue can't load, Try again asks again", async () => {
   expect(
     await screen.findByRole("heading", { name: "We couldn't load the recipes you're pinching" }),
   ).toBeInTheDocument();
+  // As every other error (the launch audit's states-3).
+  expect(screen.getByText("Check your connection, then try again.")).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("Waiting to start…")).toBeInTheDocument();
+  // The button is gone: focus goes to the queue's heading, not to <body> (a11y-4).
+  expect(screen.getByRole("heading", { name: "1 in progress" })).toHaveFocus();
 });
 
 test("a failed link says why", async () => {

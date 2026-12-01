@@ -1,13 +1,16 @@
 import type { Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
-import { LoaderCircle, TriangleAlert } from "lucide-react";
-import { lazy, Suspense, type ReactNode } from "react";
+import { CloudOff, LoaderCircle, TriangleAlert } from "lucide-react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { EmptyState } from "../../components/EmptyState.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
+import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { platformNames } from "../../lib/platformNames.ts";
 import { serverMessage } from "../../lib/serverMessage.tsx";
 import { countToLookAt } from "../../lib/thingsToLookAt.ts";
@@ -25,28 +28,46 @@ const ImportActions = lazy(async () => ({
 // After Retry or Dismiss, focusPasteBox moves focus to the paste box (the buttons are gone).
 export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
   const { t } = useTranslation();
-  const { data, isLoadingError, refetch, isFetching } = useQuery(importListQuery);
+  const query = useQuery(importListQuery);
+  const { data, isLoadingError, isFetching } = query;
+  const tryAgain = useTryAgain(query);
   const imports = data?.items ?? [];
+  // After Try again the queue keeps the error's height, so an emptier queue doesn't move the
+  // centred paste box above it (design §14: "so it never jumps"; the launch audit's states-3).
+  const queueRef = useRef<HTMLDivElement>(null);
+  const [minHeight, setMinHeight] = useState<number>();
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // mt-2: the paste box's messages have their room above it already (ImportForm).
   return (
-    <div className="mt-6">
+    <div ref={queueRef} className="mt-2" style={{ minHeight }}>
       {/* The queue is the page's main content, so a failed load can be asked again (as the
-          recipes). */}
-      {/* Centred, as the empty queue. */}
-      {isLoadingError && (
-        <div role="alert" className="mt-12 text-center">
-          <h2 className="text-xl font-semibold">{t("imports.couldntLoad")}</h2>
-          {/* The status stays "error" while it retries, so the button shows the wait. */}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            aria-busy={isFetching}
-            className="mt-4"
-          >
-            {isFetching ? t("auth.trying") : t("auth.tryAgain")}
-          </Button>
+          recipes), and it says so as every other error does, under the box, not across the
+          page. Once the queue is back, focus goes to its heading, or to the box when it's
+          empty. */}
+      {(isLoadingError || tryAgain.asking) && (
+        // Padding, not a margin: it counts in the height kept after Try again.
+        <div className="pt-6">
+          <EmptyState
+            icon={CloudOff}
+            as="h2"
+            title={t("imports.couldntLoad")}
+            subtitle={t("auth.checkAndTryAgain")}
+            role="alert"
+            action={
+              <TryAgainButton
+                retry={() => {
+                  setMinHeight(queueRef.current?.offsetHeight);
+                  tryAgain.retry();
+                }}
+                retrying={isFetching}
+                focusLoaded={() => {
+                  if (headingRef.current) headingRef.current.focus();
+                  else focusPasteBox();
+                }}
+              />
+            }
+          />
         </div>
       )}
       {/*{data && imports.length === 0 && (*/}
@@ -62,7 +83,11 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
         <>
           {/* A label over the cards, not a title: the sans face, small. It is the list's
               heading too. */}
-          <h2 className="mb-2 font-sans text-sm font-semibold text-muted-foreground">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="mb-2 font-sans text-sm font-semibold text-muted-foreground"
+          >
             {queueSummary(imports)}
           </h2>
           <ul className="grid gap-3">

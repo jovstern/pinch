@@ -234,6 +234,10 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA8 Add recipe's photos: with the box empty, its Pinch it sends the photos waiting (the
       user's call), and the photos and the box's text wait while the user is on another page
       (`help-1`, `flows-2`, `flows-3`, `help-13`)
+- [x] LA9 Add recipe's messages and errors: the queue's error looks like the others, a message
+      under the box and Sending… don't move or narrow it, a send closes the toast over the box,
+      and Try again keeps the focus, on every page (`states-3`, `visual-9`, `states-7`, `help-11`,
+      `a11y-4`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

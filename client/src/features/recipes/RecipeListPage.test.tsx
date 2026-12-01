@@ -146,6 +146,35 @@ test("when loading fails, Try again loads the list again", async () => {
   expect(await screen.findByRole("link", { name: /Omelette/ })).toBeInTheDocument();
 });
 
+// The launch audit's a11y-4: the list kept from before (placeholder data) doesn't stand in for
+// the search while Try again asks again, so the error and its focused button stay.
+test("a search that failed keeps its error while Try again asks again", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ items: [omelette], nextCursor: null }))
+    .mockResolvedValueOnce(new Response(null, { status: 502 }))
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+  stubFetch(fetch);
+  renderApp("/recipes");
+
+  const search = await screen.findByRole("searchbox", { name: "Search your recipes" });
+  await userEvent.type(search, "eggs{Enter}");
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+  expect(screen.getByRole("button", { name: "Trying…" })).toHaveFocus();
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+  answer(Response.json({ items: [omelette], nextCursor: null }));
+  // The h1 is always there: its focus is what's waited for.
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1, name: "My recipes" })).toHaveFocus();
+  });
+});
+
 const toast = { ...omelette, id: "6650a1b2c3d4e5f600000002", title: "Toast" };
 
 test("Show more adds the next page, focuses its first recipe, and disappears on the last page", async () => {

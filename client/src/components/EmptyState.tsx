@@ -8,7 +8,7 @@ type EmptyStateProps = {
   as: "h1" | "h2";
   title: string;
   subtitle: ReactNode;
-  // The way on: one button, or nothing.
+  // The way on: one button (a quieter second under it at most), or nothing.
   action?: ReactNode;
   // "alert" for a failure, so a screen reader says it as it appears.
   role?: "alert";

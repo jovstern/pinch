@@ -95,6 +95,30 @@ test("when loading fails, it offers to try again", async () => {
   expect(heading.closest("[data-empty-state]")?.parentElement).toBe(screen.getByRole("main"));
 });
 
+// The launch audit's a11y-4: the focus never falls to <body>.
+test("Try again keeps the error while it asks, then focuses the recipe's title", async () => {
+  // The second load answers when the test says.
+  let answer: (response: Response) => void = () => undefined;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+  stubFetch(fetch);
+  renderApp(`/recipes/${omelette.id}`);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  const trying = screen.getByRole("button", { name: "Trying…" });
+  expect(trying).toHaveFocus();
+  expect(trying).toHaveAttribute("aria-disabled", "true");
+
+  answer(Response.json(omelette));
+  expect(await screen.findByRole("heading", { level: 1, name: "Omelette" })).toHaveFocus();
+});
+
 test("in Hebrew, when loading fails, it says so in Hebrew", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
   await renderInHebrew(`/recipes/${omelette.id}`);
