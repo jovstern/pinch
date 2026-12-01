@@ -350,7 +350,10 @@ test("the paste box's picture button opens the photos' dialog, which says what t
   expect(
     within(dialog).getByText("Up to 4 for one recipe: PNG, JPEG or WebP, up to 10 MB each."),
   ).toBeVisible();
-  expect(within(dialog).getByLabelText("Choose photos")).toHaveAttribute("type", "file");
+  expect(within(dialog).getByLabelText("Drag photos here, or choose them")).toHaveAttribute(
+    "type",
+    "file",
+  );
   // Nothing to send yet.
   expect(within(dialog).getByRole("button", { name: "Pinch it" })).toHaveAttribute(
     "aria-disabled",
@@ -888,8 +891,12 @@ test("chosen photos wait in the dialog, more can be added, and Pinch it sends th
   const fetch = stubApi([[], [shots]], () => Response.json(shots, { status: 202 }));
   const dialog = await openPhotos();
 
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("one.png")]);
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("two.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("two.png"),
+  ]);
 
   expect(within(dialog).getByRole("img", { name: "Photo 1" })).toBeInTheDocument();
   expect(within(dialog).getByRole("img", { name: "Photo 2" })).toBeInTheDocument();
@@ -923,10 +930,25 @@ test("photos dropped on the dialog are chosen as picked ones are", async () => {
   expect(chosenCount()).toBe(2);
 });
 
+test("a drop with no files in it, or off the zone, is said and nothing is chosen", async () => {
+  stubApi([[]]);
+  const dialog = await openPhotos();
+
+  // Text dragged from a web page, let go on the dialog's title rather than its zone.
+  fireEvent.drop(within(dialog).getByRole("heading", { name: "Upload photos of a recipe" }), {
+    dataTransfer: { files: [] },
+  });
+
+  expect(within(dialog).getByRole("alert")).toHaveTextContent(
+    "Up to 4 photos in all (PNG, JPEG or WebP), up to 10 MB each.",
+  );
+  expect(screen.queryByRole("list", { name: "Chosen photos" })).not.toBeInTheDocument();
+});
+
 test("closed, the dialog keeps its photos, and the picture button counts them", async () => {
   stubApi([[]]);
   const dialog = await openPhotos();
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
     screenshot("one.png"),
     screenshot("two.png"),
   ]);
@@ -945,21 +967,21 @@ test("a chosen photo can be removed before sending, and focus stays in the dialo
   const fetch = stubApi([[]]);
   const dialog = await openPhotos();
 
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
     screenshot("one.png"),
     screenshot("two.png"),
   ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove photo 1" }));
 
   expect(chosenCount()).toBe(1);
-  expect(within(dialog).getByLabelText("Choose photos")).toHaveFocus();
+  expect(within(dialog).getByLabelText("Drag photos here, or choose them")).toHaveFocus();
   expect(sentForms(fetch)).toHaveLength(0);
 });
 
 test("more than 4 photos, across picks, or one too big, are refused before anything is sent", async () => {
   const fetch = stubApi([[]]);
   const dialog = await openPhotos();
-  const picker = within(dialog).getByLabelText("Choose photos");
+  const picker = within(dialog).getByLabelText("Drag photos here, or choose them");
   const refused = "Up to 4 photos in all (PNG, JPEG or WebP), up to 10 MB each.";
 
   await userEvent.upload(
@@ -983,7 +1005,7 @@ test("with 4 photos chosen, the drop zone says so and the picker doesn't open", 
   const dialog = await openPhotos();
 
   await userEvent.upload(
-    within(dialog).getByLabelText("Choose photos"),
+    within(dialog).getByLabelText("Drag photos here, or choose them"),
     ["1", "2", "3", "4"].map((n) => screenshot(`${n}.png`)),
   );
 
@@ -999,7 +1021,7 @@ test("a refused pick's message goes once the photos already chosen are sent", as
     Response.json({ error: { fields: { images: "Not an image." } } }, { status: 400 }),
   );
   const dialog = await openPhotos();
-  const picker = within(dialog).getByLabelText("Choose photos");
+  const picker = within(dialog).getByLabelText("Drag photos here, or choose them");
 
   await userEvent.upload(
     picker,
@@ -1018,13 +1040,15 @@ test("the API's reason for refusing the photos is shown, tied to the picker, and
   );
   const dialog = await openPhotos();
 
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("one.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
 
   expect(await within(dialog).findByRole("alert")).toHaveTextContent("Not an image.");
-  expect(within(dialog).getByLabelText("Choose photos")).toHaveAccessibleDescription(
-    /Not an image\./,
-  );
+  expect(
+    within(dialog).getByLabelText("Drag photos here, or choose them"),
+  ).toHaveAccessibleDescription(/Not an image\./);
   expect(chosenCount()).toBe(1);
 });
 
@@ -1039,12 +1063,19 @@ test("while photos are sending, nothing can be added, removed, sent again or clo
   vi.stubGlobal("fetch", fetch);
   const dialog = await openPhotos();
 
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("one.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
   await userEvent.click(await within(dialog).findByRole("button", { name: "Sending…" }));
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("two.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("two.png"),
+  ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove photo 1" }));
   await userEvent.keyboard("{Escape}");
+  const close = within(dialog).getByRole("button", { name: "Close" });
+  expect(close).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(close);
 
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(chosenCount()).toBe(1);
@@ -1057,7 +1088,9 @@ test("photos past the day's cap say so", async () => {
   const dialog = await openPhotos();
 
   const regions = within(dialog).getAllByRole("status");
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("one.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
 
   // A quiet note, not an error (design §14), in a region that was already there.
@@ -1069,7 +1102,9 @@ test("photos past the global cap say so", async () => {
   const dialog = await openPhotos();
 
   const regions = within(dialog).getAllByRole("status");
-  await userEvent.upload(within(dialog).getByLabelText("Choose photos"), [screenshot("one.png")]);
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
 
   // A quiet note, not an error (design §14), in a region that was already there.
@@ -1289,7 +1324,7 @@ test("in Hebrew, the photos' dialog and its card are in Hebrew", async () => {
   const dialog = await openPhotos("להעלות תמונות של מתכון");
 
   expect(dialog).toHaveAccessibleName("להעלות תמונות של מתכון");
-  await userEvent.upload(within(dialog).getByLabelText("לבחור תמונות"), [
+  await userEvent.upload(within(dialog).getByLabelText("אפשר לגרור לכאן תמונות, או לבחור אותן"), [
     screenshot("one.png"),
     screenshot("two.png"),
   ]);

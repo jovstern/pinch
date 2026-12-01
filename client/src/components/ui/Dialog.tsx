@@ -14,15 +14,28 @@ export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogTitle = DialogPrimitive.Title;
 export const DialogDescription = DialogPrimitive.Description;
 
+// busy: a task under way that the dialog waits for (its root's onOpenChange keeps it open); the
+// ✕ is faded, so it's clear why it does nothing.
 export function DialogContent({
   className,
   children,
+  busy = false,
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content>) {
+}: ComponentProps<typeof DialogPrimitive.Content> & { busy?: boolean }) {
   const { t } = useTranslation();
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim/50" />
+      {/* A file dropped on the dimmed page isn't opened by the browser in place of the app. */}
+      <DialogPrimitive.Overlay
+        className="fixed inset-0 z-50 bg-scrim/50"
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "none";
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+        }}
+      />
       <DialogPrimitive.Content
         className={cn(
           "fixed inset-x-0 top-1/2 z-50 mx-auto max-h-[85dvh] w-[min(90vw,28rem)] -translate-y-1/2 overflow-y-auto rounded-card border border-border bg-surface-raised p-6 shadow-sheet",
@@ -32,7 +45,13 @@ export function DialogContent({
       >
         {children}
         <DialogPrimitive.Close asChild>
-          <Button variant="ghost" aria-label={t("ui.close")} className="absolute end-2 top-2 px-3">
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={t("ui.close")}
+            aria-disabled={busy}
+            className="absolute end-2 top-2 px-3"
+          >
             <X aria-hidden="true" className="size-5" />
           </Button>
         </DialogPrimitive.Close>

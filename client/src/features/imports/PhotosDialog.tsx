@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../components/ui/Dialog.tsx";
+import { Badge } from "../../components/ui/Badge.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { ApiError, sendForm } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
@@ -42,6 +43,7 @@ export function PhotosDialog() {
   // Photos held over the drop zone, which shows it.
   const [dragging, setDragging] = useState(false);
   const errorId = useId();
+  const limitsId = useId();
   // Where focus goes once the ✕ pressed is gone, so it stays in the dialog.
   const pickerRef = useRef<HTMLInputElement>(null);
   const upload = useMutation({
@@ -118,42 +120,59 @@ export function PhotosDialog() {
           className="relative size-11 shrink-0 px-0 text-muted-foreground hover:text-foreground"
         >
           <ImagePlus aria-hidden="true" className="size-5" />
+          {/* On the icon's corner, as the header's ready count on a phone. */}
           {photos.length > 0 && (
-            <span
+            <Badge
               aria-hidden="true"
-              className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] leading-none font-semibold text-primary-foreground"
+              className="absolute end-0.5 top-0.5 min-w-4 px-1 py-0 text-[0.6875rem] font-semibold"
             >
               {photos.length}
-            </span>
+            </Badge>
           )}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* The whole dialog takes a drop, not only its zone: a photo let go a little off the zone
+          is still chosen, rather than opened by the browser in place of the app. Only files are
+          taken, and only while there's room; anything else is shown as refused while dragged. */}
+      <DialogContent
+        busy={upload.isPending}
+        onDragOver={(event) => {
+          event.preventDefault();
+          const takes = !locked && event.dataTransfer.types.includes("Files");
+          event.dataTransfer.dropEffect = takes ? "copy" : "none";
+          setDragging(takes);
+        }}
+        onDragLeave={(event) => {
+          // Leaving the dialog, not moving from one of its parts to another.
+          if (!(
+            event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+          )) {
+            setDragging(false);
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          if (locked) return;
+          const files = [...event.dataTransfer.files];
+          // Text or a picture dragged from a web page: said, as a wrong pick is.
+          if (files.length === 0) setRefused(true);
+          add(files);
+        }}
+      >
         <DialogTitle className="pe-8 text-lg font-semibold">{name}</DialogTitle>
         <DialogDescription className="mt-2 text-sm text-pretty text-text-muted">
           {t("imports.photos.what")}
         </DialogDescription>
         {/* The drop zone is the picker too: a label over the hidden file input, so a press
             anywhere on it opens the device's picker (on a phone, its camera or photos), and the
-            label shows the input's focus. Dropping works from a computer's files. */}
+            label shows the input's focus. It lights up while files are held over the dialog. */}
         <label
           className={cn(
             "mt-4 grid cursor-pointer justify-items-center gap-1 rounded-control border-2 border-dashed border-input px-4 py-6 text-center text-sm *:pointer-events-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             dragging && "border-primary bg-secondary",
             locked && "cursor-not-allowed opacity-60",
           )}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => {
-            setDragging(false);
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            add([...event.dataTransfer.files]);
-          }}
         >
           <ImagePlus aria-hidden="true" className="size-6 text-muted-foreground" />
           {full ? (
@@ -169,7 +188,7 @@ export function PhotosDialog() {
               </span>
             </>
           )}
-          <span className="text-text-muted">
+          <span id={limitsId} className="text-text-muted">
             {t("imports.photos.limits", {
               max: MAX_SCREENSHOTS,
               megabytes: MAX_SCREENSHOT_BYTES / 1_000_000,
@@ -181,11 +200,13 @@ export function PhotosDialog() {
             multiple
             accept={SCREENSHOT_TYPES.join(",")}
             className="sr-only"
+            // Its name is the zone's words (a phone's shorter "Choose photos" is in them), without
+            // the limits, which describe it, as an error does.
             aria-label={
-              full ? t("imports.photos.full", { max: MAX_SCREENSHOTS }) : t("imports.photos.choose")
+              full ? t("imports.photos.full", { max: MAX_SCREENSHOTS }) : t("imports.photos.drop")
             }
             aria-disabled={locked}
-            aria-describedby={message ? errorId : undefined}
+            aria-describedby={message ? `${limitsId} ${errorId}` : limitsId}
             onClick={(event) => {
               // aria-disabled keeps it in the tab order; this keeps the picker shut.
               if (locked) event.preventDefault();

@@ -75,8 +75,8 @@ export const en = {
     tryAgain: "Try again",
     trying: "Trying…",
   },
-  // Add recipe, at /: the paste box, the screenshots and the queue under them (ImportPage,
-  // ImportForm, ScreenshotsUpload, ImportList, ImportActions). Its toasts stay English (D46): they
+  // Add recipe, at /: the paste box, its photos' dialog and the queue under it (ImportPage,
+  // ImportForm, PhotosDialog, ImportList, ImportActions). Its toasts stay English (D46): they
   // are in lib/toasts.tsx and useImportToasts, not here.
   imports: {
     // The paste box's label, for a screen reader, and its hint (the placeholder isn't read).
