@@ -212,6 +212,7 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] C5 Similar recipes under each recipe, from the user's own (D51)
 - [x] C6 Small fixes (2026-11-27): "the original recipe" in the scaled line, a source label on every card and Image / By me in Filters (D52), smaller similar cards, a one-row header on a phone
 - [x] C7 The header in one row from 375 px: larger tab text on a phone, lower tabs, the ready count on its corner; Write a recipe floats below 1024 px
+- [x] C8 Several photos as one recipe: a picture button in the paste box opens a dialog where photos are dropped or chosen, wait as thumbnails (added or removed one at a time), and its Pinch it sends them as one import
 
 ## M11 — Pinch online (design §15, §8.3, D31–D38)
 
@@ -230,7 +231,7 @@ which it needs.
 - [ ] D2 Fly: `fly.toml` (two process groups, the release command, blue-green), the API's check
       on `/api/ready`, the worker's health port; `ci.yml` (the gates on every PR, deploy on
       `master`). Needs `FLY_API_TOKEN` and the secrets; the first deploy, on `*.fly.dev`
-- [ ] D3 The domain and the headers: helmet's CSP with the inline script's hash computed at start, and `img-src 'self' data: https://*.googleusercontent.com` for the avatar (§15.4), with a header test;
+- [ ] D3 The domain and the headers: helmet's CSP with the inline script's hash computed at start, and `img-src 'self' data: blob: https://*.googleusercontent.com` for the avatar and the chosen photos (§15.4), with a header test;
       `PUBLIC_URL` and Google's production redirect. Needs the domain and its certificate
 - [ ] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and
       `/reset`, their rate limits, every session ended; `email.ts` (Resend through `fetch`, a

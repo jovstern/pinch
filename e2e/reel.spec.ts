@@ -36,8 +36,8 @@ test("paste a reel, review the draft with its picture, save it, cook it", async 
   await expect(title).toBeVisible();
 });
 
-// The fallback: photos or screenshots become a draft, the first one its picture, uploaded under
-// the paste box, and the draft is reviewed on the page.
+// The fallback: photos or screenshots become a draft, the first one its picture, uploaded from
+// the paste box's picture button, and the draft is reviewed on the page.
 test("upload a screenshot, review the draft made from it", async ({ page }) => {
   // A 1×1 PNG: the fake extractor doesn't read it; the API checks it's an image.
   const screenshot = Buffer.from(
@@ -45,9 +45,16 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
     "base64",
   );
   await page.goto("/");
-  await page
-    .getByLabel("Or upload a photo of a recipe")
+  // The paste box's picture button opens the photos' dialog; chosen, they wait in it until its
+  // Pinch it (not the paste box's).
+  await page.getByRole("button", { name: "Upload photos of a recipe" }).click();
+  const dialog = page.getByRole("dialog", { name: "Upload photos of a recipe" });
+  await dialog
+    .getByLabel("Drag photos here, or choose them")
     .setInputFiles({ name: "recipe.png", mimeType: "image/png", buffer: screenshot });
+  await expect(dialog.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Pinch it" }).click();
+  await expect(dialog).toBeHidden();
 
   // By its count: once ready, the card is named by the draft's title.
   const shots = page.getByRole("listitem").filter({ hasText: "1 image" });

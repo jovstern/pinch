@@ -75,8 +75,8 @@ export const en = {
     tryAgain: "Try again",
     trying: "Trying…",
   },
-  // Add recipe, at /: the paste box, the screenshots and the queue under them (ImportPage,
-  // ImportForm, ScreenshotsUpload, ImportList, ImportActions). Its toasts stay English (D46): they
+  // Add recipe, at /: the paste box, its photos' dialog and the queue under it (ImportPage,
+  // ImportForm, PhotosDialog, ImportList, ImportActions). Its toasts stay English (D46): they
   // are in lib/toasts.tsx and useImportToasts, not here.
   imports: {
     // The paste box's label, for a screen reader, and its hint (the placeholder isn't read).
@@ -88,14 +88,25 @@ export const en = {
     // globalLimitMessage, which the toasts show), chosen by its code (design §16.7).
     dailyLimit: "You've sent {{cap}} imports today. Try again tomorrow.",
     globalLimit: "Pinch has read all it can for today. Try again tomorrow.",
-    addScreenshots: "Or upload a photo of a recipe",
-    // The (i) beside it: its name, then what can be sent, the limits, and what comes of it.
-    uploadHelp: {
-      label: "About uploading a photo",
+    // The photos' dialog (PhotosDialog), opened from the picture button in the paste box: the
+    // button's and dialog's name (with photos waiting, their count), what to send, the drop zone
+    // (dragged, or chosen on a touch screen), the limits, then the chosen ones: their list, each
+    // one, its ✕, and what comes of them. Full, and a pick that would go past it or isn't a picture.
+    photos: {
+      upload: "Upload photos of a recipe",
+      uploadWaiting_one: "Upload photos of a recipe: 1 photo waiting",
+      uploadWaiting_other: "Upload photos of a recipe: {{count}} photos waiting",
       what: "A photo of a cookbook page or a handwritten card, or screenshots of a post whose link doesn't work.",
-      limits: "Up to {{max}} pictures at once (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
+      drop: "Drag photos here, or choose them",
+      choose: "Choose photos",
+      limits: "Up to {{max}} for one recipe: PNG, JPEG or WebP, up to {{megabytes}} MB each.",
+      chosen: "Chosen photos",
+      photo: "Photo {{number}}",
+      remove: "Remove photo {{number}}",
       after:
-        "Pinch reads them into a draft for you to review. The first picture becomes the recipe's picture.",
+        "Pinch reads them into one draft for you to review. The first photo becomes the recipe's picture.",
+      full: "{{max}} photos, the most for one recipe",
+      refused: "Up to {{max}} photos in all (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
     },
     couldntSendThese: "We couldn't send these. Try again.",
     // The (i) under Pinch it (LazyPasteHelp; hidden for now, ImportPage): its name, then where on each app the share menu is (its
