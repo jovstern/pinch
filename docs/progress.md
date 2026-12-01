@@ -254,6 +254,11 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA14 Language of user content: a user's text says its language (`lang` by its first
       letter, beside `dir="auto"`), so a screen reader reads a Hebrew recipe in English with its
       Hebrew voice; and cook mode's step card starts at the card's start edge (`a11y-5`)
+- [x] LA15 The cache after Delete: the recipe's page and its similar ones leave the cache, so
+      Back to a deleted recipe says it's not found instead of showing it; Undo still brings it
+      back (`edges-11`)
+- Skipped: slice 16, edits from two tabs (`edges-2`), the user's call on 2026-12-01: rare for
+  a one-person recipe app, so the last save wins (design §11)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

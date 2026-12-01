@@ -15,7 +15,7 @@ import { Button } from "../../components/ui/Button.tsx";
 import { deleteResource, sendJson } from "../../lib/api.ts";
 import { toastDeleted, toastRestored } from "../../lib/toasts.tsx";
 import { focusHeading } from "../../lib/useHeadingFocus.ts";
-import { recipeQuery, refetchRecipeLists } from "./recipeQueries.ts";
+import { recipeQuery, refetchRecipeLists, similarRecipesQuery } from "./recipeQueries.ts";
 
 type DeleteRecipeDialogProps = {
   recipe: Recipe;
@@ -37,10 +37,15 @@ export function DeleteRecipeDialog({ recipe, onClose, focusOnClose }: DeleteReci
       // Refresh the lists before going back, so the deleted recipe never shows there: every
       // list (each search and filter seen lately, so "Deleting…" may wait for a few), not this
       // recipe, which would now answer 404. refetchType "all": the lists aren't on screen, and
-      // an inactive query isn't refetched otherwise. The deleted recipe stays in the cache;
-      // Back shows it briefly, then its refetch finds it gone.
+      // an inactive query isn't refetched otherwise.
       await refetchRecipeLists(queryClient);
       void navigate("/recipes", { state: focusHeading });
+      // The recipe's own queries go (its page and cook mode share one, its similar ones the
+      // other): kept, Back would show it as if it were still there, the failed refetch keeping
+      // it on screen. Gone, Back asks the API, whose 404 is the not-found page. Undo puts the
+      // recipe back in the cache (restore).
+      queryClient.removeQueries({ queryKey: recipeQuery(recipe.id).queryKey });
+      queryClient.removeQueries({ queryKey: similarRecipesQuery(recipe.id).queryKey });
       // A failure stays in the dialog, by its buttons:
       // the dialog shuts out a toast's.
       toastDeleted(recipe.title, restore);
