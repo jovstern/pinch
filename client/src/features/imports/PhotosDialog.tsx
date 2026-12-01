@@ -112,12 +112,12 @@ export function PhotosDialog() {
             on its corner and in its name. */}
         <Button
           type="button"
-          variant="ghost"
+          variant="icon"
           title={name}
           aria-label={
             photos.length > 0 ? t("imports.photos.uploadWaiting", { count: photos.length }) : name
           }
-          className="relative size-11 shrink-0 px-0 text-muted-foreground hover:text-foreground"
+          className="relative size-11 shrink-0 px-0"
         >
           <ImagePlus aria-hidden="true" className="size-5" />
           {/* On the icon's corner, as the header's ready count on a phone. */}
