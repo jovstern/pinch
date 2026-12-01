@@ -45,13 +45,16 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
     "base64",
   );
   await page.goto("/");
-  await page
-    .getByLabel("Or upload photos of a recipe")
+  // The paste box's picture button opens the photos' dialog; chosen, they wait in it until its
+  // Pinch it (not the paste box's).
+  await page.getByRole("button", { name: "Upload photos of a recipe" }).click();
+  const dialog = page.getByRole("dialog", { name: "Upload photos of a recipe" });
+  await dialog
+    .getByLabel("Choose photos")
     .setInputFiles({ name: "recipe.png", mimeType: "image/png", buffer: screenshot });
-  // Chosen, it waits under the picker until its own Pinch it (not the paste box's).
-  const chosen = page.getByRole("group", { name: "Chosen photos" });
-  await expect(chosen.getByRole("img", { name: "Photo 1" })).toBeVisible();
-  await chosen.getByRole("button", { name: "Pinch it" }).click();
+  await expect(dialog.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Pinch it" }).click();
+  await expect(dialog).toBeHidden();
 
   // By its count: once ready, the card is named by the draft's title.
   const shots = page.getByRole("listitem").filter({ hasText: "1 image" });

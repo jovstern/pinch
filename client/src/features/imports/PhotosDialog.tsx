@@ -1,0 +1,273 @@
+import {
+  ImportSchema,
+  MAX_SCREENSHOT_BYTES,
+  MAX_SCREENSHOTS,
+  SCREENSHOT_TYPES,
+} from "@pinch/shared";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import i18next from "i18next";
+import { ImagePlus, X } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "../../components/ui/Dialog.tsx";
+import { Button } from "../../components/ui/Button.tsx";
+import { ApiError, sendForm } from "../../lib/api.ts";
+import { cn } from "../../lib/cn.ts";
+import { serverMessage } from "../../lib/serverMessage.tsx";
+import { toastPinching } from "../../lib/toasts.tsx";
+import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
+import { PhotoThumbnail } from "./PhotoThumbnail.tsx";
+
+// The second way in on / (design §1, §14): photos or screenshots of a recipe, for a post whose
+// link and text won't do, or a recipe on paper. They come instead of a link, so they have a
+// dialog of their own, opened from the picture button in the paste box: dropped or chosen, they
+// wait in it as thumbnails, each with its ✕, so a recipe on several pages is gathered one pick at
+// a time (a camera shot per page), and its Pinch it sends them as one import. Closed, they wait
+// for the next opening (the button counts them). Each pick is checked here first, with the API's
+// own limits, so a wrong one is said before anything is sent.
+export function PhotosDialog() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  // The photos chosen and not yet sent: files on this device, not server data.
+  const [photos, setPhotos] = useState<File[]>([]);
+  // Only the local check is kept; the send's failure is the mutation's own.
+  const [refused, setRefused] = useState(false);
+  // Photos held over the drop zone, which shows it.
+  const [dragging, setDragging] = useState(false);
+  const errorId = useId();
+  // Where focus goes once the ✕ pressed is gone, so it stays in the dialog.
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const upload = useMutation({
+    mutationFn: (files: File[]) => {
+      const form = new FormData();
+      for (const file of files) form.append("images", file);
+      return sendForm("/api/imports/screenshots", form, ImportSchema);
+    },
+    onSuccess: (job) => {
+      setPhotos([]);
+      // Radix puts focus back on the picture button.
+      setOpen(false);
+      // The new import shows in the list, which starts polling.
+      void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
+      toastPinching(() => cancelImport(queryClient, job.id));
+    },
+  });
+  // Nothing more is added while sending (it would be left out) or once there are as many as the
+  // API takes.
+  const full = photos.length >= MAX_SCREENSHOTS;
+  const locked = upload.isPending || full;
+
+  function add(picked: File[]) {
+    if (picked.length === 0 || locked) return;
+    const fits =
+      photos.length + picked.length <= MAX_SCREENSHOTS &&
+      picked.every(
+        (file) => file.size <= MAX_SCREENSHOT_BYTES && SCREENSHOT_TYPES.includes(file.type),
+      );
+    setRefused(!fits);
+    // A change clears the last send's failure: it was about the photos as they were.
+    upload.reset();
+    if (fits) setPhotos([...photos, ...picked]);
+  }
+
+  function remove(index: number) {
+    if (upload.isPending) return;
+    setPhotos(photos.filter((_, i) => i !== index));
+    setRefused(false);
+    upload.reset();
+    pickerRef.current?.focus();
+  }
+
+  function send() {
+    if (upload.isPending || photos.length === 0) return;
+    // A refused pick's message was about that pick, not these photos.
+    setRefused(false);
+    upload.mutate(photos);
+  }
+
+  const name = t("imports.photos.upload");
+  const message = errorMessage(refused, upload.error);
+  // A day's limit is a quiet note, as under the paste box; the rest are errors.
+  const limit = refused ? undefined : limitNote(upload.error);
+  return (
+    // Not closed while sending: its answer (the error, or the import) is said here.
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!upload.isPending) setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        {/* In the paste box, by Pinch it (design §14): 44 px, for a finger. Its name for a
+            mouse too (title), as an icon alone doesn't say it; with photos waiting, their count
+            on its corner and in its name. */}
+        <Button
+          type="button"
+          variant="ghost"
+          title={name}
+          aria-label={
+            photos.length > 0 ? t("imports.photos.uploadWaiting", { count: photos.length }) : name
+          }
+          className="relative size-11 shrink-0 px-0 text-muted-foreground hover:text-foreground"
+        >
+          <ImagePlus aria-hidden="true" className="size-5" />
+          {photos.length > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] leading-none font-semibold text-primary-foreground"
+            >
+              {photos.length}
+            </span>
+          )}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle className="pe-8 text-lg font-semibold">{name}</DialogTitle>
+        <DialogDescription className="mt-2 text-sm text-pretty text-text-muted">
+          {t("imports.photos.what")}
+        </DialogDescription>
+        {/* The drop zone is the picker too: a label over the hidden file input, so a press
+            anywhere on it opens the device's picker (on a phone, its camera or photos), and the
+            label shows the input's focus. Dropping works from a computer's files. */}
+        <label
+          className={cn(
+            "mt-4 grid cursor-pointer justify-items-center gap-1 rounded-control border-2 border-dashed border-input px-4 py-6 text-center text-sm *:pointer-events-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+            dragging && "border-primary bg-secondary",
+            locked && "cursor-not-allowed opacity-60",
+          )}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => {
+            setDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            add([...event.dataTransfer.files]);
+          }}
+        >
+          <ImagePlus aria-hidden="true" className="size-6 text-muted-foreground" />
+          {full ? (
+            <span>{t("imports.photos.full", { max: MAX_SCREENSHOTS })}</span>
+          ) : (
+            <>
+              {/* Dragging is for a mouse: a touch screen is told to choose. */}
+              <span className="font-semibold pointer-coarse:hidden">
+                {t("imports.photos.drop")}
+              </span>
+              <span className="hidden font-semibold pointer-coarse:inline">
+                {t("imports.photos.choose")}
+              </span>
+            </>
+          )}
+          <span className="text-text-muted">
+            {t("imports.photos.limits", {
+              max: MAX_SCREENSHOTS,
+              megabytes: MAX_SCREENSHOT_BYTES / 1_000_000,
+            })}
+          </span>
+          <input
+            ref={pickerRef}
+            type="file"
+            multiple
+            accept={SCREENSHOT_TYPES.join(",")}
+            className="sr-only"
+            aria-label={
+              full ? t("imports.photos.full", { max: MAX_SCREENSHOTS }) : t("imports.photos.choose")
+            }
+            aria-disabled={locked}
+            aria-describedby={message ? errorId : undefined}
+            onClick={(event) => {
+              // aria-disabled keeps it in the tab order; this keeps the picker shut.
+              if (locked) event.preventDefault();
+            }}
+            onChange={(event) => {
+              add([...(event.target.files ?? [])]);
+              // Empty again, so choosing the same file twice still adds it.
+              event.target.value = "";
+            }}
+          />
+        </label>
+        {/* The limit's live region is always in the dialog (empty until then), so screen readers
+            hear it; an error is an alert. Either one is the picker's description. */}
+        <p id={limit && errorId} role="status" className="text-sm text-text-muted not-empty:mt-2">
+          {limit}
+        </p>
+        {message && !limit && (
+          <p id={errorId} role="alert" className="mt-2 text-sm text-destructive">
+            {message}
+          </p>
+        )}
+        {photos.length > 0 && (
+          <>
+            {/* In the order they'll be read: the first is the recipe's picture. */}
+            <ul aria-label={t("imports.photos.chosen")} className="mt-4 grid grid-cols-4 gap-3">
+              {photos.map((file, index) => (
+                // By place: the same file can be chosen twice, and the thumbnail follows its file.
+                <li key={index} className="relative">
+                  <PhotoThumbnail
+                    file={file}
+                    alt={t("imports.photos.photo", { number: index + 1 })}
+                  />
+                  {/* Inside the corner; its after: gives it a 44 px touch area, which reaches
+                      4 px past the thumbnail, less than the gap. */}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    aria-label={t("imports.photos.remove", { number: index + 1 })}
+                    aria-disabled={upload.isPending}
+                    className="absolute end-1 top-1 size-7 min-h-7 rounded-full p-0 shadow-sm after:absolute after:-inset-2 after:content-['']"
+                    onClick={() => {
+                      remove(index);
+                    }}
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-text-muted">{t("imports.photos.after")}</p>
+          </>
+        )}
+        <div className="mt-6 flex justify-end">
+          {/* The dialog's one action; unavailable until there's a photo. */}
+          <Button
+            type="button"
+            aria-disabled={photos.length === 0 || upload.isPending}
+            aria-busy={upload.isPending}
+            className="w-full sm:w-auto"
+            onClick={send}
+          >
+            {/* English in Hebrew too (§16.8), as the paste box's. */}
+            {upload.isPending ? t("imports.sending") : <span lang="en">Pinch it</span>}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// The pick refused here (its own words: the limit counts the photos already chosen), or as the
+// paste box says a failed send: the API's message for the files, the day's cap (the user's or
+// everyone's), or a plain retry. The API's message is shared's, said in the page's language
+// (design §16.7).
+function errorMessage(refused: boolean, error: Error | null): ReactNode {
+  if (refused) {
+    return i18next.t("imports.photos.refused", {
+      max: MAX_SCREENSHOTS,
+      megabytes: MAX_SCREENSHOT_BYTES / 1_000_000,
+    });
+  }
+  if (!error) return undefined;
+  if (error instanceof ApiError && error.fields.images) return serverMessage(error.fields.images);
+  return limitNote(error) ?? i18next.t("imports.couldntSendThese");
+}

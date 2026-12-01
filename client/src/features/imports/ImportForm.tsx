@@ -22,9 +22,11 @@ import {
   toastReady,
 } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
+import { PhotosDialog } from "./PhotosDialog.tsx";
 
 // The main action on / (design §14): paste a link, or a post's text when its link can't be read
-// (§1), and the worker turns it into a draft (§4.1). One line: the field, then Pinch it. Checked
+// (§1), and the worker turns it into a draft (§4.1). One line: the field, the picture button for
+// photos instead (PhotosDialog), then Pinch it. Checked
 // as the recipe form is (RecipeForm.tsx): on the first send, then on every change, with the API's
 // own schema.
 export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
@@ -136,7 +138,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   for them (ps-6, plus the input's own px-3) is the group's: the input is
                   dir="auto", so its own padding would follow what's typed, not the page.
                   Left to right in Hebrew too, the user's call (design §16.4): the sparkles on
-                  the left, Pinch it on the right, as in English. */}
+                  the left, the picture button and Pinch it on the right, as in English. */}
               <div
                 dir="ltr"
                 className="relative flex items-center rounded-control border border-input bg-card ps-6 has-[[aria-invalid=true]]:border-destructive has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring"
@@ -160,8 +162,9 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
                   enterKeyHint="send"
                   // The group shows focus and the edge. Important (!): the global focus ring is
-                  // unlayered, so a plain utility can't remove it.
-                  className="flex-1 rounded-none border-0 bg-transparent outline-none!"
+                  // unlayered, so a plain utility can't remove it. At 360 px the picture button
+                  // leaves the placeholder too little room: it ends with an ellipsis, not mid-word.
+                  className="min-w-0 flex-1 rounded-none border-0 bg-transparent text-ellipsis outline-none!"
                   onChange={(event) => {
                     field.handleChange(event.target.value);
                   }}
@@ -190,6 +193,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                     }
                   }}
                 />
+                <PhotosDialog />
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                   {(isSubmitting) => (
                     <Button

@@ -13,7 +13,7 @@ export function PhotoThumbnail({ file, alt }: { file: File; alt: string }) {
         };
       }}
       alt={alt}
-      className="size-16 rounded-control bg-secondary object-cover"
+      className="aspect-square w-full rounded-control bg-secondary object-cover"
     />
   );
 }
