@@ -90,7 +90,7 @@ export const en = {
     couldntSend: "We couldn't send this. Try again.",
     // The day's caps (D22, D30), as the API's 429 says them (shared's dailyLimitMessage and
     // globalLimitMessage, which the toasts show), chosen by its code (design §16.7).
-    dailyLimit: "You've sent {{cap}} imports today. Try again tomorrow.",
+    dailyLimit: "You've pinched {{cap}} recipes today. Try again tomorrow.",
     globalLimit: "Pinch has read all it can for today. Try again tomorrow.",
     // The photos' dialog (PhotosDialog), opened from the picture button in the paste box: the
     // button's and dialog's name (with photos waiting, their count), what to send, the drop zone
@@ -123,7 +123,7 @@ export const en = {
       youtube: "On a Short or video:",
       text: "Or paste the recipe's text, from a post's caption or a website.",
     },
-    couldntLoad: "We couldn't load your imports",
+    couldntLoad: "We couldn't load the recipes you're pinching",
     // The queue's heading, "2 ready · 1 in progress · 1 failed", each part left out when none.
     ready_one: "{{count}} ready",
     ready_other: "{{count}} ready",
@@ -134,11 +134,11 @@ export const en = {
     // A card's title until its draft has one: what it was made from.
     platformLink: "{{platform}} link",
     pastedText: "Pasted text",
-    screenshots: "Screenshots",
-    images_one: "1 image",
-    images_other: "{{count}} images",
+    screenshots: "Photos",
+    images_one: "1 photo",
+    images_other: "{{count}} photos",
     // A card's status: waiting → fetching → analyzing → ready to review, or why it failed.
-    stuck: "Stuck: nothing has worked on this for a while. Dismiss it and paste it again later.",
+    stuck: "Stuck: nothing has worked on this for a while. Dismiss it and send it again later.",
     waiting: "Waiting to start…",
     retryingSoon: "That didn't work. Trying again soon…",
     fetching: "Fetching the video…",
@@ -215,7 +215,7 @@ export const en = {
     upTo30: "30 min or less",
     upTo60: "1 hour or less",
     source: "Source",
-    image: "Image",
+    image: "Photos",
     byMe: "By me",
     byTags: "Filter by tags",
     // The sheet's button, which closes it: how many are left, as the page's count says it.
@@ -293,7 +293,7 @@ export const en = {
     // After the source of a recipe Pinch read, once it was changed (D50); on its card too.
     edited: "Edited",
     fromText: "From pasted text",
-    fromScreenshots: "From screenshots",
+    fromScreenshots: "From photos",
     opensInNewTab: "(opens in a new tab)",
     // "Serves 4 · Prep 10 min · Cook 25 min" (the numbers through Intl, §16.3).
     serves_one: "Serves 1",
@@ -357,13 +357,13 @@ export const en = {
     // Review's page: a draft, or an address with none.
     reviewTitle: "Review {{title}}",
     reviewCrumb: "Review: {{title}}",
-    noDraft: "No draft yet",
-    noDraftWhy: "This import has no recipe to review: it's still cooking, it failed, or it's gone.",
+    noDraft: "No draft to review",
+    noDraftWhy: "There's no recipe to review here: it's still cooking, it failed, or it's gone.",
     backToAdd: "Back to Add recipe",
     // A draft's banner: where Pinch read it (a platform's name stays as it is, D46).
     readFromPlatform: "Pinch read this from {{platform}}",
     readFromText: "Pinch read this from the text you pasted",
-    readFromScreenshots: "Pinch read this from your screenshots",
+    readFromScreenshots: "Pinch read this from your photos",
     checkThenSave: "Check it, then save.",
     watchVideo: "Watch the video",
     // A draft's things to look at (design §14), counted under the banner and noted under each

@@ -51,7 +51,7 @@ test("a recipe from a post shows its picture and its site in its card", async ()
 
 // Every card says where its recipe came from (design D52).
 test.each([
-  ["image", "Image"],
+  ["image", "Photos"],
   ["text", "Plain Text"],
   ["manual", "By me"],
 ] as const)("a recipe from %s has %s on its card", async (type, label) => {
@@ -64,7 +64,7 @@ test.each([
   );
 });
 
-test("Filters' sources are the sites, Image and By me, in that order", async () => {
+test("Filters' sources are the sites, Photos and By me, in that order", async () => {
   stubList();
   renderApp("/recipes", { wide: true });
 
@@ -73,7 +73,7 @@ test("Filters' sources are the sites, Image and By me, in that order", async () 
     within(source)
       .getAllByRole("checkbox")
       .map((box) => box.closest("label")?.textContent),
-  ).toEqual(["YouTube", "Facebook", "Instagram", "Image", "By me"]);
+  ).toEqual(["YouTube", "Facebook", "Instagram", "Photos", "By me"]);
 });
 
 // A recipe's own tag opens the list filtered by it (design D53): Filters name it, so it can be

@@ -16,7 +16,7 @@ import { importListQuery, limitMessage, retryImport } from "./importQueries.ts";
 const what: Record<Import["input"]["type"], string> = {
   link: "that video",
   text: "that text",
-  images: "those screenshots",
+  images: "those photos",
 };
 
 // An import that becomes ready or fails says so on whatever page the user is on (design §14,
