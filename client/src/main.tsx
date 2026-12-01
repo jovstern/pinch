@@ -16,15 +16,40 @@ const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root element");
 
 // One retry, not TanStack's default three (about 7 s), so an error shows up quickly; and none
-// for a 404 or a 401, which will not change on a second try.
+// for a 404 or a 401, which will not change on a second try. networkMode "always": offline, a
+// fetch fails at once into the page's error ("Check your connection"), where TanStack's default
+// pauses it, and the page stayed a skeleton (launch audit states-1). Back online, it refetches:
+// said outright, as "always" turns refetchOnReconnect off unless it's set.
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
+      refetchOnReconnect: true,
       retry: (failureCount, error) =>
         failureCount < 1 &&
         !(error instanceof ApiError && (error.status === 404 || error.status === 401)),
     },
   },
+});
+
+// After a deploy, an open tab's lazy chunks (⋯'s menu, Cook) are gone (design §15.1), and the
+// page broke on the first one asked for (launch audit edges-8). Vite says so with this event: the
+// page loads again, as the new version. Once in 10 s, so a chunk that's missing on the new
+// version too shows the page's error (Layout's ErrorBoundary), not a loop of reloads. Not offline,
+// where the chunk is only out of reach: a reload would swap the page for the browser's own error.
+const reloadedAt = "pinch_reloaded_for_chunk";
+window.addEventListener("vite:preloadError", () => {
+  if (!navigator.onLine) return;
+  try {
+    const last = Number(sessionStorage.getItem(reloadedAt));
+    if (Date.now() - last < 10_000) return;
+    sessionStorage.setItem(reloadedAt, String(Date.now()));
+  } catch {
+    // No storage (a private window that blocks it): no reload, so no loop; the error shows.
+    return;
+  }
+  location.reload();
 });
 
 loadDisplayFont();

@@ -986,7 +986,9 @@ page." and Reload) and My recipes' no recipes yet (a basket; Pinch a recipe). A 
 doesn't load (its page, edit, cook mode, a draft's review) and My recipes that don't load are
 empty states too: the cloud, "Check your connection, then try again." and Try again (a quiet
 button, as the queue's). The page-wide ones are an h1; My recipes' two are h2s under its hidden
-h1, centred in the height left under the search, which stays.
+h1, centred in the height left under the search, which stays. Offline, a page's data fails at
+once into these (TanStack's `networkMode: "always"`, in `main.tsx`), rather than waiting as a
+skeleton until the network is back, and fills in by itself once it is (`refetchOnReconnect`).
 
 After Save, Save changes, Delete or a draft's Discard, the page that opens takes the focus on its
 heading, so the keyboard carries on from there rather than from the page's start.
@@ -1059,7 +1061,9 @@ steps of §15.9.
 - **The client from the API.** With `NODE_ENV=production` the API serves `client/dist` after
   its routes: `/assets/*` (Vite hashes their names) with `Cache-Control: public,
   max-age=31536000, immutable`; `index.html` with `no-cache`, so a deploy reaches the next page
-  load; and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
+  load. A tab open since before a deploy asks for its version's lazy chunks, now gone: Vite's
+  `vite:preloadError` then loads the page again, as the new version (`main.tsx`), once in 10
+  seconds and only online, so a chunk missing for good shows the page's error, not a loop; and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
   pages. An unknown `/api/…` is still the JSON 404. One origin, so the cookies, SameSite=Lax and
   CSRF work as in development (§8.3), with no CORS. In development Vite serves the client, as now.
 - **Always on:** the API doesn't stop when idle; a cold start would cost the first page its LCP,

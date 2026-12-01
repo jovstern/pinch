@@ -16,7 +16,7 @@ import { dismissAllToasts } from "../../lib/toasts.tsx";
 // Who is signed in (design §8.3): the user, or null when nobody is (the API's answer). index.html
 // preloads it with the page, so it's in by the time the JS runs. Never stale: Log in, Sign up and
 // Log out load a new page (loadPage), and a 401 mid-visit sets it (signedOutHere). Asked even
-// offline ("always"), so a start without a connection shows SessionGate's error, not a blank page.
+// offline, as every query (main.tsx), so a start without a connection shows SessionGate's error.
 // On a new device the account's language may not be the page's: then the page reloads in it, and
 // the query never settles, so SessionGate draws nothing before it does (design §16.1).
 export const meQuery = queryOptions({
@@ -28,7 +28,6 @@ export const meQuery = queryOptions({
     return new Promise(() => undefined);
   },
   staleTime: Infinity,
-  networkMode: "always",
 });
 
 // A session that ended mid-visit (a 401: it expired, or the user logged out in another tab). That

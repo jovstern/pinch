@@ -290,7 +290,8 @@ refuted (`copy-4`, `copy-11`, `copy-12`). For those, "should win" is now "keep a
   pauses the query, so the error state never shows. It fills in once the network is back.
 - **Fix:** in `client/src/main.tsx`, add `networkMode: 'always'` to queries and mutations. An
   offline fetch then fails at once into the existing cloud state ("Check your connection, then
-  try again."). `refetchOnReconnect` is already on.
+  try again."). `refetchOnReconnect: true` with it: "always" turns it off unless it's set
+  (found in LA3).
 - **Screenshots:** `.metrics/audit/states/shots/offline-recipes-30s.png`,
   `.metrics/audit/verify-states/shots/offline-recipes-20s.png`.
 
