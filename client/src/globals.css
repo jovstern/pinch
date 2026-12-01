@@ -58,6 +58,11 @@
   /* The ◆ of a "thing to look at" and its field's dashed edge: check, dark enough for a glyph
      and an edge (UI, 3:1): 4.78:1 on the page, 5.07:1 on a card; in dark, 10.6:1 or more. */
   --color-check-mark: #8a6a00;
+  /* The working status's sweep (the shimmer utility, below), blue to violet to pink, then the
+     brand's own: each passes AA on the page and a card (light 5.7:1 or more, dark 6.5:1). */
+  --color-shimmer-1: #1f5fbf;
+  --color-shimmer-2: #7a3fc2;
+  --color-shimmer-3: #b0306a;
   --color-cooked: #5e7a3a;
   /* A finished step (a draft ready, a recipe saved or back): the toast's tint, its edge, icon and
      title. Success on its soft: 5.47:1, on the page 6.03:1; muted text on the soft 5.06:1, the
@@ -154,6 +159,9 @@ html body[data-scroll-locked] {
     --color-on-accent: #17130f;
     --color-check: #f2c94c;
     --color-check-mark: #f2c94c;
+    --color-shimmer-1: #7fb0ff;
+    --color-shimmer-2: #c4a0ff;
+    --color-shimmer-3: #f27aa8;
     --color-cooked: #8fb35e;
     --color-success: #7fcf8f;
     --color-success-soft: #162a1b;
@@ -208,22 +216,26 @@ body {
   }
 }
 
-/* An import being worked on (ImportList): its status line in muted text with a band of the
-   brand colour sweeping across it, the way apps show a model at work (the body's text colour was
-   too close to muted to be seen: the user's call on 2026-12-01). Between two colours that each
-   pass AA on the card and the page, in both themes, every point of the sweep passes too (the
-   lowest: muted at 5.92:1 on a light card, the brand colour at 5.45:1 on a dark one). It sweeps the way the line
+/* An import being worked on (ImportList): its status line in muted text with a band of colours
+   sweeping across it, blue to violet to pink to the brand's, the way apps show a model at work
+   (Gemini's; the body's text colour alone was too faint to be seen: the user's calls on
+   2026-12-01). Between colours that each pass AA on the card and the page, in both themes, every
+   point of the sweep passes too (the lowest: muted at 5.92:1 on a light card, the brand colour at
+   5.45:1 on a dark one). It sweeps the way the line
    reads: reversed in Hebrew. With reduced motion, plain muted text. */
 @utility shimmer {
   color: var(--color-text-muted);
   @media (prefers-reduced-motion: no-preference) {
-    /* The band is 30 % of the image, 3 times the line's width (so about the line's width), and
-       starts and ends out of sight. */
+    /* The band is half the image, 3 times the line's width (so 1.5 lines), and starts and ends
+       out of sight. */
     background-image: linear-gradient(
       90deg,
-      var(--color-text-muted) 35%,
-      var(--color-primary) 50%,
-      var(--color-text-muted) 65%
+      var(--color-text-muted) 25%,
+      var(--color-shimmer-1) 35%,
+      var(--color-shimmer-2) 45%,
+      var(--color-shimmer-3) 55%,
+      var(--color-primary) 65%,
+      var(--color-text-muted) 75%
     );
     background-size: 300% 100%;
     background-clip: text;
