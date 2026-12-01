@@ -134,8 +134,11 @@ export function PhotosDialog() {
       {/* The whole dialog takes a drop, not only its zone: a photo let go a little off the zone
           is still chosen, rather than opened by the browser in place of the app. Only files are
           taken, and only while there's room; anything else is shown as refused while dragged. */}
+      {/* Wider than the paste box it opens over (720 px at most, 32 px short of the screen on a
+          phone), so it reads as above it rather than inside it: the user's call on 2026-12-01. */}
       <DialogContent
         busy={upload.isPending}
+        className="w-[min(calc(100vw-1rem),52rem)]"
         onDragOver={(event) => {
           event.preventDefault();
           const takes = !locked && event.dataTransfer.types.includes("Files");
