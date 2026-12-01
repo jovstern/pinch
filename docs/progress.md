@@ -218,6 +218,10 @@ After M10 (found by M10's UI review, not M10's to fix):
 ## The launch audit (docs/ux/launch-audit.md, 2026-11-30)
 
 - [x] LA1 The Pinching toast takes the import's id, and a Save after the draft is gone says "No draft yet" (`flows-1`)
+- [ ] LA2 A form's save after the session ends keeps what was typed and says to log in in another tab (`edges-1`)
+
+Each LA PR shows the change: a Before shot from master and an After from the branch, published on
+`pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).
 
 ## M11 — Pinch online (design §15, §8.3, D31–D38)
 

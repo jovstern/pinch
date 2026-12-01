@@ -690,7 +690,10 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   preloads, now with the new cookie, and keeps nothing of the last user's (cached queries, toasts,
   module state). A session that ends mid-visit (any 401 from the API outside `/api/auth/*`,
   noticed in one place, `lib/api.ts`) isn't a new page: the client clears the cache and the toasts
-  itself, and the gate goes to `/login?next=…`, so Log in comes back where it was. Log out is in
+  itself, and the gate goes to `/login?next=…`, so Log in comes back where it was. Except a
+  form's save (a recipe written, edited or reviewed): going to Log in would throw the edit away,
+  so the form keeps every field and says by Save "You were signed out. Log in in another tab, then
+  save again." (launch audit `edges-1`). Log out is in
   the avatar's menu, with the name and email; it lands on plain `/login`, without `next`: the
   user chose to leave, and the next person on the device shouldn't land on their page.
 - **Password reset (M11, D33):** "Forgot password?" on Log in opens `/forgot`, which sends

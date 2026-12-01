@@ -21,5 +21,11 @@ the `pr-media` branch; this skill puts the file there. CI fails a PR without an 
 5. **Look at it:** read the GIF and confirm it shows the flow working. A blank or error page
    is a failed demo: fix and re-record.
 
+**Before and after** (every launch-audit PR, the user's call on 2026-12-01): the same screen on
+master and on the branch. A test that shows the fix takes the shot (`page.screenshot` to
+`test-results/shots/`), run once with master's app code and once with the branch's, then
+`bash .claude/skills/pr-demo/publish-shots.sh <slice, e.g. la2> before.png after.png` puts both
+on `pr-media/<slice>/` and prints the Markdown for a `## Before and after` table.
+
 If the PR is already open without the image, add the `## Demo` section with
 `gh pr edit <number> --body-file <file>`.
