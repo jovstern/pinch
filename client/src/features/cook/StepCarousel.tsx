@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button.tsx";
 import { pageIsRtl } from "../../i18n.ts";
 import { cn } from "../../lib/cn.ts";
+import { contentLang } from "../../lib/contentLang.ts";
 import { cardStart, nearestStep } from "./nearestStep.ts";
 
 type StepCarouselProps = {
@@ -92,7 +93,10 @@ export function StepCarousel({ steps, card, onDone, children, timers }: StepCaro
           the step's words again, as the card itself isn't announced. */}
       <p role="status" className="text-sm font-semibold text-muted-foreground">
         {label(current)}
-        <span className="sr-only">: {steps[current]}</span>
+        {/* In the step's own language, so it's read in that voice (design §16.5). */}
+        <span lang={contentLang(steps[current] ?? "")} className="sr-only">
+          : {steps[current]}
+        </span>
       </p>
       {/* The steps done and this one, filled; the status says it in words. The unfilled part and
           the dots are input's colour (border-field), 3:1 against the page. */}

@@ -2,18 +2,24 @@ import { LoaderCircle } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { ExternalToast } from "sonner";
 import { ApiError } from "./api.ts";
+import { contentLang } from "./contentLang.ts";
 import { focusPageHeading } from "./useHeadingFocus.ts";
 
 // Every toast in the app, by name, with how long it stays (design §14; the table in the
 // wireframe home.html). In English in both languages (the user's call, design §16.8, D46), so
 // written here, not in the locales; the Toaster lays them out left to right. A recipe's title is
-// in a <bdi>, in its own direction (design §16.5).
+// in a <bdi>, in its own direction and language (design §16.5).
 const seconds = (n: number) => n * 1000;
 const short = seconds(3);
 const normal = seconds(5);
 const long = seconds(8);
 // An error stays until it's closed, so it can't be missed.
 const untilClosed = Infinity;
+
+// A recipe's title in a toast's sentence or description.
+function Title({ title }: { title: string }) {
+  return <bdi lang={contentLang(title)}>{title}</bdi>;
+}
 
 // Whether a toast has been sent yet. The Layout mounts the Toaster only then: fetched as the app
 // started, it and Sonner were on every page's path to its first paint, ~0.2 s of LCP
@@ -147,7 +153,7 @@ export function toastReady(id: string, title: string, review: () => void, lookAt
   showToast(
     "success",
     <>
-      <bdi>{title}</bdi> is ready to review
+      <Title title={title} /> is ready to review
     </>,
     {
       ...finished,
@@ -184,7 +190,7 @@ export function toastImportFailed(
 // nothing has just finished.
 export function toastAlreadySaved(title: string, view: () => void) {
   showToast("message", "Already in My recipes", {
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
     action: { label: "View", onClick: view },
   });
@@ -209,7 +215,7 @@ export function toastLimit(message: string) {
 export function toastSaved(title: string) {
   showToast("success", "Saved to My recipes", {
     ...finished,
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
   });
 }
@@ -222,7 +228,7 @@ export function toastDeleted(title: string, undo: () => Promise<void>) {
   showToast(
     "success",
     <>
-      Deleted <bdi>{title}</bdi>
+      Deleted <Title title={title} />
     </>,
     {
       duration: long,
@@ -235,7 +241,7 @@ export function toastDeleted(title: string, undo: () => Promise<void>) {
 export function toastRestored(title: string, view: () => void) {
   showToast("success", "Back in My recipes", {
     ...finished,
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
     action: { label: "View", onClick: view },
   });
@@ -245,7 +251,7 @@ export function toastRestored(title: string, view: () => void) {
 // the queue's toast says it is ready to review, or failed (useImportToasts).
 export function toastDiscarded(title: string | undefined, undo: () => Promise<void>) {
   showToast("success", "Discarded", {
-    description: title === undefined ? undefined : <bdi>{title}</bdi>,
+    description: title === undefined ? undefined : <Title title={title} />,
     duration: long,
     action: undoAction(undo),
   });

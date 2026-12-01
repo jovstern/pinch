@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
 import { sourceLabels } from "./filterLabels.ts";
@@ -34,7 +35,10 @@ export function RecipeCard({ recipe, eager, titleAs: Title = "h2" }: RecipeCardP
       {/* dir="auto" on the block: the meta line follows its title's side (a Hebrew title, right),
           its words kept in their own order (bdi), so "120 min" doesn't turn into "min … 120". */}
       <div dir="auto">
-        <Title className="mt-2 line-clamp-2 font-display text-base font-semibold group-hover:underline">
+        <Title
+          lang={contentLang(recipe.title)}
+          className="mt-2 line-clamp-2 font-display text-base font-semibold group-hover:underline"
+        >
           {recipe.title}
         </Title>
         <p className="text-sm text-muted-foreground">

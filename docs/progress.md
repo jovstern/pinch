@@ -251,6 +251,9 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA13 Focus after toasts and in popovers: after a toast's Undo, Try again or Retry the
       focus goes back where it was, or to the page's h1 when that's gone, and Tab closes the (i)
       (`a11y-3`, `help-2`)
+- [x] LA14 Language of user content: a user's text says its language (`lang` by its first
+      letter, beside `dir="auto"`), so a screen reader reads a Hebrew recipe in English with its
+      Hebrew voice; and cook mode's step card starts at the card's start edge (`a11y-5`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

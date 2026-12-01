@@ -14,6 +14,7 @@ import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
+import { contentLang } from "../../lib/contentLang.ts";
 import { thingsToLookAt } from "../../lib/thingsToLookAt.ts";
 import {
   dismissAllToasts,
@@ -182,10 +183,11 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   value={field.state.value}
                   // English in Hebrew too, as Pinch it (design §16.8, the user's call). Only the
                   // direction changes: empty, left to right, so the placeholder sits by the
-                  // sparkles; typed in, it follows what's typed (Hebrew reads right to left). No
-                  // lang: the field's name and hint are the page's language.
+                  // sparkles; typed in, it follows what's typed (Hebrew reads right to left), and
+                  // says its language, as the editor's boxes do (§16.5).
                   placeholder="Paste a link to a recipe Reel or Short…"
                   dir={field.state.value === "" ? "ltr" : "auto"}
+                  lang={field.state.value === "" ? undefined : contentLang(field.state.value)}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
                   enterKeyHint="send"

@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../components/ui/DropdownMenu.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { loadPage, reloadPage } from "../../lib/loadPage.ts";
 import { setTheme, useTheme, type Theme } from "../../lib/theme.ts";
 import { toastCouldntSave } from "../../lib/toasts.tsx";
@@ -79,7 +80,12 @@ export function UserMenu({ me }: { me: Me }) {
           direction, an English name to the left of a Hebrew menu). */}
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
         <DropdownMenuLabel className="flex flex-col items-start">
-          <span title={me.name} dir="auto" className="block max-w-full truncate font-semibold">
+          <span
+            title={me.name}
+            dir="auto"
+            lang={contentLang(me.name)}
+            className="block max-w-full truncate font-semibold"
+          >
             {me.name}
           </span>
           <span

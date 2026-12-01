@@ -27,6 +27,7 @@ import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { ApiError, holdSignOut } from "../../lib/api.ts";
+import { contentLang } from "../../lib/contentLang.ts";
 import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
@@ -98,7 +99,10 @@ export function RecipeForm({
           <span aria-hidden="true" className="text-check-mark">
             ◆
           </span>
-          <span className="sr-only">{t("editor.toLookAt")}</span> <span dir="auto">{reason}</span>
+          <span className="sr-only">{t("editor.toLookAt")}</span>{" "}
+          <span dir="auto" lang={contentLang(reason)}>
+            {reason}
+          </span>
         </p>
       );
     });

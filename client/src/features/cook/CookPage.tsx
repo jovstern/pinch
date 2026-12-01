@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
@@ -89,6 +90,7 @@ export function CookPage() {
       <h1
         tabIndex={-1}
         dir="auto"
+        lang={contentLang(recipe.title)}
         className="mt-2 w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
       >
         {recipe.title}
