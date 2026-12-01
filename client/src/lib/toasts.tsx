@@ -128,6 +128,8 @@ export function toastReady(id: string, title: string, review: () => void, lookAt
     {
       ...finished,
       id,
+      // Sonner merges a toast into the open one with its id: the Pinching toast's spinner goes.
+      icon: undefined,
       description: lookAt,
       duration: long,
       action: { label: "Review", onClick: review },
@@ -144,6 +146,8 @@ export function toastImportFailed(
 ) {
   showToast("error", title, {
     id,
+    // As toastReady: not the Pinching toast's spinner.
+    icon: undefined,
     description: reason,
     duration: untilClosed,
     closeButton: true,

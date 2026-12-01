@@ -560,8 +560,10 @@ test("a draft ready before Pinching it's toast is gone takes its place, Undo and
   await vi.advanceTimersByTimeAsync(2000);
 
   // One toast, by the import's id: its Undo can't delete the draft (launch audit flows-1).
-  expect(await findToast("Tomato pasta is ready to review")).toBeInTheDocument();
+  const ready = await findToast("Tomato pasta is ready to review");
   expect(screen.queryByText("Pinching it")).not.toBeInTheDocument();
+  // Sonner merges it into the Pinching toast: not with its spinner.
+  expect(ready.querySelector(".lucide-loader-circle")).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
 });
 

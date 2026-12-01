@@ -1,11 +1,12 @@
 import type { Import, Recipe, RecipeInput } from "@pinch/shared";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderApp, renderInHebrew } from "../../test-utils.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const reel = "https://www.instagram.com/p/DOxAbc123/";
@@ -95,6 +96,44 @@ test("a draft gone while it was open says so on Save, not Try again", async () =
     await screen.findByRole("heading", { level: 1, name: "No draft yet" }),
   ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Back to Add recipe" })).toHaveAttribute("href", "/");
+});
+
+// The Layout gives each address a page of its own (its ErrorBoundary's key), so the last Save's
+// 404 isn't carried to the next draft.
+test("after a gone draft, the next draft's Review opens it", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const next: Import = {
+    ...ready,
+    id: "6650a1b2c3d4e5f600000003",
+    draft: { ...draft, title: "Shakshuka" },
+  };
+  let lists = 0;
+  const fetch = stubApi();
+  fetch.mockImplementation((path: string) => {
+    if (path.endsWith("/approve")) {
+      return Promise.resolve(
+        Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 }),
+      );
+    }
+    if (path === "/api/imports") {
+      lists += 1;
+      // Cooking, then ready: the queue's toast says so on any page.
+      const items = [lists === 1 ? { ...next, status: "processing", draft: undefined } : next];
+      return Promise.resolve(Response.json({ items }));
+    }
+    return Promise.resolve(Response.json(path.endsWith(next.id) ? next : ready));
+  });
+  renderApp(`/imports/${ready.id}`);
+
+  await screen.findByLabelText("Title");
+  await userEvent.click(screen.getByRole("button", { name: "Save to My recipes" }));
+  await screen.findByRole("heading", { level: 1, name: "No draft yet" });
+  await vi.advanceTimersByTimeAsync(2000);
+  const toast = (await screen.findByText("is ready to review", { exact: false })).closest("li");
+  if (toast === null) throw new Error("no toast");
+  fireEvent.click(within(toast).getByRole("button", { name: "Review" }));
+
+  expect(await screen.findByLabelText("Title")).toHaveValue("Shakshuka");
 });
 
 test("the draft sits under Add recipe, says where Pinch read it and links to the post", async () => {
