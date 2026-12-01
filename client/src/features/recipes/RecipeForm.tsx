@@ -24,7 +24,7 @@ import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
-import { ApiError } from "../../lib/api.ts";
+import { ApiError, holdSignOut } from "../../lib/api.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { RecipeTags } from "./RecipeTags.tsx";
@@ -156,6 +156,9 @@ export function RecipeForm({
       window.removeEventListener("beforeunload", ask);
     };
   }, [changed]);
+  // An effect too: with changes, an ended session doesn't send the user to Log in (lib/api.ts);
+  // Save says it (below).
+  useEffect(() => (changed ? holdSignOut() : undefined), [changed]);
 
   async function submit() {
     await form.handleSubmit();

@@ -163,6 +163,11 @@ test("a save after the session ends keeps the recipe and says so", async ({ page
   await page.getByRole("textbox", { name: "Step 1" }).fill("Simmer.");
 
   await newVisitor(page);
+  // Back on the tab (as after a Log out in another one): its reads are asked again, and answer 401.
+  const reread = page.waitForResponse((response) => response.status() === 401);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await reread;
+  await expect(page.getByLabel("Title")).toHaveValue("Grandma's soup");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await page.waitForTimeout(1000);
   await page.screenshot({ path: "test-results/shots/la2.png" });
