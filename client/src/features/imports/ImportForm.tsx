@@ -156,7 +156,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   // direction changes: empty, left to right, so the placeholder sits by the
                   // sparkles; typed in, it follows what's typed (Hebrew reads right to left). No
                   // lang: the field's name and hint are the page's language.
-                  placeholder="Paste a video or a recipe"
+                  placeholder="Paste a link to a recipe Reel or Short…"
                   dir={field.state.value === "" ? "ltr" : "auto"}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
