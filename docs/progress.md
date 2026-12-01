@@ -219,8 +219,10 @@ After M10 (found by M10's UI review, not M10's to fix):
 
 - [x] LA1 The Pinching toast takes the import's id, and a Save after the draft is gone says "No draft yet" (`flows-1`)
 - [x] LA2 A form's save after the session ends keeps what was typed, and Log in by its message logs in on the page and saves (`edges-1`)
-- [ ] LA3 Offline, a page's data says to check the connection and fills in once back; after a
+- [x] LA3 Offline, a page's data says to check the connection and fills in once back; after a
       deploy, a gone chunk loads the page again (`states-1`, `edges-8`)
+- [x] LA4 User text in the other language sits at the page's start edge (recipe, cook mode, queue
+      cards) and Safari aligns it by its own direction (`visual-1`, `visual-2`, `visual-3`, `edges-12`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

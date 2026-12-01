@@ -1387,6 +1387,11 @@ private window blocks reads as no choice. The CSP needs nothing: the API hashes 
   have it since M5 and U11); the queue card's title and pasted text; a draft's "things to look
   at" reasons (in the recipe's language already, §9); the user's name in the menu; the breadcrumb's
   title. A list (ingredients, steps) takes it once, on the list: a recipe is in one language.
+- **Where it sits:** a block of user text is as wide as its words (`w-fit`), so in the other
+  language it stays at the page's start edge, under its heading, and reads its own way inside:
+  the recipe's title, description, ingredients and steps, cook mode's title, a queue card's title
+  and link (LA4). Inside, `[dir="auto"]` aligns to its own start (globals.css): Safari would keep
+  the page's right alignment for an English line in Hebrew.
 - `dir="ltr"` on links and emails, wherever shown: the queue card's link, the email in the menu
   and in Forgot password's answer, the email fields (TextField gives `type="email"` it).
 - **The import card** follows the interface again: today its lines are `dir="ltr"` "until the
