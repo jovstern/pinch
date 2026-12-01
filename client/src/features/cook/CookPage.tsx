@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -141,9 +142,18 @@ export function CookPage() {
           timers={!wide && timerBar}
         >
           {!wide && (
-            <details className="mt-4">
-              <summary id={allId} className="cursor-pointer py-2.5 font-semibold">
+            // Lucide's chevron, not the browser's ▶ (each draws its own): as the app's other
+            // chevrons, and not mirrored in Hebrew, as it points down (design §16.4).
+            <details className="group mt-4">
+              <summary
+                id={allId}
+                className="flex cursor-pointer list-none items-center gap-1.5 py-2.5 font-semibold [&::-webkit-details-marker]:hidden"
+              >
                 {t("cook.allIngredients", { number: recipe.ingredients.length })}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground group-open:rotate-180"
+                />
               </summary>
               {checklist}
             </details>

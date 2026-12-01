@@ -171,7 +171,7 @@ html body[data-scroll-locked] {
 }
 
 /* Tailwind's dark: classes follow the same attribute, not the system, and on screen only, as the
-   tokens (D49): for any dark: class to come (none uses it yet). */
+   tokens (D49): for what one token can't say in both themes (the header's current tab). */
 @custom-variant dark {
   @media screen {
     &:where([data-theme="dark"], [data-theme="dark"] *) {

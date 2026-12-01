@@ -273,13 +273,15 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
                     alt={t("imports.photos.photo", { number: index + 1 })}
                   />
                   {/* Inside the corner; its after: gives it a 44 px touch area, which reaches
-                      4 px past the thumbnail, less than the gap. */}
+                      4 px past the thumbnail, less than the gap. A ring of the page's colour
+                      keeps it apart from any photo: one shadow in Pinch, for what floats (plan
+                      §6). */}
                   <Button
                     type="button"
                     variant="secondary"
                     aria-label={t("imports.photos.remove", { number: index + 1 })}
                     aria-disabled={sending}
-                    className="absolute end-1 top-1 size-7 min-h-7 rounded-full p-0 shadow-sm after:absolute after:-inset-2 after:content-['']"
+                    className="absolute end-1 top-1 size-7 min-h-7 rounded-full p-0 ring-1 ring-surface after:absolute after:-inset-2 after:content-['']"
                     onClick={() => {
                       remove(index);
                     }}
