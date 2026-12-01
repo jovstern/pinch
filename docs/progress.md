@@ -241,6 +241,9 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA10 The editor's Save bar and errors: Save is whole in view on a laptop's short screen,
       pinned to the bottom of the side column, and a failed Save is one announced count, not an
       alert from every field (`states-11`, `a11y-6`)
+- [x] LA11 The editor's frame: Edit and Review load in the form's shape, the editor is a
+      recipe's width so the breadcrumbs don't jump, and a Review opened while the draft cooks
+      opens it once it's ready (`states-5`, `visual-8`, `edges-10`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

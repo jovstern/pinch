@@ -30,6 +30,7 @@ import { ApiError, holdSignOut } from "../../lib/api.ts";
 import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
+import { editorColumns } from "./RecipeFormSkeleton.tsx";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { RecipeTags } from "./RecipeTags.tsx";
 import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
@@ -207,7 +208,7 @@ export function RecipeForm({
       }}
       // Room at the bottom on a phone, so the pinned Save bar (its buttons, the lines above them
       // and the home bar) never covers the last step.
-      className="mt-4 grid gap-8 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12 lg:pb-0"
+      className={`mt-4 grid gap-8 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-0 ${editorColumns}`}
     >
       {/* What you edit most, on the left from 1024 px; the rest beside it (design §14). In this
           order on a phone too, so the keyboard and the eye go the same way on every width. */}

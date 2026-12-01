@@ -14,6 +14,7 @@ import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "../recipes/LazyRecipeForm.tsx";
 import { toFormValues } from "../recipes/recipeFormValues.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
+import { RecipeFormSkeleton } from "../recipes/RecipeFormSkeleton.tsx";
 import { recipeQuery, refetchRecipeLists } from "../recipes/recipeQueries.ts";
 import { DraftBanner } from "./DraftBanner.tsx";
 import { importListQuery, importQuery, restoreImport } from "./importQueries.ts";
@@ -94,7 +95,9 @@ export function ReviewImportPage() {
     if (error instanceof ApiError && error.status === 404) return noDraft;
     return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
-  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
+  if (status === "pending") {
+    return <RecipeFormSkeleton label={t("recipe.loading")} breadcrumbs />;
+  }
   // A draft is there exactly when the import is ready, and checking it tells TypeScript it's there.
   if (job.draft === undefined) return noDraft;
 
