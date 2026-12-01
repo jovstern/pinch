@@ -434,6 +434,7 @@ export const en = {
     toFix_one: "1 thing to fix before saving",
     toFix_other: "{{count}} things to fix before saving",
     couldntSave: "It couldn't be saved. Try again.",
+    signedOut: "You were signed out. Log in in another tab, then save again.",
     saveRecipe: "Save recipe",
     saveChanges: "Save changes",
     saveToMyRecipes: "Save to My recipes",

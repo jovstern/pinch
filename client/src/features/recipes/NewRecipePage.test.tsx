@@ -166,6 +166,25 @@ test("when saving fails, it says so and keeps what was typed", async () => {
   expect(screen.getByLabelText("Title")).toHaveValue("Toast");
 });
 
+test("a save after the session ends keeps the form and says to log in elsewhere", async () => {
+  stubApi(() =>
+    Response.json({ error: { code: "unauthorized", message: "Log in." } }, { status: 401 }),
+  );
+  renderApp("/recipes/new");
+
+  await userEvent.type(await screen.findByLabelText("Title"), "Toast");
+  await userEvent.type(ingredient(1).getByLabelText("Ingredient"), "bread");
+  await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
+  await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+
+  // Not sent to Log in, which would lose the recipe (launch audit edges-1).
+  expect(
+    await screen.findByText("You were signed out. Log in in another tab, then save again."),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText("Title")).toHaveValue("Toast");
+  expect(screen.queryByRole("heading", { name: "Log in" })).not.toBeInTheDocument();
+});
+
 test("a 400 that names no field still says it couldn't be saved", async () => {
   stubApi(() =>
     Response.json(

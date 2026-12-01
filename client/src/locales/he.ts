@@ -354,6 +354,7 @@ export const he: Translation<typeof en> = {
     toFix_one: "דבר אחד לתקן לפני השמירה",
     toFix_other: "{{count}} דברים לתקן לפני השמירה",
     couldntSave: "השמירה נכשלה. אפשר לנסות שוב.",
+    signedOut: "החיבור לחשבון הסתיים. אפשר להתחבר בכרטיסייה אחרת, ואז לשמור שוב.",
     saveRecipe: "לשמור מתכון",
     saveChanges: "לשמור שינויים",
     saveToMyRecipes: "לשמור במתכונים שלי",

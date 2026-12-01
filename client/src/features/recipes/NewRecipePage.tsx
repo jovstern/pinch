@@ -15,7 +15,8 @@ export function NewRecipePage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const creation = useMutation({
-    mutationFn: (input: RecipeInput) => sendJson("POST", "/api/recipes", input, RecipeSchema),
+    mutationFn: (input: RecipeInput) =>
+      sendJson("POST", "/api/recipes", input, RecipeSchema, { formSave: true }),
     onSuccess: (recipe) => {
       // The answer is the saved recipe: cached, its page shows at once, without a spinner.
       queryClient.setQueryData(recipeQuery(recipe.id).queryKey, recipe);

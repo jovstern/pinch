@@ -131,6 +131,9 @@ export function RecipeForm({
           if (error instanceof ApiError && error.status === 400 && hasKeys(error.fields)) {
             return { fields: toFieldNames(error.fields) };
           }
+          // The session ended (it expired, or Log out in another tab): what's typed stays here,
+          // and the way on is to log in elsewhere and press Save again (launch audit edges-1).
+          if (error instanceof ApiError && error.status === 401) return t("editor.signedOut");
           // A plain message is an error for the whole form, not one field.
           return t("editor.couldntSave");
         }

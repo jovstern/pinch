@@ -31,7 +31,8 @@ export function EditRecipePage() {
   const navigate = useNavigate();
   // PUT sends the whole recipe: the form always has every field (design §8, D20).
   const update = useMutation({
-    mutationFn: (input: RecipeInput) => sendJson("PUT", `/api/recipes/${id}`, input, RecipeSchema),
+    mutationFn: (input: RecipeInput) =>
+      sendJson("PUT", `/api/recipes/${id}`, input, RecipeSchema, { formSave: true }),
     onSuccess: (saved) => {
       // As for a new recipe (NewRecipePage): the answer is cached, the list refetched.
       queryClient.setQueryData(recipeQuery(id).queryKey, saved);

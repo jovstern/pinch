@@ -42,7 +42,7 @@ export function ReviewImportPage() {
 
   const approval = useMutation({
     mutationFn: (input: RecipeInput) =>
-      sendJson("POST", `/api/imports/${id}/approve`, input, RecipeSchema),
+      sendJson("POST", `/api/imports/${id}/approve`, input, RecipeSchema, { formSave: true }),
     onSuccess: (recipe) => {
       // As for a new recipe (NewRecipePage); and the import is gone from the list. Only the
       // list: this import would now answer 404 (as DeleteRecipeDialog).

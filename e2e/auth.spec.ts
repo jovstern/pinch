@@ -145,3 +145,31 @@ test("without Google's settings, Log in has no Google button", async ({ page }) 
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0);
 });
+
+// Launch audit edges-1: Save after the session has ended keeps what was typed, and says why it
+// didn't save, rather than going to Log in and losing the edit. The shot is the PR's (pr-demo).
+test("a save after the session ends keeps the recipe and says so", async ({ page, request }) => {
+  const email = await signUpUser(request);
+  await newVisitor(page);
+  await page.goto("/login");
+  // Once the count is in, nothing else is on its way that the cleared cookie would turn into a
+  // 401: only the save meets the ended session.
+  const count = counted(page);
+  await logIn(page, email);
+  await count;
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill("Grandma's soup");
+  await page.getByLabel("Ingredient", { exact: true }).fill("carrots");
+  await page.getByRole("textbox", { name: "Step 1" }).fill("Simmer.");
+
+  await newVisitor(page);
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "test-results/shots/la2.png" });
+
+  await expect(page).toHaveURL(/\/recipes\/new$/);
+  await expect(page.getByLabel("Title")).toHaveValue("Grandma's soup");
+  await expect(
+    page.getByText("You were signed out. Log in in another tab, then save again."),
+  ).toBeVisible();
+});
