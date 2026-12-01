@@ -145,3 +145,48 @@ test("without Google's settings, Log in has no Google button", async ({ page }) 
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0);
 });
+
+// Launch audit edges-1: Save after the session has ended keeps what was typed, and says why it
+// didn't save, rather than going to Log in and losing the edit. The shot is the PR's (pr-demo).
+test("a save after the session ends keeps the recipe, and Log in by it saves", async ({
+  page,
+  request,
+}) => {
+  // A phone, where most cooks are and a second tab is a long way round.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = await signUpUser(request);
+  await newVisitor(page);
+  await page.goto("/login");
+  // Once the count is in, nothing else is on its way that the cleared cookie would turn into a
+  // 401: only the save meets the ended session.
+  const count = counted(page);
+  await logIn(page, email);
+  await count;
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill("Grandma's soup");
+  await page.getByLabel("Ingredient", { exact: true }).fill("carrots");
+  await page.getByRole("textbox", { name: "Step 1" }).fill("Simmer.");
+
+  await newVisitor(page);
+  // Back on the tab (as after a Log out in another one): its reads are asked again, and answer 401.
+  const reread = page.waitForResponse((response) => response.status() === 401);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await reread;
+  await expect(page.getByLabel("Title")).toHaveValue("Grandma's soup");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "test-results/shots/la2.png" });
+
+  await expect(page).toHaveURL(/\/recipes\/new$/);
+  await expect(page.getByLabel("Title")).toHaveValue("Grandma's soup");
+  await expect(page.getByText(/You were signed out, so it wasn't saved/)).toBeVisible();
+
+  // Log in here, as the same account, and the recipe saves.
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Log in to save" });
+  await dialog.getByLabel("Password").fill(password);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/shots/la2-dialog.png" });
+  await dialog.getByRole("button", { name: "Log in and save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Grandma's soup" })).toBeVisible();
+});

@@ -6,11 +6,13 @@ import {
   type UncertainField,
 } from "@pinch/shared";
 import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
+import { useQuery } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import {
   lazy,
   Suspense,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -18,16 +20,19 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button.tsx";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
-import { ApiError } from "../../lib/api.ts";
+import { ApiError, holdSignOut } from "../../lib/api.ts";
+import { LogInToSave } from "../auth/LogInToSave.tsx";
+import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { RecipeTags } from "./RecipeTags.tsx";
+import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
 
 // The question is its own chunk (Radix's AlertDialog), fetched on the press of Cancel or Discard,
 // as DeleteRecipeDialog is: with Add tag's sheet, Radix's dialog was ~12 kB of the editor's
@@ -102,6 +107,15 @@ export function RecipeForm({
   // row after it moves up under it).
   const addIngredientRef = useRef<HTMLButtonElement>(null);
   const addStepRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  // Back from a Google sign-in that Save's Log in started (LogInToSave): the values kept before
+  // the trip, for this page and this account. They come back as changes (below), not saved: the
+  // user presses Save, as with anything they've typed.
+  const { pathname } = useLocation();
+  const me = useQuery(meQuery).data;
+  const [restored] = useState(() => unsavedFor(pathname, me?.id));
+  // Save met an ended session: Log in goes by its message.
+  const [signedOut, setSignedOut] = useState(false);
   const form = useForm({
     defaultValues,
     // Checked on the first Save, then on every change after it (TanStack's revalidateLogic):
@@ -123,6 +137,7 @@ export function RecipeForm({
       // Then the save itself, the last check: its 400 names fields the same way. It lives here,
       // not in onSubmit, because only a validator can put errors on fields.
       onSubmitAsync: async ({ value }) => {
+        setSignedOut(false);
         try {
           await save(RecipeInputSchema.parse(toInput(value)));
           return null;
@@ -130,6 +145,12 @@ export function RecipeForm({
           // A 400 without fields (a body the API couldn't read) has nothing to show on a field.
           if (error instanceof ApiError && error.status === 400 && hasKeys(error.fields)) {
             return { fields: toFieldNames(error.fields) };
+          }
+          // The session ended (it expired, or Log out in another tab): what's typed stays here,
+          // and Log in by the message logs in on the page (launch audit edges-1).
+          if (error instanceof ApiError && error.status === 401) {
+            setSignedOut(true);
+            return t("editor.signedOut");
           }
           // A plain message is an error for the whole form, not one field.
           return t("editor.couldntSave");
@@ -142,17 +163,32 @@ export function RecipeForm({
   const changed = useSelector(form.store, (state) => !state.isDefaultValue);
   // An effect: the browser's own "Leave site?" when the tab is closed or reloaded with changes.
   // Links inside the app don't ask: that needs a data router's useBlocker, and Pinch's router is
-  // declarative (D21). Cancel and Discard ask instead (LeaveButton).
+  // declarative (D21). Cancel and Discard ask instead (LeaveButton). Not on the way to Google
+  // from Log in (kept): the form is kept for its return, so there's nothing to lose.
+  const kept = useRef(false);
   useEffect(() => {
     if (!changed) return;
     const ask = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
+      if (!kept.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", ask);
     return () => {
       window.removeEventListener("beforeunload", ask);
     };
   }, [changed]);
+  // An effect too: with changes, an ended session doesn't send the user to Log in (lib/api.ts);
+  // Save says it (below).
+  useEffect(() => (changed ? holdSignOut() : undefined), [changed]);
+  // An effect: the kept values are sessionStorage's. Over the page's, as changes (keeping the
+  // page's as the defaults), so "Leave site?", Cancel's question and the sign-out hold all
+  // keep them; taken once, so a later visit doesn't bring them back.
+  const restore = useEffectEvent((values: RecipeFormValues) => {
+    form.reset(values, { keepDefaultValues: true });
+    forgetUnsaved();
+  });
+  useEffect(() => {
+    if (restored) restore(restored);
+  }, [restored]);
 
   async function submit() {
     await form.handleSubmit();
@@ -462,10 +498,33 @@ export function RecipeForm({
                 typeof error === "string" && (
                   <p role="alert" className="text-sm text-danger">
                     {error}
+                    {/* The session ended (onSubmitAsync): log in here, on a phone too, where a
+                        second tab is a long way round; once in, it saves, focus on Save. */}
+                    {signedOut && me && (
+                      <>
+                        {" "}
+                        <LogInToSave
+                          saved={() => {
+                            saveRef.current?.focus();
+                            void submit();
+                          }}
+                          leaving={() => {
+                            keepUnsaved(pathname, me.id, form.state.values);
+                            kept.current = true;
+                          }}
+                        />
+                      </>
+                    )}
                   </p>
                 )
               }
             </form.Subscribe>
+            {/* Back from Google (above): said by Save, as it's still to be pressed. */}
+            {restored && changed && (
+              <p role="status" className="text-sm text-text-muted">
+                {t("editor.restored")}
+              </p>
+            )}
             {/* What's left to fix, by the button that needs it: the errors themselves may be far
                 up the page. Each one is announced under its field, so this line isn't. */}
             <form.Subscribe selector={(state) => countErrors(state.fieldMeta)}>
@@ -492,6 +551,7 @@ export function RecipeForm({
                       changed={changed}
                     />
                     <Button
+                      ref={saveRef}
                       type="submit"
                       disabled={isSubmitting || discarding}
                       aria-busy={isSubmitting}

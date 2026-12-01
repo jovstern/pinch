@@ -690,7 +690,17 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   preloads, now with the new cookie, and keeps nothing of the last user's (cached queries, toasts,
   module state). A session that ends mid-visit (any 401 from the API outside `/api/auth/*`,
   noticed in one place, `lib/api.ts`) isn't a new page: the client clears the cache and the toasts
-  itself, and the gate goes to `/login?next=…`, so Log in comes back where it was. Log out is in
+  itself, and the gate goes to `/login?next=…`, so Log in comes back where it was. Except while a
+  recipe form (written, edited or reviewed) holds changes: going to Log in would throw them away,
+  whether the 401 is its Save's or a read's (the tab's queries are asked again as it's shown), so
+  the form keeps every field and its Save says "You were signed out, so it wasn't saved." with
+  **Log in** beside it (launch audit `edges-1`; the user's call on 2026-12-01: on a phone a second
+  tab is a long way round). It opens a dialog: as the same account (its email is said, not asked),
+  only the password, then **Log in and save** signs in without a new page and saves. Google is a
+  trip there and back, so the form's values are kept in this tab first (sessionStorage, with the
+  page and the account) and the same page takes them back once, for the same account and within
+  15 minutes, as changes still to save ("Your recipe is back as it was. It isn't saved yet."): never
+  sent without Save, and kept by "Leave site?", Cancel's question and the sign-out hold. Log out is in
   the avatar's menu, with the name and email; it lands on plain `/login`, without `next`: the
   user chose to leave, and the next person on the device shouldn't land on their page.
 - **Password reset (M11, D33):** "Forgot password?" on Log in opens `/forgot`, which sends

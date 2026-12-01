@@ -12,7 +12,8 @@ import { nextPage } from "./nextPage.ts";
 // (§16.1). Hidden until the API says Google is on. A failed
 // sign-in comes back to /login?error=google, and the message stands right above this button, under
 // a quiet "or", so it isn't read as the email form's.
-export function GoogleButton() {
+// From a recipe form (LogInToSave): next is that page, and leaving keeps the form first.
+export function GoogleButton({ next, leaving }: { next?: string; leaving?: () => void } = {}) {
   const { t } = useTranslation();
   const { search } = useLocation();
   const { data } = useQuery(providersQuery);
@@ -33,7 +34,8 @@ export function GoogleButton() {
       )}
       <Button variant="outline" asChild>
         <a
-          href={`/api/auth/google?next=${encodeURIComponent(nextPage(search))}&lang=${pageLanguage()}`}
+          href={`/api/auth/google?next=${encodeURIComponent(next ?? nextPage(search))}&lang=${pageLanguage()}`}
+          onClick={leaving}
         >
           {/* Google's "G", in its own colours, as its brand rules ask of a sign-in button. */}
           <svg viewBox="0 0 48 48" aria-hidden="true" className="size-5 shrink-0">

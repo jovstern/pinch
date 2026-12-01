@@ -82,15 +82,27 @@ export function whenSignedOut(handler: () => void) {
   };
 }
 
+// Except while a recipe form holds changes (RecipeForm): going to Log in would throw them away,
+// whether the 401 is its Save's or a read's (the tab refetches as it's shown again, after a Log out
+// in another tab). Its Save says it instead, and keeps every field (launch audit edges-1).
+let formsWithChanges = 0;
+export function holdSignOut() {
+  formsWithChanges += 1;
+  return () => {
+    formsWithChanges -= 1;
+  };
+}
+
 const ErrorBodySchema = z.object({
   error: z.object({ fields: z.record(z.string(), z.string()).optional() }),
 });
 
 // The API's error shape (design §8.2). A proxy's error page isn't JSON: then there are no fields.
 // Every failed answer comes through here, so a 401 is noticed in one place. Not /api/auth/*:
-// there a 401 is an answer (a wrong password), not news.
+// there a 401 is an answer (a wrong password), not news. Nor while a form holds changes (above).
 async function apiError(method: string, path: string, response: Response) {
-  if (response.status === 401 && !path.startsWith("/api/auth/")) onSignedOut();
+  const signedOut = response.status === 401 && !path.startsWith("/api/auth/");
+  if (signedOut && formsWithChanges === 0) onSignedOut();
   const body: unknown = await response.json().catch(() => null);
   const fields = ErrorBodySchema.safeParse(body).data?.error.fields ?? {};
   return new ApiError(method, path, response.status, fields, body);
