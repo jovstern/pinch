@@ -53,7 +53,7 @@ function importOf(fields: Partial<Import>): Import {
 // read once).
 function stubApi(
   lists: Import[][],
-  post = () => Response.json(importOf({}), { status: 202 }),
+  post: () => Response | Promise<Response> = () => Response.json(importOf({}), { status: 202 }),
   remove = () => new Response(null, { status: 204 }),
 ) {
   let gets = 0;
@@ -1049,6 +1049,26 @@ test("the box's text and the photos wait while the user is on another page", asy
   expect(
     screen.getByRole("button", { name: "Upload photos of a recipe: 1 photo waiting" }),
   ).toBeInTheDocument();
+});
+
+test("photos still sending after My recipes and back can't be sent twice", async () => {
+  // The send never answers: it's still under way when the user comes back.
+  const fetch = stubApi([[]], () => new Promise<Response>(() => undefined));
+  await choosePhotoOnPage();
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  await userEvent.click(screen.getByRole("link", { name: /^My recipes/ }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Add recipe/ }));
+
+  expect(await screen.findByRole("button", { name: "Sending…" })).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  // The picture button doesn't open the dialog while they send, and the box's Pinch it is busy.
+  await userEvent.click(screen.getByRole("button", { name: /^Upload photos of a recipe/ }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sending…" }));
+  expect(sentForms(fetch)).toHaveLength(1);
 });
 
 test("a chosen photo can be removed before sending, and focus stays in the dialog", async () => {
