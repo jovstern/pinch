@@ -1,7 +1,7 @@
 import { LanguageSchema, type Me } from "@pinch/shared";
 import { useMutation } from "@tanstack/react-query";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
-import { useId } from "react";
+import { LogOut, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DropdownMenu,
@@ -19,9 +19,10 @@ import { setTheme, useTheme, type Theme } from "../../lib/theme.ts";
 import { toastCouldntSave } from "../../lib/toasts.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { changeLanguage, logOut } from "./authQueries.ts";
+import { DeleteAccountDialog } from "./DeleteAccountDialog.tsx";
 
-// The avatar's menu (design §14): who is signed in, the language, the theme, and Log out. Loaded
-// on its first press (LazyUserMenu), and open as it appears.
+// The avatar's menu (design §14): who is signed in, the language, the theme, Delete account and
+// Log out. Loaded on its first press (LazyUserMenu), and open as it appears.
 // A language picked keeps the menu open: it shows the save under way, until the page reloads. A
 // theme picked too: it shows at once around the menu, so another can be tried beside it.
 function keepOpen(event: Event) {
@@ -40,6 +41,9 @@ export function UserMenu({ me }: { me: Me }) {
   const languageId = useId();
   const themeId = useId();
   const theme = useTheme();
+  // Open while it's on the page, as RecipeMenu's Delete: closing takes it away.
+  const [deleting, setDeleting] = useState(false);
+  const avatarRef = useRef<HTMLButtonElement>(null);
   // Signed out: Log in, as a new page (design §8.3: a change of user leaves nothing of the last
   // one's), and plain /login, without the page they were on: they chose to leave it, and the
   // next person on this device shouldn't land on it.
@@ -68,86 +72,111 @@ export function UserMenu({ me }: { me: Me }) {
   });
   const saving = switchLanguage.isPending || switchLanguage.isSuccess;
   return (
-    // Not modal, as RecipeMenu: a modal menu hides the page from screen readers (axe).
-    <DropdownMenu modal={false} defaultOpen>
-      <DropdownMenuTrigger asChild>
-        <Avatar me={me} />
-      </DropdownMenuTrigger>
-      {/* A fixed width, so a short name doesn't make a narrow menu; never wider than the screen.
+    <>
+      {/* Not modal, as RecipeMenu: a modal menu hides the page from screen readers (axe). */}
+      <DropdownMenu modal={false} defaultOpen>
+        <DropdownMenuTrigger asChild>
+          <Avatar ref={avatarRef} me={me} />
+        </DropdownMenuTrigger>
+        {/* A fixed width, so a short name doesn't make a narrow menu; never wider than the screen.
           A long name or email is cut, and its title shows it whole. The name reads in its own
           direction, the email left to right, so it's cut at its end in Hebrew too (D43); each sits
           at the menu's start all the same, as a column's item (a block would align by its own
           direction, an English name to the left of a Hebrew menu). */}
-      <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
-        <DropdownMenuLabel className="flex flex-col items-start">
-          <span
-            title={me.name}
-            dir="auto"
-            lang={contentLang(me.name)}
-            className="block max-w-full truncate font-semibold"
+        <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
+          <DropdownMenuLabel className="flex flex-col items-start">
+            <span
+              title={me.name}
+              dir="auto"
+              lang={contentLang(me.name)}
+              className="block max-w-full truncate font-semibold"
+            >
+              {me.name}
+            </span>
+            <span
+              title={me.email}
+              dir="ltr"
+              className="block max-w-full truncate text-sm text-text-muted"
+            >
+              {me.email}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel id={languageId} className="pb-1 text-sm text-text-muted">
+            {t("header.language")}
+          </DropdownMenuLabel>
+          {/* Each language named in itself, with its lang, so a screen reader says it right. */}
+          <DropdownMenuRadioGroup
+            aria-labelledby={languageId}
+            aria-busy={saving}
+            value={me.language}
+            onValueChange={(value) => {
+              const language = LanguageSchema.parse(value);
+              if (language !== me.language) switchLanguage.mutate(language);
+            }}
           >
-            {me.name}
-          </span>
-          <span
-            title={me.email}
-            dir="ltr"
-            className="block max-w-full truncate text-sm text-text-muted"
-          >
-            {me.email}
-          </span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel id={languageId} className="pb-1 text-sm text-text-muted">
-          {t("header.language")}
-        </DropdownMenuLabel>
-        {/* Each language named in itself, with its lang, so a screen reader says it right. */}
-        <DropdownMenuRadioGroup
-          aria-labelledby={languageId}
-          aria-busy={saving}
-          value={me.language}
-          onValueChange={(value) => {
-            const language = LanguageSchema.parse(value);
-            if (language !== me.language) switchLanguage.mutate(language);
-          }}
-        >
-          <DropdownMenuRadioItem value="en" lang="en" disabled={saving} onSelect={keepOpen}>
-            English
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="he" lang="he" disabled={saving} onSelect={keepOpen}>
-            עברית
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel id={themeId} className="pb-1 text-sm text-text-muted">
-          {t("header.theme")}
-        </DropdownMenuLabel>
-        {/* Saved on this device, not the account (lib/theme.ts): it applies at once. */}
-        <DropdownMenuRadioGroup
-          aria-labelledby={themeId}
-          value={theme}
-          onValueChange={(value) => {
-            // One of the items' values, below.
-            setTheme(value as Theme);
-          }}
-        >
-          {themes.map(({ value, Icon, label }) => (
-            <DropdownMenuRadioItem key={value} value={value} className="gap-2" onSelect={keepOpen}>
-              <Icon aria-hidden="true" className="size-4" />
-              {t(label)}
+            <DropdownMenuRadioItem value="en" lang="en" disabled={saving} onSelect={keepOpen}>
+              English
             </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => {
-            logOutNow.mutate();
+            <DropdownMenuRadioItem value="he" lang="he" disabled={saving} onSelect={keepOpen}>
+              עברית
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel id={themeId} className="pb-1 text-sm text-text-muted">
+            {t("header.theme")}
+          </DropdownMenuLabel>
+          {/* Saved on this device, not the account (lib/theme.ts): it applies at once. */}
+          <DropdownMenuRadioGroup
+            aria-labelledby={themeId}
+            value={theme}
+            onValueChange={(value) => {
+              // One of the items' values, below.
+              setTheme(value as Theme);
+            }}
+          >
+            {themes.map(({ value, Icon, label }) => (
+              <DropdownMenuRadioItem
+                key={value}
+                value={value}
+                className="gap-2"
+                onSelect={keepOpen}
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                {t(label)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          {/* Above Log out, in the danger colour, as a recipe's Delete; it asks first (D54). */}
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              setDeleting(true);
+            }}
+          >
+            <Trash2 aria-hidden="true" />
+            {t("account.delete")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              logOutNow.mutate();
+            }}
+          >
+            {/* Its arrow points the reading way, so it mirrors in Hebrew (design §16.4). */}
+            <LogOut aria-hidden="true" className="rtl:-scale-x-100" />
+            {t("header.logOut")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {deleting && (
+        <DeleteAccountDialog
+          onClose={() => {
+            setDeleting(false);
           }}
-        >
-          {/* Its arrow points the reading way, so it mirrors in Hebrew (design §16.4). */}
-          <LogOut aria-hidden="true" className="rtl:-scale-x-100" />
-          {t("header.logOut")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          focusOnClose={() => avatarRef.current?.focus()}
+        />
+      )}
+    </>
   );
 }

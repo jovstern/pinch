@@ -1,6 +1,9 @@
 import type { Language, Me } from "@pinch/shared";
 import { MongoServerError, ObjectId, type Db } from "mongodb";
+import { importsCollection } from "./imports.ts";
+import { recipesCollection } from "./recipes.ts";
 import { sessionsCollection } from "./sessions.ts";
+import { usageCollection } from "./usage.ts";
 
 // An account (design §6, §8.3). The email is lowercase (the schema makes it so) and unique.
 export type UserDocument = {
@@ -94,4 +97,20 @@ export async function googleAccount(
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
     return (await users.findOne({ googleId })) ?? "linked_elsewhere";
   }
+}
+
+// Delete account (design §8.3, D54): everything the account owns. The photos and pictures are in
+// its recipes and imports (§5), so they go with them. Not the shared links cache (§4.6), which is
+// no one's, nor the global cap's count ("all", D30). No transaction on a standalone Mongo (D9), so
+// the order is what keeps a failure midway safe: the sessions first, so no new request adds to what
+// is being deleted (a save in another tab); the account last, so until then it can still log in
+// and delete again, and nothing is ever left that no one can reach.
+export async function deleteAccount(db: Db, userId: ObjectId) {
+  await sessionsCollection(db).deleteMany({ userId });
+  await Promise.all([
+    recipesCollection(db).deleteMany({ ownerId: userId }),
+    importsCollection(db).deleteMany({ ownerId: userId }),
+    usageCollection(db).deleteMany({ ownerId: userId }),
+  ]);
+  await usersCollection(db).deleteOne({ _id: userId });
 }

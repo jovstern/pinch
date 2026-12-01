@@ -535,6 +535,7 @@ POST   /api/auth/login                 { email, password } → 200 me (401 the s
 POST   /api/auth/logout                → 204 (with Content-Type: application/json, else 415)
 GET    /api/auth/me                    → 200 { id, email, name, language } (null signed out, §8.3; language: M10)
 PATCH  /api/auth/me                    { language: "en" | "he" } → 200 me, and the pinch_lang cookie (M10, §16; JSON only, 401 signed out, 400 any other field or value)
+DELETE /api/auth/me                    Delete account: its recipes, imports, usage, sessions and the account → 204, cookies cleared (D54; JSON only, else 415; 401 signed out)
 GET    /api/auth/providers             → 200 { google: boolean } (Google is on only with its settings)
 GET    /api/auth/google?next=…&lang=…  → 302 to Google (404 without Google's settings; counted as a login per IP; lang: the page's, for a new account, M10)
 GET    /api/auth/google/callback       → signed in, 302 to next; a failure → 302 /login?error=google&reason=… (counted per IP too)
@@ -671,7 +672,8 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   4. Restart the API (`npm run dev:api`).
 - **CSRF:** SameSite=Lax, one origin (Vite proxies `/api` in dev), JSON-only mutations. Logout
   has no body, so it checks for `Content-Type: application/json` itself (415 without it): a form
-  on another site can't send that, so it can't sign the user out.
+  on another site can't send that, so it can't sign the user out. Delete account
+  (`DELETE /api/auth/me`) checks it the same way.
 - **The client:** Log in and Sign up pages (lazy chunks), each with "Continue with Google" under
   its button once `providersQuery` says Google is on (it asks only there): an outline button with
   Google's "G", a plain link to `/api/auth/google?next=<the page's next>`, as the sign-in is page
@@ -731,6 +733,15 @@ the browser's console). Another user's recipe or import is a 404, as before. The
   that linking drops; the account then signs in either way. A reset also undoes the squatter
   M9 accepted: whoever signed up first with someone's email loses it to the inbox's owner, and
   their sessions end.
+- **Delete account (D54):** in the avatar's menu, above Log out. It asks first, an AlertDialog
+  that counts the recipes going with it ("Delete your account and all 12 recipes? This can't be
+  undone."), and has no Undo. `DELETE /api/auth/me` deletes everything the account owns: its
+  sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5) and daily
+  counts, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
+  global cap's count (D30). No transaction (D9), so the order keeps a failure midway safe: the
+  sessions first, so no new request adds to what is being deleted; the account last, so until
+  then it can still log in and delete again, and nothing is left that no one can reach. Not rate
+  limited: it costs what Log out does. Then, as Log out, plain `/login` as a new page.
 - **Email verification** at sign-up stays out: a password account's email is unproven until a
   reset proves it. What that costs is a squatted address, and a reset recovers it.
 - **The dev user's data:** `npm run db:adopt-dev-data <email>`, run once after signing up,
@@ -837,6 +848,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | D51 | **Similar recipes, from the user's own** (the user, 2026-11-24): under a recipe's steps, "Similar recipes of yours": up to 4 cards, as My recipes' but smaller, in one row (2026-11-27). `GET /api/recipes/:id/similar` searches the user's other recipes with this one's title and its first 3 ingredients' names as the words (the text index of §7, so English is stemmed and Hebrew matches whole words; only the first 3, which say what the dish is made of: with all of them every recipe matched every other on salt, water and oil; words of one or two letters are left out, as the index drops English's small words but not Hebrew's "עם" and "של"), and orders them by the text score plus 1 for each tag they share. A recipe that shares only tags isn't found. Nothing found, still loading or failed: no section. Asked again each time a recipe's page opens | The user wants to move between like dishes ("the other chicken ones"); the text index is already there, so it's one query and no new data; their own recipes, as All recipes isn't built | Embeddings from Gemini (a call and a stored vector per recipe, a vector search Mongo's standalone server lacks); tags alone ("dinner" matches half the library); other users' recipes (All recipes comes after v1, §14.1); worked out in the browser (it has only the pages of the list it loaded) |
 | D52 | **Every card says where its recipe came from; Filters' sources are the sites, Photos and By me** (the user, 2026-11-27; "Photos" for "Image", the user's call on 2026-12-01): the label on a card's picture is one of YouTube, Facebook, Instagram, Photos, Plain Text or By me (before, only the sites and Plain Text). Filters' Source is YouTube, Facebook, Instagram, Photos, By me (Hebrew תמונות): `source=image` is new, and `source=manual` ("By me") also finds pasted text, in the API (`$in: ["manual", "text"]`) | The user reads the label to tell their own recipes from pinched ones at a glance; a screenshot is a way in since #137, so it gets a filter; pasted text is the user's own words more than a site's, and too rare for a choice of its own for now | "Image" (2026-11-27 to 2026-12-01: every other screen calls the upload photos, and one upload had five names, the launch audit's `copy-1`, `flows-6`); a sixth choice for Plain Text (the user: later); joining them in the client by sending `manual,text` (the API would then take a value Filters never show) |
 | D53 | **A tag of the user's own** (the user, 2026-11-28): in the editor's Tags sheet, over the lists, "Your tags": the recipe's own as chips, then a button that adds one, "Add +" while there are none and a bare + after them; pressed, a chip-sized field takes the words, and Enter or leaving it adds them (first a field with its label and an Add button at the sheet's top, which read as a search of the tags: the user, 2026-11-28). It is stored in the same flat `tags` array (D10) as `custom:<its words>`, the words trimmed, single-spaced and in lower case, in composed letters (NFC) and without the marks nobody sees (direction marks, zero-width spaces), at most 30 characters, without a comma (the list's address joins tags with commas): so upper and lower case are one tag, and the API refuses any other spelling. A tag already on the recipe isn't added again, and words that name one of the lists' tags (its label in the page's language, or its own word: "middle-eastern") tick that one instead; the line under them says which. The recipe's own tags show in the sheet as chips to untick, on the recipe as the lists' do, and each opens My recipes filtered by it (`tags=custom:…`), where Filters show it in a "Your tags" group while it is on, to untick. The model never writes one: a draft's tags are still only the lists' (`RecipeDraftSchema`, §9) | The lists can't name everything a household sorts by ("grandma's", "passover"); one array and one index, so filters, the count of shared tags (D51) and the editor need nothing new | A `customTags` field of its own (a second index, a second filter); free tags from the model (the lists exist so it can't invent near-duplicates, §7); keeping the case as typed (then "Picnic" and "picnic" are two filters); listing the user's own tags in Filters and suggesting them in the sheet (a query for the distinct tags of an account: later, if they're used) |
+| D54 | **Delete account** (the user, 2026-12-01; launch audit `edges-4`): Delete account… in the avatar's menu, above Log out, asks first with the recipes' count and deletes everything the account owns (`DELETE /api/auth/me`, §8.3): sessions first, the account last, so a failure midway leaves an account that can log in and delete again. The shared `links` cache and the global cap's count stay: they're no one's | Sign-up is open (D29), so a stranger must be able to take back what they gave; no Undo, as nothing is kept to restore | Soft delete with a grace period (the photos and email kept on for no one's use); asking the password again (a Google account has none); deleting by email request only |
 
 ## 11. Risks
 
@@ -906,7 +918,8 @@ one that fails to load gives way to the letter, as a recipe's thumbnail does, ne
 image), which opens a menu (not modal, loaded on its first
 press as ⋯ is), 288 px wide, with the name and email (a long one cut, whole in its title), then Language, its two choices
 each named in itself, "English" and "עברית", the current one checked (M10, §16.1), then Theme
-(below), then Log out (§8.3). **Write a recipe** is on every page
+(below), then Delete account… in the danger colour, which asks first (§8.3, D54), then Log out
+(§8.3). **Write a recipe** is on every page
 in the header from 1024 px, and below that a floating button at the bottom right on Add recipe and
 My recipes (from 768 px until 2026-11-27: beside the avatar it pushed the tabs to a second row); a control focused near the bottom scrolls clear of it (scroll padding, WCAG 2.4.11, 2026-12-01). The logo comes first and links to Add recipe: the "Pinch" wordmark at every width
 (the user's call, 2026-11-13), in the dark theme's accent in the dark theme

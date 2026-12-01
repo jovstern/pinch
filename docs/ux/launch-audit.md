@@ -786,6 +786,8 @@ refuted (`copy-4`, `copy-11`, `copy-12`). For those, "should win" is now "keep a
   sessions. Record both as a D-row in M11. A tagline under the wordmark is a nice extra.
 - **The user's call:** what the privacy page says, and whether delete is in scope for going
   online.
+- **Decided (2026-12-01):** delete is in scope, built first (LA16, D54), so the privacy page can
+  point to it.
 - **Screenshots:** `.metrics/audit/edges/shots/11a-signup-360.png`,
   `.metrics/audit/verify-edges/shots/v4-signup-360.png`.
 

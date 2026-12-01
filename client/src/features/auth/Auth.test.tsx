@@ -212,6 +212,60 @@ test("the avatar's menu names the user, and Log out loads plain Log in", async (
   });
 });
 
+// The recipes' count is the stub's 0 (test-utils); e2e/delete-account.spec.ts has a real one.
+test("Delete account asks first, then deletes and loads plain Log in", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn((path: string) =>
+    path === "/api/auth/me" ? Promise.resolve(new Response(null, { status: 204 })) : notFound(),
+  );
+  stubFetch(fetch);
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete account…" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete your account?" });
+  expect(dialog).toHaveTextContent("This can't be undone.");
+  await user.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  await vi.waitFor(() => {
+    expect(loadPage).toHaveBeenCalledWith("/login");
+  });
+  // As JSON, as the API's auth routes ask (CSRF, design §8.3).
+  expect(fetch).toHaveBeenCalledWith("/api/auth/me", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+});
+
+test("Keep my account closes the question, deletes nothing, and gives focus back to the avatar", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn(notFound);
+  stubFetch(fetch);
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete account…" }));
+  await screen.findByRole("alertdialog", { name: "Delete your account?" });
+  await user.click(screen.getByRole("button", { name: "Keep my account" }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Your account" })).toHaveFocus();
+  expect(fetch).not.toHaveBeenCalledWith("/api/auth/me", expect.anything());
+});
+
+test("a failed Delete account says so in the question, which stays open", async () => {
+  const user = userEvent.setup();
+  stubFetch((path) =>
+    path === "/api/auth/me" ? Promise.resolve(new Response(null, { status: 500 })) : notFound(),
+  );
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete account…" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete your account?" });
+  await user.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "It couldn't be deleted. Try again.",
+  );
+  expect(loadPage).not.toHaveBeenCalled();
+});
+
 test("the avatar shows the user's Google picture, at the avatar's size, sent without a referrer", () => {
   stubFetch(notFound);
   renderApp("/nope", {
