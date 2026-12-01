@@ -24,3 +24,10 @@ export function useHeadingFocus() {
   }, [key, asked]);
   return heading;
 }
+
+// The same, where nothing navigates: what loaded after Try again (TryAgainButton), or the page
+// under a toast closed by its Undo, Try again or Retry (toasts.tsx). Every page's h1 has tabIndex
+// -1 for it.
+export function focusPageHeading() {
+  document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+}

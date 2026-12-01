@@ -32,7 +32,13 @@ export function EmptyState({
         className="mx-auto size-[5em] text-muted-foreground"
         strokeWidth={1.5}
       />
-      <Heading className="mt-1 text-xl font-semibold text-balance">{title}</Heading>
+      {/* A page's h1 takes the focus after a toast's Undo (toasts.tsx). */}
+      <Heading
+        tabIndex={Heading === "h1" ? -1 : undefined}
+        className="mt-1 text-xl font-semibold text-balance"
+      >
+        {title}
+      </Heading>
       <p className="mt-2 text-pretty text-muted-foreground">{subtitle}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>

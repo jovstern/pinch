@@ -80,7 +80,10 @@ export function ReviewImportPage() {
   const noDraft = (
     <>
       <title>{`${t("editor.noDraft")} · Pinch`}</title>
-      <h1 className="mt-8 text-3xl font-bold tracking-tight text-balance">{t("editor.noDraft")}</h1>
+      {/* tabIndex -1: it takes the focus after a toast's Undo (toasts.tsx). */}
+      <h1 tabIndex={-1} className="mt-8 text-3xl font-bold tracking-tight text-balance">
+        {t("editor.noDraft")}
+      </h1>
       <p className="mt-3 text-pretty text-text-muted">{t("editor.noDraftWhy")}</p>
       <Link to="/" className="mt-3 inline-block font-semibold text-accent-strong underline">
         {t("editor.backToAdd")}

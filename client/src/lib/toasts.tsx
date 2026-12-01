@@ -2,6 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { ExternalToast } from "sonner";
 import { ApiError } from "./api.ts";
+import { focusPageHeading } from "./useHeadingFocus.ts";
 
 // Every toast in the app, by name, with how long it stays (design §14; the table in the
 // wireframe home.html). In English in both languages (the user's call, design §16.8, D46), so
@@ -70,6 +71,29 @@ export function dismissAllToasts() {
   );
 }
 
+// A toast's button that opens no page (Undo, Try again, Retry). Sonner closes the toast as it's
+// pressed, and sends the focus back to where it was before the toast took it; when that's gone (a
+// deleted recipe's page, a closed dialog), the focus fell to <body>, the next Tab starting from
+// the logo (the launch audit's a11y-3). It goes to the page's h1 first, which Sonner then moves on
+// from if it can (design §14). Only from the toast: Safari's click leaves the focus where it was,
+// in the paste box say, and there it stays.
+function keepingFocus(label: string, onClick: () => void) {
+  return {
+    label,
+    onClick: () => {
+      const focused = document.activeElement;
+      if (
+        focused === null ||
+        focused === document.body ||
+        focused.closest("[data-sonner-toaster]")
+      ) {
+        focusPageHeading();
+      }
+      onClick();
+    },
+  };
+}
+
 // Undo, on the toasts of a send or a delete (design D27). What it does is the caller's: a request,
 // then the queries to refresh. Sonner closes the toast as it's pressed; a failure says so, with
 // Try again. A 404 isn't the connection: what it would bring back is gone (deleted for good, or in
@@ -87,7 +111,7 @@ function undoAction(undo: () => Promise<void>) {
       }
     });
   };
-  return { label: "Undo", onClick: run };
+  return keepingFocus("Undo", run);
 }
 
 // Green, for a step that finished while the user was elsewhere: a draft ready, a recipe saved or
@@ -151,7 +175,7 @@ export function toastImportFailed(
     description: reason,
     duration: untilClosed,
     closeButton: true,
-    action: retry && { label: "Retry", onClick: retry },
+    action: retry && keepingFocus("Retry", retry),
   });
 }
 
@@ -238,6 +262,6 @@ export function toastCouldntSave(tryAgain: () => void, title = "Couldn't save") 
     description: "Check your connection",
     duration: untilClosed,
     closeButton: true,
-    action: { label: "Try again", onClick: tryAgain },
+    action: keepingFocus("Try again", tryAgain),
   });
 }

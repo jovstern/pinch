@@ -248,6 +248,9 @@ After M10 (found by M10's UI review, not M10's to fix):
       is a step lighter than its row in dark (no shadow), a selected chip is the accent's soft
       tint, and cook mode's All ingredients has the app's chevron (`visual-4`, `visual-5`,
       `visual-10`, `visual-13`, `visual-19`)
+- [x] LA13 Focus after toasts and in popovers: after a toast's Undo, Try again or Retry the
+      focus goes back where it was, or to the page's h1 when that's gone, and Tab closes the (i)
+      (`a11y-3`, `help-2`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).
