@@ -403,6 +403,41 @@ test("the count by Save goes down as each error is fixed", async () => {
   expect(screen.getByText("1 thing to fix before saving")).toBeInTheDocument();
 });
 
+test("Continue with Google by the message keeps the recipe, and leaves without asking", async () => {
+  const fetch = stubApi(() => Response.json(saved, { status: 201 }));
+  fetch.mockImplementation((path: string, init?: RequestInit) => {
+    if (path === "/api/auth/providers") return Promise.resolve(Response.json({ google: true }));
+    if (path === "/api/recipes" && init?.method === "POST") {
+      return Promise.resolve(
+        Response.json({ error: { code: "unauthorized", message: "Log in." } }, { status: 401 }),
+      );
+    }
+    if (path === "/api/recipes")
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    return Promise.resolve(Response.json(saved));
+  });
+  renderApp("/recipes/new");
+
+  await userEvent.type(await screen.findByLabelText("Title"), "Toast");
+  await userEvent.type(ingredient(1).getByLabelText("Ingredient"), "bread");
+  await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
+  await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Log in" }));
+  const dialog = await screen.findByRole("dialog", { name: "Log in to save" });
+  const google = await within(dialog).findByRole("link", { name: "Continue with Google" });
+  // The trip itself isn't jsdom's to take.
+  google.addEventListener("click", (event) => {
+    event.preventDefault();
+  });
+  await userEvent.click(google);
+
+  expect(sessionStorage.getItem("pinch_unsaved_recipe")).toContain("Toast");
+  // The recipe is kept for the way back, so the browser's "Leave site?" doesn't ask.
+  const leaving = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(leaving);
+  expect(leaving.defaultPrevented).toBe(false);
+});
+
 test("closing the tab with changes asks first; without them it doesn't", async () => {
   stubApi(() => Response.json(saved, { status: 201 }));
   renderApp("/recipes/new");

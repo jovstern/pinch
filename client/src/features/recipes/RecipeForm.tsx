@@ -163,11 +163,13 @@ export function RecipeForm({
   const changed = useSelector(form.store, (state) => !state.isDefaultValue);
   // An effect: the browser's own "Leave site?" when the tab is closed or reloaded with changes.
   // Links inside the app don't ask: that needs a data router's useBlocker, and Pinch's router is
-  // declarative (D21). Cancel and Discard ask instead (LeaveButton).
+  // declarative (D21). Cancel and Discard ask instead (LeaveButton). Not on the way to Google
+  // from Log in (kept): the form is kept for its return, so there's nothing to lose.
+  const kept = useRef(false);
   useEffect(() => {
     if (!changed) return;
     const ask = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
+      if (!kept.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", ask);
     return () => {
@@ -508,6 +510,7 @@ export function RecipeForm({
                           }}
                           leaving={() => {
                             keepUnsaved(pathname, me.id, form.state.values);
+                            kept.current = true;
                           }}
                         />
                       </>
