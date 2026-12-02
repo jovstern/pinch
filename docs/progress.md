@@ -275,18 +275,20 @@ Each LA PR shows the change: a Before shot from master and an After from the bra
 The user's steps (accounts, the domain, secrets) are listed in design §15.9; each slice says
 which it needs.
 
-- [ ] S0 The cloud-IP spike: the Dockerfile's first version, a throwaway Fly app and Atlas
-      database, about 10 real links through the worker on Fly; the results in
-      `docs/spike-results.md` and the choice of (a), (b) or (c) (§15.6). Needs the Fly and
-      Atlas accounts
-- [ ] B1 Only if S0 finds blocks: the fallback (b): a failed download read from its caption, a
+- [x] S0 The cloud-IP spike: the Dockerfile's first version (yt-dlp's Python build, no
+      JavaScript runtime), a throwaway Fly app and an Atlas `pinch-spike` database, the 12 M0
+      links through the worker on Fly; results in `docs/spike-results.md`. Outcome (a): short
+      blocks, each recovered by its retry; the user's call: nothing changes
+- [ ] B1 Not now (S0's outcome (a), the user's call on 2026-12-02): built only if Fly's logs
+      show real failures. The fallback (b): a failed download read from its caption, a
       YouTube Short by its URL alone, a readable "Paste its text instead"
 - [x] D1 The production server: the API serves `client/dist` (long cache for `/assets`, a gone
       chunk a 404, `no-cache` for `index.html`, the SPA fallback) when `NODE_ENV=production`, and
       helmet's CSP with the inline script's hash computed at start and `img-src` for the avatar
       and the chosen photos (§15.4, moved here from D3: the served page needs them to run);
-      tested with a built folder. The Dockerfile comes with S0, where it's first built
-- [ ] D2 Fly: `fly.toml` (two process groups, the release command, blue-green), the API's check
+      tested with a built folder. The Dockerfile, which builds the client, came with S0
+- [ ] D2 Fly: `fly.toml` (two process groups, the release command, blue-green, `kill_signal =
+      "SIGTERM"` and `kill_timeout = 180`), the API's check
       on `/api/ready`, the worker's health port; `ci.yml` (the gates on every PR, deploy on
       `master`). Needs `FLY_API_TOKEN` and the secrets; the first deploy, on `*.fly.dev`
 - [ ] D3 The domain: `PUBLIC_URL` and Google's production redirect. Needs the domain and its

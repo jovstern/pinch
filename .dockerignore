@@ -1,0 +1,12 @@
+# Only what the image needs: never the secrets, the local modules or the build outputs.
+**/.env*
+**/node_modules
+**/dist
+.git
+.claude
+docs
+e2e
+spike
+test-results
+playwright-report
+.metrics

@@ -1,3 +1,56 @@
+# M11 cloud spike results (S0)
+
+Run on 2026-12-02 with the worker on Fly (`fra`, one `shared-cpu-1x` machine, 512 MB) from the
+production `Dockerfile`, the database on Atlas M0 (Frankfurt, a `pinch-spike` database), and the
+API on the laptop against it. yt-dlp 2026.10.26, Gemini as in development, no cookies. The same
+12 links as M0 (below). The design changes are in `docs/system-design.md` (§15.1, §15.3, §15.6).
+
+## The clean run (the final image)
+
+| # | Platform | Outcome | Title | Ingredients | Steps | Attempts | Took s |
+|---|---|---|---|---|---|---|---|
+| 1 | YouTube | recipe | סיר אורז עם גזר, חומוס ופרגיות | 13 | 11 | 1 | 18 |
+| 2 | YouTube | recipe | מוצרלה מטוגנת פריכה | 5 | 4 | 1 | 12 |
+| 3 | YouTube | recipe | סופריט-אורז פרגיות | 10 | 9 | 1 | 33 |
+| 4 | YouTube | recipe | אורז אפונה וחזה עוף בסיר אחד | 11 | 6 | 2 | 52 |
+| 5 | YouTube | recipe | עוגת החלומות | 19 | 10 | 1 | 37 |
+| 6 | YouTube | recipe | מילפיי תפוחים מקורמלים | 5 | 9 | 1 | 51 |
+| 7 | Instagram | not a recipe (as in M0) | — | | | 1 | 76 |
+| 8 | Instagram | recipe | כרוב ממולא מפורק בתנור | 13 | 4 | 2 | 110 |
+| 9 | Instagram | recipe | פרגיות וניוקי בסיר אחד | 13 | 6 | 2 | 139 |
+| 10 | Facebook | recipe | עוף בריבת בצל | 9 | 9 | 1 | 128 |
+| 11 | Facebook | recipe | אצבעות דג מן הצומח על סלט פומלה תאילנדי | 11 | 4 | 1 | 155 |
+| 12 | Facebook | recipe | לחם חמאת שקדים | 6 | 5 | 1 | 168 |
+
+All 12 were sent at once, so "Took" includes the wait in the queue (two at a time).
+
+## Findings
+
+- **The platforms answer a cloud IP, with short blocks.** By hand (`fly ssh console`), yt-dlp
+  read a Short, a `watch` link, an Instagram post and a Facebook reel. In the clean run three
+  first attempts were refused and their retry, about a minute later, worked:
+  - YouTube, once: "Sign in to confirm you're not a bot".
+  - Instagram, twice: "redirected to the login page. You have exceeded the rate-limit for
+    accessing posts anonymously", after about 30 Instagram requests from that IP that day.
+- **The user's choice: (a), nothing changes** (§15.6). The retries handle a short block; the
+  fallback (b), B1, is built only if Fly's logs show real failures once Pinch is live.
+- **yt-dlp's single-file build (`yt-dlp_linux`) doesn't fit.** It unpacks itself on every run
+  (3 s of a shared CPU: a YouTube read took 15 s, 4 s on the laptop, so two at once passed the
+  30 s timeout), and it runs as a launcher and a child: a timeout killed the launcher, the child
+  kept the output open, and the attempt ran 615 s instead of its 150 s deadline. Its Python
+  build, run by Debian's `python3`, is one process: 1 s to start, 8 s for a YouTube read, and a
+  2 s timeout ends it in 2 s.
+- **No JavaScript runtime for yt-dlp.** With Deno (its default for YouTube's player), Deno was
+  killed for memory on 512 MB with two jobs at once, and it solved nothing ("n challenge
+  solving failed"). Without one, yt-dlp warns and still reads a YouTube link's length and
+  caption, all the worker asks of YouTube (Gemini fetches the video itself, §4.1).
+- **Memory:** 512 MB is enough. Idle, about 330 MB of 472 MB was free; the least during the
+  clean run, two jobs at once with downloads, was 269 MB.
+- **Fly stops a machine with SIGINT;** the API and the worker wait for SIGTERM, so the worker
+  died mid-job. `fly.toml` sets `kill_signal = "SIGTERM"` (D2, §15.3).
+- **A card is needed:** without one, Fly's trial stops a machine after 5 minutes.
+- **The image:** 259 MB.
+
 # M0 spike results
 
 Run on 2026-10-31 with `spike/` (yt-dlp 2026.10.26, `gemini-3.5-flash`), no cookies.
