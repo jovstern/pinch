@@ -257,6 +257,13 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA15 The cache after Delete: the recipe's page and its similar ones leave the cache, so
       Back to a deleted recipe says it's not found instead of showing it; Undo still brings it
       back (`edges-11`)
+- [x] LA16 Delete account: in the avatar's menu above Log out, a question that counts the
+      recipes, and `DELETE /api/auth/me`, which deletes the account's sessions, recipes, imports
+      and counts, then the account; the page is Log in, signed out (`edges-4`, part 2; D54)
+- [x] LA17 Privacy page: `/privacy`, signed in or out, in English and Hebrew, linked under Log in
+      and Sign up: what Pinch keeps and how long, what Gemini reads, the shared links cache, the
+      cookies, no analytics, and Delete account; the wording is a draft for the user (`edges-4`,
+      part 1; D55)
 - Skipped: slice 16, edits from two tabs (`edges-2`), the user's call on 2026-12-01: rare for
   a one-person recipe app, so the last save wins (design §11)
 

@@ -8,10 +8,11 @@ import {
   LOGIN_TRIES_PER_IP,
   SIGNUPS_PER_IP,
 } from "../db/loginAttempts.ts";
-import { toMe, usersCollection, type UserDocument } from "../db/users.ts";
+import { deleteAccount, toMe, usersCollection, type UserDocument } from "../db/users.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import {
   clearSignedInHint,
+  currentSession,
   currentUser,
   endSession,
   LANGUAGE_COOKIE,
@@ -130,6 +131,21 @@ export function authRouter(db: Db, { secureCookies, now }: AuthDeps) {
     const changed = { ...user, language };
     setLanguageCookie(res, changed, secureCookies);
     res.json(toMe(changed) satisfies Me);
+  });
+
+  // Delete account, from the avatar's menu (§8.3, D54): everything the account owns, then the
+  // browser's cookies, as Log out's. JSON only, as every mutation (CSRF). Not rate limited: it costs
+  // no more than Log out, and it can only happen once.
+  router.delete("/me", async (req, res) => {
+    requireJson(req);
+    const session = await currentSession(db, req);
+    if (!session) {
+      clearSignedInHint(req, res, secureCookies);
+      throw new HttpError(401, "signed_out", "Log in to continue.");
+    }
+    await deleteAccount(db, session.userId);
+    await endSession(db, req, res, secureCookies);
+    res.status(204).end();
   });
 
   return router;

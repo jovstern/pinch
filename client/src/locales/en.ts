@@ -28,6 +28,20 @@ export const en = {
     themeDark: "Dark",
     logOut: "Log out",
   },
+  // Delete account, in the avatar's menu (DeleteAccountDialog, D54): the question counts the
+  // recipes that go with it; until the count is in, "all your recipes".
+  account: {
+    delete: "Delete account…",
+    deleteQuestion_zero: "Delete your account?",
+    deleteQuestion_one: "Delete your account and your 1 recipe?",
+    deleteQuestion_other: "Delete your account and all {{count}} recipes?",
+    deleteQuestionAll: "Delete your account and all your recipes?",
+    cantUndo: "This can't be undone.",
+    couldntDelete: "It couldn't be deleted. Try again.",
+    keepIt: "Keep my account",
+    deleteIt: "Delete account",
+    deleting: "Deleting…",
+  },
   // The frame's own pages: an address with nothing at it, and a page that failed to render
   // (NotFoundPage, ErrorBoundary).
   frame: {
@@ -59,6 +73,8 @@ export const en = {
     signUp: "Sign up",
     signingUp: "Signing up…",
     haveAccount: "Already have an account?",
+    // Under the card, beside the language switch: the privacy page (D55).
+    privacy: "Privacy",
     name: "Name",
     email: "Email",
     password: "Password",

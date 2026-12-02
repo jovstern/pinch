@@ -9,7 +9,7 @@ import {
 } from "@pinch/shared";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { needsReloadFor } from "../../i18n.ts";
-import { getJson, post, sendJson } from "../../lib/api.ts";
+import { getJson, sendEmpty, sendJson } from "../../lib/api.ts";
 import { reloadPage } from "../../lib/loadPage.ts";
 import { dismissAllToasts } from "../../lib/toasts.tsx";
 import { forgetWaiting } from "../imports/waiting.ts";
@@ -63,5 +63,10 @@ export function changeLanguage(language: Language) {
 }
 
 export function logOut() {
-  return post("/api/auth/logout");
+  return sendEmpty("POST", "/api/auth/logout");
+}
+
+// Everything the account owns, and the account (design §8.3, D54).
+export function deleteAccount() {
+  return sendEmpty("DELETE", "/api/auth/me");
 }
