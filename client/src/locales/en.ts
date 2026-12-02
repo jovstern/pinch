@@ -73,6 +73,8 @@ export const en = {
     signUp: "Sign up",
     signingUp: "Signing up…",
     haveAccount: "Already have an account?",
+    // Under the card, beside the language switch: the privacy page (D55).
+    privacy: "Privacy",
     name: "Name",
     email: "Email",
     password: "Password",

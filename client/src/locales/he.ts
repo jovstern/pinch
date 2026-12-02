@@ -61,6 +61,7 @@ export const he: Translation<typeof en> = {
     signUp: "להירשם",
     signingUp: "הרשמה…",
     haveAccount: "כבר יש חשבון?",
+    privacy: "פרטיות",
     name: "שם",
     email: "אימייל",
     password: "סיסמה",
