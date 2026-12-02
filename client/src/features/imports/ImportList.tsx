@@ -202,7 +202,7 @@ function statusColor(job: Import) {
 }
 
 // The draft's title once there is one; until then what it was made from: a link (by its site),
-// a post's text, pasted, or its screenshots (design §1).
+// a post's text, pasted, or photos (design §1).
 function title(job: Import) {
   if (job.draft) return job.draft.title;
   const input = job.input;

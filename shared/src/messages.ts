@@ -49,7 +49,7 @@ export const messages = {
   linkOrTextType: "Send a link or a text.",
   text: "Paste more of the recipe: a line or two at least.",
   textTooLong: "Keep the text under 10,000 characters.",
-  screenshots: "Add 1 to 4 screenshots: PNG, JPEG or WebP, up to 10 MB each.",
+  screenshots: "Add 1 to 4 photos: PNG, JPEG or WebP, up to 10 MB each.",
   // Why an import failed (server/src/worker): not a recipe and too long can't be retried (D23).
   notARecipe: "This doesn't look like a recipe.",
   tooLong: "This video is over 5 minutes. Pinch reads shorter ones.",

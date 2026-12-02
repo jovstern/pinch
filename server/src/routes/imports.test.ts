@@ -642,8 +642,8 @@ test("POST /api/imports/screenshots keeps them as small JPEGs and answers how ma
 });
 
 // The message writes the limits out (shared/src/messages.ts): they must be the API's own.
-test("the screenshots' message says the API's own limits", () => {
-  expect(messages.screenshots).toContain(`1 to ${String(MAX_SCREENSHOTS)} screenshots`);
+test("the photos' message says the API's own limits", () => {
+  expect(messages.screenshots).toContain(`1 to ${String(MAX_SCREENSHOTS)} photos`);
   expect(messages.screenshots).toContain(`${String(MAX_SCREENSHOT_BYTES / 1_000_000)} MB`);
 });
 

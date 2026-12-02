@@ -57,11 +57,11 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   // By its count: once ready, the card is named by the draft's title.
-  const shots = page.getByRole("listitem").filter({ hasText: "1 image" });
+  const shots = page.getByRole("listitem").filter({ hasText: "1 photo" });
   await expect(shots.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
   await shots.getByRole("link", { name: "Review" }).click();
 
-  await expect(page.getByText("Pinch read this from your screenshots")).toBeVisible();
+  await expect(page.getByText("Pinch read this from your photos")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from images)");
   await expect(page.getByRole("presentation")).toBeVisible();
   await page.getByRole("button", { name: "Discard" }).click();

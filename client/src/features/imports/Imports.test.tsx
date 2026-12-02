@@ -439,6 +439,10 @@ test("when the queue can't load, Try again asks again", async () => {
   vi.stubGlobal("fetch", fetch);
   renderApp("/");
 
+  // Never "imports": the user pinches recipes (ux/plan.md §7).
+  expect(
+    await screen.findByRole("heading", { name: "We couldn't load the recipes you're pinching" }),
+  ).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("Waiting to start…")).toBeInTheDocument();
@@ -723,7 +727,11 @@ test("a stalled link says nothing is working on it, and offers Dismiss, not Retr
   stubApi([[importOf({ status: "processing", attempts: 1, stalled: true })]]);
   renderApp("/");
 
-  expect(await screen.findByText(/Stuck: nothing has worked on this/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      "Stuck: nothing has worked on this for a while. Dismiss it and send it again later.",
+    ),
+  ).toBeInTheDocument();
   expect(screen.queryByText("Working on it…")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
@@ -932,8 +940,8 @@ test("chosen photos wait in the dialog, more can be added, and Pinch it sends th
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   expect(screen.getByRole("button", { name: "Upload photos of a recipe" })).toHaveFocus();
-  expect(await screen.findByText("Screenshots")).toBeInTheDocument();
-  expect(screen.getByText("2 images")).toBeInTheDocument();
+  expect(await screen.findByText("Photos")).toBeInTheDocument();
+  expect(screen.getByText("2 photos")).toBeInTheDocument();
 });
 
 test("photos dropped on the dialog are chosen as picked ones are", async () => {
@@ -1351,6 +1359,6 @@ test("in Hebrew, the photos' dialog and its card are in Hebrew", async () => {
   // Pinch it stays in English (§16.8), as the paste box's.
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
 
-  expect(await screen.findByText("צילומי מסך")).toBeInTheDocument();
+  expect(await screen.findByText("תמונות")).toBeInTheDocument();
   expect(screen.getByText("2 תמונות")).toBeInTheDocument();
 });
