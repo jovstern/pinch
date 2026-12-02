@@ -223,6 +223,49 @@ After M10 (found by M10's UI review, not M10's to fix):
       deploy, a gone chunk loads the page again (`states-1`, `edges-8`)
 - [x] LA4 User text in the other language sits at the page's start edge (recipe, cook mode, queue
       cards) and Safari aligns it by its own direction (`visual-1`, `visual-2`, `visual-3`, `edges-12`)
+- [x] LA5 Focus stays in view: a control tabbed to near the bottom clears the floating Write a
+      recipe, and Tab into cook mode's next card brings it in (`a11y-1`, `a11y-2`)
+- [x] LA6 One word for photos, none for imports: "Photos" on every screen (Filters and the card
+      label too, the user's call), and no "import" on screen (`copy-1`, `flows-6`, `copy-5`,
+      `states-6`, `flows-7`, `copy-3`, `copy-6`)
+- [x] LA7 Typography of the words: a number keeps its unit on its line (no-break spaces), Hebrew
+      prefixes take U+2011, not the maqaf, and English tags are in sentence case (`copy-7`, `copy-8`,
+      `copy-10`, `visual-15`)
+- [x] LA8 Add recipe's photos: with the box empty, its Pinch it sends the photos waiting (the
+      user's call), and the photos and the box's text wait while the user is on another page
+      (`help-1`, `flows-2`, `flows-3`, `help-13`)
+- [x] LA9 Add recipe's messages and errors: the queue's error looks like the others, a message
+      under the box and Sending… don't move or narrow it, a send closes the toast over the box,
+      and Try again keeps the focus, on every page (`states-3`, `visual-9`, `states-7`, `help-11`,
+      `a11y-4`)
+- [x] LA10 The editor's Save bar and errors: Save is whole in view on a laptop's short screen,
+      pinned to the bottom of the side column, and a failed Save is one announced count, not an
+      alert from every field (`states-11`, `a11y-6`)
+- [x] LA11 The editor's frame: Edit and Review load in the form's shape, the editor is a
+      recipe's width so the breadcrumbs don't jump, and a Review opened while the draft cooks
+      opens it once it's ready (`states-5`, `visual-8`, `edges-10`)
+- [x] LA12 Visual consistency: a similar recipe's title is in the display face, the current tab
+      is a step lighter than its row in dark (no shadow), a selected chip is the accent's soft
+      tint, and cook mode's All ingredients has the app's chevron (`visual-4`, `visual-5`,
+      `visual-10`, `visual-13`, `visual-19`)
+- [x] LA13 Focus after toasts and in popovers: after a toast's Undo, Try again or Retry the
+      focus goes back where it was, or to the page's h1 when that's gone, and Tab closes the (i)
+      (`a11y-3`, `help-2`)
+- [x] LA14 Language of user content: a user's text says its language (`lang` by its first
+      letter, beside `dir="auto"`), so a screen reader reads a Hebrew recipe in English with its
+      Hebrew voice; and cook mode's step card starts at the card's start edge (`a11y-5`)
+- [x] LA15 The cache after Delete: the recipe's page and its similar ones leave the cache, so
+      Back to a deleted recipe says it's not found instead of showing it; Undo still brings it
+      back (`edges-11`)
+- [x] LA16 Delete account: in the avatar's menu above Log out, a question that counts the
+      recipes, and `DELETE /api/auth/me`, which deletes the account's sessions, recipes, imports
+      and counts, then the account; the page is Log in, signed out (`edges-4`, part 2; D54)
+- [x] LA17 Privacy page: `/privacy`, signed in or out, in English and Hebrew, linked under Log in
+      and Sign up: what Pinch keeps and how long, what Gemini reads, the shared links cache, the
+      cookies, no analytics, and Delete account; the wording is a draft for the user (`edges-4`,
+      part 1; D55)
+- Skipped: slice 16, edits from two tabs (`edges-2`), the user's call on 2026-12-01: rare for
+  a one-person recipe app, so the last save wins (design §11)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

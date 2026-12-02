@@ -38,7 +38,10 @@ export function NewRecipePage() {
         links={[{ label: t("header.addRecipe"), to: "/" }]}
         page={t("header.writeRecipe")}
       />
-      <h1 className="sr-only">{t("header.writeRecipe")}</h1>
+      {/* tabIndex -1: it takes the focus after a toast's Undo (toasts.tsx). */}
+      <h1 tabIndex={-1} className="sr-only">
+        {t("header.writeRecipe")}
+      </h1>
       {/* The faster way, for a recipe that's already written down somewhere. Above the form,
           not its intro: it's the page's largest text, and inside the form it waited for the
           form's chunk to paint (LCP 2.6 s, docs/metrics/m08.md). */}

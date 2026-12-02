@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderApp, renderInHebrew, stubFetch, toastTitled } from "../../test-utils.tsx";
+import { recipeQuery, similarRecipesQuery } from "./recipeQueries.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,9 +59,9 @@ test("shows the recipe: its details, nutrition, tags, ingredients and steps", as
     within(tags)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["breakfast", "middle eastern"]);
+  ).toEqual(["Breakfast", "Middle eastern"]);
   // Each tag opens My recipes filtered by it.
-  expect(within(tags).getByRole("link", { name: "breakfast" })).toHaveAttribute(
+  expect(within(tags).getByRole("link", { name: "Breakfast" })).toHaveAttribute(
     "href",
     "/recipes?tags=meal%3Abreakfast",
   );
@@ -95,6 +96,30 @@ test("when loading fails, it offers to try again", async () => {
   expect(heading.closest("[data-empty-state]")?.parentElement).toBe(screen.getByRole("main"));
 });
 
+// The launch audit's a11y-4: the focus never falls to <body>.
+test("Try again keeps the error while it asks, then focuses the recipe's title", async () => {
+  // The second load answers when the test says.
+  let answer: (response: Response) => void = () => undefined;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+  stubFetch(fetch);
+  renderApp(`/recipes/${omelette.id}`);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  const trying = screen.getByRole("button", { name: "Trying…" });
+  expect(trying).toHaveFocus();
+  expect(trying).toHaveAttribute("aria-disabled", "true");
+
+  answer(Response.json(omelette));
+  expect(await screen.findByRole("heading", { level: 1, name: "Omelette" })).toHaveFocus();
+});
+
 test("in Hebrew, when loading fails, it says so in Hebrew", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
   await renderInHebrew(`/recipes/${omelette.id}`);
@@ -119,6 +144,24 @@ test("Delete asks first, then deletes the recipe and goes back to the list, focu
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(heading).toHaveFocus();
   expect(fetch).toHaveBeenCalledWith(`/api/recipes/${omelette.id}`, { method: "DELETE" });
+});
+
+test("Delete takes the recipe out of the cache, so Back to it asks the API again", async () => {
+  const fetch = stubApi();
+  const queryClient = renderApp(`/recipes/${omelette.id}`);
+
+  await chooseDelete();
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete this recipe?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await screen.findByRole("heading", { level: 1, name: "My recipes" });
+
+  expect(queryClient.getQueryState(recipeQuery(omelette.id).queryKey)).toBeUndefined();
+  expect(queryClient.getQueryState(similarRecipesQuery(omelette.id).queryKey)).toBeUndefined();
+  // Nor asked for again while the page leaves: the DELETE is the recipe's last request.
+  const recipeCalls = fetch.mock.calls.filter(([path]) =>
+    path.startsWith(`/api/recipes/${omelette.id}`),
+  );
+  expect(recipeCalls.at(-1)).toEqual([`/api/recipes/${omelette.id}`, { method: "DELETE" }]);
 });
 
 test("Undo on Delete's toast restores the recipe, and View opens it", async () => {
@@ -553,5 +596,5 @@ test("in Hebrew, Cooking for and its note are in Hebrew", async () => {
   const picker = await screen.findByRole("combobox", { name: "בישול עבור" });
   expect(picker).toHaveDisplayValue("4 אנשים");
   expect(within(picker).getByRole("option", { name: "2 אנשים (כמו במתכון)" })).toBeInTheDocument();
-  expect(screen.getByText("הכמויות שונו · המתכון המקורי ל־2 אנשים")).toBeInTheDocument();
+  expect(screen.getByText("הכמויות שונו · המתכון המקורי ל\u20112 אנשים")).toBeInTheDocument();
 });

@@ -96,3 +96,27 @@ test("each server message's English is its own", () => {
   const texts = Object.values(en.validation);
   expect(new Set(texts).size).toBe(texts.length);
 });
+
+// Every string of a locale, by its key ("filters.upTo15").
+function strings(locale: object, prefix = ""): [string, string][] {
+  return Object.entries(locale).flatMap(([key, value]) =>
+    typeof value === "string"
+      ? [[prefix + key, value] as [string, string]]
+      : strings(value as object, `${prefix}${key}.`),
+  );
+}
+
+// A number (or a variable holding one) and its unit, with a plain space between, which a line
+// can end at (design §16.9): "10 MB" or "15 דק׳" should be joined by \u00A0.
+const unitAfterSpace =
+  /(\d|\}\}) (MB|min|kcal|g|hours?|minutes?|seconds?|דק׳|דקות|שעות|שניות|קק״ל|גרם)(?=[\s.,)]|$)/;
+
+test("a number and its unit are never split across lines (design §16.9)", () => {
+  const split = [...strings(en), ...strings(he)].filter(([, text]) => unitAfterSpace.test(text));
+  expect(split).toEqual([]);
+});
+
+// The maqaf (U+05BE) lets a line break after it: a one-letter prefix takes \u2011 (design §16.9).
+test("a Hebrew prefix joined to a number or Latin takes the non-breaking hyphen", () => {
+  expect(strings(he).filter(([, text]) => text.includes("\u05BE"))).toEqual([]);
+});

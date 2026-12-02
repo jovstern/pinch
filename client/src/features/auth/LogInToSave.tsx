@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import { ErrorsCounted } from "../../components/FieldError.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { Button } from "../../components/ui/Button.tsx";
@@ -106,16 +107,20 @@ export function LogInToSave({ saved, leaving }: { saved: () => void; leaving: ()
           {/* The account's email, for the browser's saved passwords: not asked, as it's this
               account's (above). */}
           <input type="hidden" name="email" autoComplete="username" value={me?.email ?? ""} />
-          <form.Field name="password">
-            {(field) => (
-              <TextField
-                field={field}
-                label={t("auth.password")}
-                type="password"
-                autoComplete="current-password"
-              />
-            )}
-          </form.Field>
+          {/* Inside the editor, whose errors are counted by Save (FieldError); this form has no
+              count, so its error is an alert. */}
+          <ErrorsCounted value={false}>
+            <form.Field name="password">
+              {(field) => (
+                <TextField
+                  field={field}
+                  label={t("auth.password")}
+                  type="password"
+                  autoComplete="current-password"
+                />
+              )}
+            </form.Field>
+          </ErrorsCounted>
           <form.Subscribe
             selector={(state) => (state.isSubmitting ? undefined : state.errorMap.onSubmit)}
           >

@@ -24,12 +24,25 @@ const ExplorePage = lazy(async () => ({
   default: (await import("./features/explore/ExplorePage.tsx")).ExplorePage,
 }));
 
+// Privacy (D55): its own chunk, with its text in both languages, so no other page pays for it.
+const PrivacyPage = lazy(async () => ({
+  default: (await import("./features/privacy/PrivacyPage.tsx")).PrivacyPage,
+}));
+
 // The screens (design §14): / is Add recipe, /recipes My recipes, /explore All recipes (D24). Log
-// in and Sign up are for a signed-out visitor, everything else for a signed-in user (SessionGate,
-// §8.3).
+// in and Sign up are for a signed-out visitor, Privacy for anyone, everything else for a signed-in
+// user (SessionGate, §8.3).
 export function App() {
   return (
     <Routes>
+      <Route
+        path="privacy"
+        element={
+          <Suspense>
+            <PrivacyPage />
+          </Suspense>
+        }
+      />
       <Route element={<SessionGate signedIn={false} />}>
         <Route
           path="login"

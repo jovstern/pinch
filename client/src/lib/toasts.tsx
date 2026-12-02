@@ -2,17 +2,24 @@ import { LoaderCircle } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { ExternalToast } from "sonner";
 import { ApiError } from "./api.ts";
+import { contentLang } from "./contentLang.ts";
+import { focusPageHeading } from "./useHeadingFocus.ts";
 
 // Every toast in the app, by name, with how long it stays (design §14; the table in the
 // wireframe home.html). In English in both languages (the user's call, design §16.8, D46), so
 // written here, not in the locales; the Toaster lays them out left to right. A recipe's title is
-// in a <bdi>, in its own direction (design §16.5).
+// in a <bdi>, in its own direction and language (design §16.5).
 const seconds = (n: number) => n * 1000;
 const short = seconds(3);
 const normal = seconds(5);
 const long = seconds(8);
 // An error stays until it's closed, so it can't be missed.
 const untilClosed = Infinity;
+
+// A recipe's title in a toast's sentence or description.
+function Title({ title }: { title: string }) {
+  return <bdi lang={contentLang(title)}>{title}</bdi>;
+}
 
 // Whether a toast has been sent yet. The Layout mounts the Toaster only then: fetched as the app
 // started, it and Sonner were on every page's path to its first paint, ~0.2 s of LCP
@@ -70,6 +77,29 @@ export function dismissAllToasts() {
   );
 }
 
+// A toast's button that opens no page (Undo, Try again, Retry). Sonner closes the toast as it's
+// pressed, and sends the focus back to where it was before the toast took it; when that's gone (a
+// deleted recipe's page, a closed dialog), the focus fell to <body>, the next Tab starting from
+// the logo (the launch audit's a11y-3). It goes to the page's h1 first, which Sonner then moves on
+// from if it can (design §14). Only from the toast: Safari's click leaves the focus where it was,
+// in the paste box say, and there it stays.
+function keepingFocus(label: string, onClick: () => void) {
+  return {
+    label,
+    onClick: () => {
+      const focused = document.activeElement;
+      if (
+        focused === null ||
+        focused === document.body ||
+        focused.closest("[data-sonner-toaster]")
+      ) {
+        focusPageHeading();
+      }
+      onClick();
+    },
+  };
+}
+
 // Undo, on the toasts of a send or a delete (design D27). What it does is the caller's: a request,
 // then the queries to refresh. Sonner closes the toast as it's pressed; a failure says so, with
 // Try again. A 404 isn't the connection: what it would bring back is gone (deleted for good, or in
@@ -87,7 +117,7 @@ function undoAction(undo: () => Promise<void>) {
       }
     });
   };
-  return { label: "Undo", onClick: run };
+  return keepingFocus("Undo", run);
 }
 
 // Green, for a step that finished while the user was elsewhere: a draft ready, a recipe saved or
@@ -123,7 +153,7 @@ export function toastReady(id: string, title: string, review: () => void, lookAt
   showToast(
     "success",
     <>
-      <bdi>{title}</bdi> is ready to review
+      <Title title={title} /> is ready to review
     </>,
     {
       ...finished,
@@ -151,7 +181,7 @@ export function toastImportFailed(
     description: reason,
     duration: untilClosed,
     closeButton: true,
-    action: retry && { label: "Retry", onClick: retry },
+    action: retry && keepingFocus("Retry", retry),
   });
 }
 
@@ -160,7 +190,7 @@ export function toastImportFailed(
 // nothing has just finished.
 export function toastAlreadySaved(title: string, view: () => void) {
   showToast("message", "Already in My recipes", {
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
     action: { label: "View", onClick: view },
   });
@@ -185,7 +215,7 @@ export function toastLimit(message: string) {
 export function toastSaved(title: string) {
   showToast("success", "Saved to My recipes", {
     ...finished,
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
   });
 }
@@ -198,7 +228,7 @@ export function toastDeleted(title: string, undo: () => Promise<void>) {
   showToast(
     "success",
     <>
-      Deleted <bdi>{title}</bdi>
+      Deleted <Title title={title} />
     </>,
     {
       duration: long,
@@ -211,7 +241,7 @@ export function toastDeleted(title: string, undo: () => Promise<void>) {
 export function toastRestored(title: string, view: () => void) {
   showToast("success", "Back in My recipes", {
     ...finished,
-    description: <bdi>{title}</bdi>,
+    description: <Title title={title} />,
     duration: normal,
     action: { label: "View", onClick: view },
   });
@@ -221,7 +251,7 @@ export function toastRestored(title: string, view: () => void) {
 // the queue's toast says it is ready to review, or failed (useImportToasts).
 export function toastDiscarded(title: string | undefined, undo: () => Promise<void>) {
   showToast("success", "Discarded", {
-    description: title === undefined ? undefined : <bdi>{title}</bdi>,
+    description: title === undefined ? undefined : <Title title={title} />,
     duration: long,
     action: undoAction(undo),
   });
@@ -238,6 +268,6 @@ export function toastCouldntSave(tryAgain: () => void, title = "Couldn't save") 
     description: "Check your connection",
     duration: untilClosed,
     closeButton: true,
-    action: { label: "Try again", onClick: tryAgain },
+    action: keepingFocus("Try again", tryAgain),
   });
 }

@@ -27,9 +27,11 @@ import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { ApiError, holdSignOut } from "../../lib/api.ts";
+import { contentLang } from "../../lib/contentLang.ts";
 import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
+import { editorColumns } from "./RecipeFormSkeleton.tsx";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { RecipeTags } from "./RecipeTags.tsx";
 import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
@@ -97,7 +99,10 @@ export function RecipeForm({
           <span aria-hidden="true" className="text-check-mark">
             ◆
           </span>
-          <span className="sr-only">{t("editor.toLookAt")}</span> <span dir="auto">{reason}</span>
+          <span className="sr-only">{t("editor.toLookAt")}</span>{" "}
+          <span dir="auto" lang={contentLang(reason)}>
+            {reason}
+          </span>
         </p>
       );
     });
@@ -207,7 +212,7 @@ export function RecipeForm({
       }}
       // Room at the bottom on a phone, so the pinned Save bar (its buttons, the lines above them
       // and the home bar) never covers the last step.
-      className="mt-4 grid gap-8 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12 lg:pb-0"
+      className={`mt-4 grid gap-8 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-0 ${editorColumns}`}
     >
       {/* What you edit most, on the left from 1024 px; the rest beside it (design §14). In this
           order on a phone too, so the keyboard and the eye go the same way on every width. */}
@@ -436,8 +441,12 @@ export function RecipeForm({
       </div>
 
       {/* In view as the left column scrolls, from 1024 px; it scrolls itself on a short screen,
-          so Save is always within reach. */}
-      <div className="grid gap-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:rounded-card lg:border lg:border-border lg:p-5">
+          so Save is always within reach. No taller than the screen under the header, the page's
+          padding and the breadcrumbs (10rem with a gap below, as FiltersPanel's 8rem), so it
+          fits before the page has scrolled too: with a column of tags, Save was cut off at the
+          window's bottom edge (launch audit states-11). Its scroll padding keeps a box tabbed to
+          clear of the Save bar pinned over its bottom (below), as globals.css does on a phone. */}
+      <div className="grid gap-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-10rem)] lg:scroll-pb-32 lg:overflow-y-auto lg:rounded-card lg:border lg:border-border lg:p-5">
         {picture && <div className="hidden lg:block">{picture}</div>}
         <p className="text-sm text-muted-foreground">
           {t("editor.source")} <RecipeSource source={source} />
@@ -486,17 +495,21 @@ export function RecipeForm({
         </form.Field>
 
         {/* The Save bar: pinned to the bottom on a phone, in thumb reach on any length of recipe,
-            above the home bar where there is one; the column's end from 1024 px. */}
+            above the home bar where there is one. From 1024 px, pinned to the bottom of the
+            column as it scrolls itself, over its padding edge to edge, so the tags pass under it
+            (states-11): -bottom-5, as a scroll box holds what's pinned inside its padding. */}
         <div
           data-save-bar
-          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:p-0"
+          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:sticky lg:-bottom-5 lg:-mx-5 lg:-mb-5 lg:px-5 lg:pb-5"
         >
-          {/* As wide as a phone's from 768 px, where the whole width would be a long reach. */}
-          <div className="grid gap-2 md:mx-auto md:max-w-xl lg:max-w-none">
+          {/* As wide as a phone's from 768 px, where the whole width would be a long reach. The
+              lines' space is their own (mb-2), not a grid gap: the count's line is there when
+              empty too (below). */}
+          <div className="grid md:mx-auto md:max-w-xl lg:max-w-none">
             <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
               {(error) =>
                 typeof error === "string" && (
-                  <p role="alert" className="text-sm text-danger">
+                  <p role="alert" className="mb-2 text-sm text-danger">
                     {error}
                     {/* The session ended (onSubmitAsync): log in here, on a phone too, where a
                         second tab is a long way round; once in, it saves, focus on Save. */}
@@ -521,16 +534,21 @@ export function RecipeForm({
             </form.Subscribe>
             {/* Back from Google (above): said by Save, as it's still to be pressed. */}
             {restored && changed && (
-              <p role="status" className="text-sm text-text-muted">
+              <p role="status" className="mb-2 text-sm text-text-muted">
                 {t("editor.restored")}
               </p>
             )}
             {/* What's left to fix, by the button that needs it: the errors themselves may be far
-                up the page. Each one is announced under its field, so this line isn't. */}
+                up the page. The one announcement of a failed Save, and of each fix after it: the
+                fields' errors aren't alerts here (ErrorsCounted, LazyRecipeForm). Always on the
+                page, only its text changing, so a screen reader hears it come (launch audit
+                a11y-6). */}
             <form.Subscribe selector={(state) => countErrors(state.fieldMeta)}>
-              {(count) =>
-                count > 0 && <p className="text-sm text-danger">{t("editor.toFix", { count })}</p>
-              }
+              {(count) => (
+                <p role="status" className="text-sm text-danger not-empty:mb-2">
+                  {count > 0 && t("editor.toFix", { count })}
+                </p>
+              )}
             </form.Subscribe>
             <form.Subscribe
               selector={(state) => ({

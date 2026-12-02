@@ -17,8 +17,11 @@ import { ImportList } from "./ImportList.tsx";
 import { pollInterval } from "./importQueries.ts";
 import { LazyPasteHelp } from "./LazyPasteHelp.tsx";
 import { PhotosDialog } from "./PhotosDialog.tsx";
+import { forgetWaiting } from "./waiting.ts";
 
 afterEach(() => {
+  // What waits on Add recipe outlives a page, so it would outlive a test.
+  forgetWaiting();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -50,7 +53,7 @@ function importOf(fields: Partial<Import>): Import {
 // read once).
 function stubApi(
   lists: Import[][],
-  post = () => Response.json(importOf({}), { status: 202 }),
+  post: () => Response | Promise<Response> = () => Response.json(importOf({}), { status: 202 }),
   remove = () => new Response(null, { status: 204 }),
 ) {
   let gets = 0;
@@ -404,6 +407,24 @@ test("the (i) opens on Enter, and Escape closes it and puts focus back on it", a
   expect(screen.getByRole("button", { name: "Where to find the link" })).toHaveFocus();
 });
 
+test("Tab or Shift+Tab out of the (i)'s popover closes it and puts focus back on the (i)", async () => {
+  renderPasteHelp();
+  const help = () => screen.getByRole("button", { name: "Where to find the link" });
+  await screen.findByRole("button", { name: "Where to find the link" });
+
+  for (const key of ["{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+    // The stand-in (i) gives way to the popover's own on the first press (LazyInfoPopover).
+    help().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Where to find the link" })).toHaveFocus();
+
+    await userEvent.keyboard(key);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(help()).toHaveFocus();
+  }
+});
+
 test("the paste box's placeholder and an empty box read left to right", async () => {
   stubApi([[]]);
   renderApp("/");
@@ -439,9 +460,17 @@ test("when the queue can't load, Try again asks again", async () => {
   vi.stubGlobal("fetch", fetch);
   renderApp("/");
 
+  // Never "imports": the user pinches recipes (ux/plan.md §7).
+  expect(
+    await screen.findByRole("heading", { name: "We couldn't load the recipes you're pinching" }),
+  ).toBeInTheDocument();
+  // As every other error (the launch audit's states-3).
+  expect(screen.getByText("Check your connection, then try again.")).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("Waiting to start…")).toBeInTheDocument();
+  // The button is gone: focus goes to the queue's heading, not to <body> (a11y-4).
+  expect(screen.getByRole("heading", { name: "1 in progress" })).toHaveFocus();
 });
 
 test("a failed link says why", async () => {
@@ -723,7 +752,11 @@ test("a stalled link says nothing is working on it, and offers Dismiss, not Retr
   stubApi([[importOf({ status: "processing", attempts: 1, stalled: true })]]);
   renderApp("/");
 
-  expect(await screen.findByText(/Stuck: nothing has worked on this/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      "Stuck: nothing has worked on this for a while. Dismiss it and send it again later.",
+    ),
+  ).toBeInTheDocument();
   expect(screen.queryByText("Working on it…")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
@@ -932,8 +965,8 @@ test("chosen photos wait in the dialog, more can be added, and Pinch it sends th
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   expect(screen.getByRole("button", { name: "Upload photos of a recipe" })).toHaveFocus();
-  expect(await screen.findByText("Screenshots")).toBeInTheDocument();
-  expect(screen.getByText("2 images")).toBeInTheDocument();
+  expect(await screen.findByText("Photos")).toBeInTheDocument();
+  expect(screen.getByText("2 photos")).toBeInTheDocument();
 });
 
 test("photos dropped on the dialog are chosen as picked ones are", async () => {
@@ -978,6 +1011,86 @@ test("closed, the dialog keeps its photos, and the picture button counts them", 
   expect(button).toHaveFocus();
   await userEvent.click(button);
   expect(chosenCount()).toBe(2);
+});
+
+// Photos chosen on / and the dialog closed, so they wait by the paste box.
+async function choosePhotoOnPage() {
+  renderApp("/");
+  await userEvent.click(await screen.findByRole("button", { name: "Upload photos of a recipe" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+}
+
+test("with the box empty, its Pinch it sends the photos waiting", async () => {
+  const shots = importOf({ input: { type: "images", count: 1 } });
+  const fetch = stubApi([[], [shots]], () => Response.json(shots, { status: 202 }));
+  await choosePhotoOnPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  expect(sentForms(fetch)).toHaveLength(1);
+  expect(await screen.findByText("1 photo")).toBeInTheDocument();
+  // Not refused as an empty box, and none wait any more.
+  expect(screen.getByRole("textbox", { name: "Pinch a recipe from a reel" })).not.toBeInvalid();
+  expect(screen.getByRole("button", { name: "Upload photos of a recipe" })).toBeInTheDocument();
+});
+
+test("photos the paste box's Pinch it couldn't send open their dialog, with why", async () => {
+  stubApi([[]], () =>
+    Response.json({ error: { fields: { images: "Not an image." } } }, { status: 400 }),
+  );
+  await choosePhotoOnPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Not an image.");
+  expect(chosenCount()).toBe(1);
+});
+
+test("the box's text and the photos wait while the user is on another page", async () => {
+  stubApi([[]]);
+  await choosePhotoOnPage();
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Pinch a recipe from a reel" }),
+    "2 eggs, a pinch of salt",
+  );
+
+  await userEvent.click(screen.getByRole("link", { name: /^My recipes/ }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Add recipe/ }));
+
+  expect(await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" })).toHaveValue(
+    "2 eggs, a pinch of salt",
+  );
+  expect(
+    screen.getByRole("button", { name: "Upload photos of a recipe: 1 photo waiting" }),
+  ).toBeInTheDocument();
+});
+
+test("photos still sending after My recipes and back can't be sent twice", async () => {
+  // The send never answers: it's still under way when the user comes back.
+  const fetch = stubApi([[]], () => new Promise<Response>(() => undefined));
+  await choosePhotoOnPage();
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  await userEvent.click(screen.getByRole("link", { name: /^My recipes/ }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Add recipe/ }));
+
+  expect(await screen.findByRole("button", { name: "Sending…" })).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  // The picture button doesn't open the dialog while they send, and the box's Pinch it is busy.
+  await userEvent.click(screen.getByRole("button", { name: /^Upload photos of a recipe/ }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sending…" }));
+  expect(sentForms(fetch)).toHaveLength(1);
 });
 
 test("a chosen photo can be removed before sending, and focus stays in the dialog", async () => {
@@ -1351,6 +1464,6 @@ test("in Hebrew, the photos' dialog and its card are in Hebrew", async () => {
   // Pinch it stays in English (§16.8), as the paste box's.
   await userEvent.click(within(dialog).getByRole("button", { name: "Pinch it" }));
 
-  expect(await screen.findByText("צילומי מסך")).toBeInTheDocument();
+  expect(await screen.findByText("תמונות")).toBeInTheDocument();
   expect(screen.getByText("2 תמונות")).toBeInTheDocument();
 });

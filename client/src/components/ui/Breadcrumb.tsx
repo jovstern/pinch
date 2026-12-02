@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { contentLang } from "../../lib/contentLang.ts";
 
 type BreadcrumbProps = {
   // The pages above this one, from the top: "My recipes", then (in the editor) the recipe.
@@ -28,6 +29,7 @@ export function Breadcrumb({ links, page }: BreadcrumbProps) {
               <Link
                 to={link.to}
                 dir="auto"
+                lang={contentLang(link.label)}
                 className="block truncate px-1 leading-11 underline-offset-4 hover:text-foreground hover:underline"
               >
                 {link.label}
@@ -47,6 +49,7 @@ export function Breadcrumb({ links, page }: BreadcrumbProps) {
           <span
             aria-current="page"
             dir="auto"
+            lang={typeof page === "string" ? contentLang(page) : undefined}
             className="block truncate px-1 font-medium text-foreground [&_bdi]:min-w-0 [&_bdi]:truncate [&>span]:flex [&>span]:whitespace-pre"
           >
             {page}

@@ -25,7 +25,8 @@ export const testUser: Me = {
 // recipes' Filters panel read: here the screen is a phone's, or with wide a desktop's (1024 px
 // and up). Sonner keeps its toasts outside React and shows a new Toaster the ones still open, so
 // a test's toasts are closed before the next. Signed in already (who's signed in is in the cache,
-// as the app has it once GET /api/auth/me answers), so the page renders at once.
+// as the app has it once GET /api/auth/me answers), so the page renders at once. It returns the
+// cache, for a test that looks at what's kept.
 export function renderApp(
   path: string,
   { wide = false, me = testUser }: { wide?: boolean; me?: Me | null | "ask" } = {},
@@ -47,6 +48,7 @@ export function renderApp(
       </QueryClientProvider>
     </Direction.Provider>,
   );
+  return queryClient;
 }
 
 // The page in Hebrew (design §16.11): <html lang="he" dir="rtl">, as index.html's script sets

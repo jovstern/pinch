@@ -28,6 +28,20 @@ export const en = {
     themeDark: "Dark",
     logOut: "Log out",
   },
+  // Delete account, in the avatar's menu (DeleteAccountDialog, D54): the question counts the
+  // recipes that go with it; until the count is in, "all your recipes".
+  account: {
+    delete: "Delete account…",
+    deleteQuestion_zero: "Delete your account?",
+    deleteQuestion_one: "Delete your account and your 1 recipe?",
+    deleteQuestion_other: "Delete your account and all {{count}} recipes?",
+    deleteQuestionAll: "Delete your account and all your recipes?",
+    cantUndo: "This can't be undone.",
+    couldntDelete: "It couldn't be deleted. Try again.",
+    keepIt: "Keep my account",
+    deleteIt: "Delete account",
+    deleting: "Deleting…",
+  },
   // The frame's own pages: an address with nothing at it, and a page that failed to render
   // (NotFoundPage, ErrorBoundary).
   frame: {
@@ -59,6 +73,8 @@ export const en = {
     signUp: "Sign up",
     signingUp: "Signing up…",
     haveAccount: "Already have an account?",
+    // Under the card, beside the language switch: the privacy page (D55).
+    privacy: "Privacy",
     name: "Name",
     email: "Email",
     password: "Password",
@@ -90,7 +106,7 @@ export const en = {
     couldntSend: "We couldn't send this. Try again.",
     // The day's caps (D22, D30), as the API's 429 says them (shared's dailyLimitMessage and
     // globalLimitMessage, which the toasts show), chosen by its code (design §16.7).
-    dailyLimit: "You've sent {{cap}} imports today. Try again tomorrow.",
+    dailyLimit: "You've pinched {{cap}} recipes today. Try again tomorrow.",
     globalLimit: "Pinch has read all it can for today. Try again tomorrow.",
     // The photos' dialog (PhotosDialog), opened from the picture button in the paste box: the
     // button's and dialog's name (with photos waiting, their count), what to send, the drop zone
@@ -103,14 +119,14 @@ export const en = {
       what: "A photo of a cookbook page or a handwritten card, or screenshots of a post whose link doesn't work.",
       drop: "Drag photos here, or choose them",
       choose: "Choose photos",
-      limits: "Up to {{max}} for one recipe: PNG, JPEG or WebP, up to {{megabytes}} MB each.",
+      limits: "Up to {{max}} for one recipe: PNG, JPEG or WebP, up to {{megabytes}}\u00A0MB each.",
       chosen: "Chosen photos",
       photo: "Photo {{number}}",
       remove: "Remove photo {{number}}",
       after:
         "Pinch reads them into one draft for you to review. The first photo becomes the recipe's picture.",
       full: "{{max}} photos, the most for one recipe",
-      refused: "Up to {{max}} photos in all (PNG, JPEG or WebP), up to {{megabytes}} MB each.",
+      refused: "Up to {{max}} photos in all (PNG, JPEG or WebP), up to {{megabytes}}\u00A0MB each.",
     },
     couldntSendThese: "We couldn't send these. Try again.",
     // The (i) under Pinch it (LazyPasteHelp; hidden for now, ImportPage): its name, then where on each app the share menu is (its
@@ -123,7 +139,7 @@ export const en = {
       youtube: "On a Short or video:",
       text: "Or paste the recipe's text, from a post's caption or a website.",
     },
-    couldntLoad: "We couldn't load your imports",
+    couldntLoad: "We couldn't load the recipes you're pinching",
     // The queue's heading, "2 ready · 1 in progress · 1 failed", each part left out when none.
     ready_one: "{{count}} ready",
     ready_other: "{{count}} ready",
@@ -134,11 +150,11 @@ export const en = {
     // A card's title until its draft has one: what it was made from.
     platformLink: "{{platform}} link",
     pastedText: "Pasted text",
-    screenshots: "Screenshots",
-    images_one: "1 image",
-    images_other: "{{count}} images",
+    screenshots: "Photos",
+    images_one: "1 photo",
+    images_other: "{{count}} photos",
     // A card's status: waiting → fetching → analyzing → ready to review, or why it failed.
-    stuck: "Stuck: nothing has worked on this for a while. Dismiss it and paste it again later.",
+    stuck: "Stuck: nothing has worked on this for a while. Dismiss it and send it again later.",
     waiting: "Waiting to start…",
     retryingSoon: "That didn't work. Trying again soon…",
     fetching: "Fetching the video…",
@@ -166,7 +182,7 @@ export const en = {
     searchLabel: "Search your recipes",
     searchPlaceholder: "Search recipes",
     commonTags: "Common tags",
-    // An applied filter's ✕, beside the grid: "Remove vegetarian".
+    // An applied filter's ✕, beside the grid: "Remove Vegetarian".
     removeFilter: "Remove {{label}}",
     clearAll: "Clear all",
     loading: "Loading your recipes…",
@@ -179,7 +195,7 @@ export const en = {
     matches_other: "{{count}} recipes match.",
     // Nothing matched: what to clear. {{q}} is what was searched, in its own <bdi> (§16.5).
     noMatch: "No recipes match",
-    // The search, quoted, first in the line of what was asked: “soup”, italian.
+    // The search, quoted, first in the line of what was asked: “soup”, Italian.
     searched: "“{{q}}”",
     clearSearch: "Clear search",
     clearFilters: "Clear filters",
@@ -211,11 +227,11 @@ export const en = {
     bestMatch: "Best match",
     time: "Time",
     anyTime: "Any",
-    upTo15: "15 min or less",
-    upTo30: "30 min or less",
-    upTo60: "1 hour or less",
+    upTo15: "15\u00A0min or less",
+    upTo30: "30\u00A0min or less",
+    upTo60: "1\u00A0hour or less",
     source: "Source",
-    image: "Image",
+    image: "Photos",
     byMe: "By me",
     byTags: "Filter by tags",
     // The sheet's button, which closes it: how many are left, as the page's count says it.
@@ -226,7 +242,8 @@ export const en = {
     show_other: "Show {{count}} recipes",
   },
   // The tags (design §7, D10): stored and in the address by their code ("cuisine:middle-eastern"),
-  // named on screen here, by facet and value (tagLabels). In English, the value in words.
+  // named on screen here, by facet and value (tagLabels). In English, the value in words, in
+  // sentence case as every label is (a lower-case "italian" beside "Newest" read as a typo).
   tags: {
     facets: {
       cuisine: "Cuisine",
@@ -236,49 +253,49 @@ export const en = {
       fit: "Good for",
     },
     cuisine: {
-      italian: "italian",
-      asian: "asian",
-      "middle-eastern": "middle eastern",
-      mexican: "mexican",
-      american: "american",
-      french: "french",
-      indian: "indian",
-      mediterranean: "mediterranean",
-      other: "other",
+      italian: "Italian",
+      asian: "Asian",
+      "middle-eastern": "Middle eastern",
+      mexican: "Mexican",
+      american: "American",
+      french: "French",
+      indian: "Indian",
+      mediterranean: "Mediterranean",
+      other: "Other",
     },
     meal: {
-      breakfast: "breakfast",
-      lunch: "lunch",
-      dinner: "dinner",
-      snack: "snack",
-      dessert: "dessert",
-      drink: "drink",
+      breakfast: "Breakfast",
+      lunch: "Lunch",
+      dinner: "Dinner",
+      snack: "Snack",
+      dessert: "Dessert",
+      drink: "Drink",
     },
     diet: {
-      vegetarian: "vegetarian",
-      vegan: "vegan",
-      "gluten-free": "gluten free",
-      "dairy-free": "dairy free",
-      "kosher-dairy": "kosher dairy",
-      "kosher-meat": "kosher meat",
-      parve: "parve",
+      vegetarian: "Vegetarian",
+      vegan: "Vegan",
+      "gluten-free": "Gluten free",
+      "dairy-free": "Dairy free",
+      "kosher-dairy": "Kosher dairy",
+      "kosher-meat": "Kosher meat",
+      parve: "Parve",
     },
     flavor: {
-      sweet: "sweet",
-      savory: "savory",
-      spicy: "spicy",
-      sour: "sour",
-      smoky: "smoky",
-      fresh: "fresh",
+      sweet: "Sweet",
+      savory: "Savory",
+      spicy: "Spicy",
+      sour: "Sour",
+      smoky: "Smoky",
+      fresh: "Fresh",
     },
     fit: {
-      quick: "quick",
-      weeknight: "weeknight",
-      "meal-prep": "meal prep",
-      party: "party",
-      kids: "kids",
-      healthy: "healthy",
-      comfort: "comfort",
+      quick: "Quick",
+      weeknight: "Weeknight",
+      "meal-prep": "Meal prep",
+      party: "Party",
+      kids: "Kids",
+      healthy: "Healthy",
+      comfort: "Comfort",
     },
   },
   // A recipe's page, at /recipes/:id: its subtitle, sections, ⋯ menu, Delete's question, and
@@ -293,7 +310,7 @@ export const en = {
     // After the source of a recipe Pinch read, once it was changed (D50); on its card too.
     edited: "Edited",
     fromText: "From pasted text",
-    fromScreenshots: "From screenshots",
+    fromScreenshots: "From photos",
     opensInNewTab: "(opens in a new tab)",
     // "Serves 4 · Prep 10 min · Cook 25 min" (the numbers through Intl, §16.3).
     serves_one: "Serves 1",
@@ -357,13 +374,13 @@ export const en = {
     // Review's page: a draft, or an address with none.
     reviewTitle: "Review {{title}}",
     reviewCrumb: "Review: {{title}}",
-    noDraft: "No draft yet",
-    noDraftWhy: "This import has no recipe to review: it's still cooking, it failed, or it's gone.",
+    noDraft: "No draft to review",
+    noDraftWhy: "There's no recipe to review here: it's still cooking, it failed, or it's gone.",
     backToAdd: "Back to Add recipe",
     // A draft's banner: where Pinch read it (a platform's name stays as it is, D46).
     readFromPlatform: "Pinch read this from {{platform}}",
     readFromText: "Pinch read this from the text you pasted",
-    readFromScreenshots: "Pinch read this from your screenshots",
+    readFromScreenshots: "Pinch read this from your photos",
     checkThenSave: "Check it, then save.",
     watchVideo: "Watch the video",
     // A draft's things to look at (design §14), counted under the banner and noted under each
@@ -420,7 +437,7 @@ export const en = {
     serves: "Serves",
     prepMinutes: "Prep (min)",
     cookMinutes: "Cook (min)",
-    // A tag's ✕: "Remove vegetarian".
+    // A tag's ✕: "Remove Vegetarian".
     removeTag: "Remove {{tag}}",
     addTag: "Add tag",
     // A tag of the user's own, in the Tags sheet (D53): the group of their tags, the button

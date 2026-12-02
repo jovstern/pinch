@@ -1,4 +1,5 @@
 import type { Ingredient } from "@pinch/shared";
+import { contentLang } from "../../lib/contentLang.ts";
 import { ingredientLine } from "../recipes/ingredientLine.ts";
 
 type IngredientChecklistProps = {
@@ -30,6 +31,7 @@ export function IngredientChecklist({
               {/* dir="auto": a Hebrew row has its box on the right, as the text reads. */}
               <label
                 dir="auto"
+                lang={contentLang(ingredientLine(ingredient))}
                 className="flex min-h-11 cursor-pointer items-center gap-3 has-checked:text-text-muted has-checked:line-through"
               >
                 <input

@@ -171,7 +171,7 @@ html body[data-scroll-locked] {
 }
 
 /* Tailwind's dark: classes follow the same attribute, not the system, and on screen only, as the
-   tokens (D49): for any dark: class to come (none uses it yet). */
+   tokens (D49): for what one token can't say in both themes (the header's current tab). */
 @custom-variant dark {
   @media screen {
     &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -222,6 +222,16 @@ body {
 @media (width < 64rem) {
   html:has([data-save-bar], [data-cook-footer]) {
     scroll-padding-bottom: 10rem;
+  }
+}
+
+/* A control focused near the bottom (a queue card's Review) stays clear of the floating Write a
+   recipe, below 1024 px on Add recipe and My recipes (Header): the pill's 2.75rem, its 1.25rem
+   from the edge and room for the focus ring. A rule of its own: the editor and cook mode have no
+   pill, and need more. */
+@media (width < 64rem) {
+  html:has([data-write-fab]) {
+    scroll-padding-bottom: 5.5rem;
   }
 }
 

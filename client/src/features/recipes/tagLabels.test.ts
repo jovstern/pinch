@@ -5,9 +5,11 @@ import { facetName, facets, tagLabel } from "./tagLabels.ts";
 
 const tags = facets.flatMap((facet) => tagFacets[facet].map((value) => `${facet}:${value}`));
 
-test("in English, a tag is its value in words, as before M10", () => {
+// In sentence case, as every label (design §16.7): "Middle eastern" for cuisine:middle-eastern.
+test("in English, a tag is its value in words, in sentence case", () => {
   for (const tag of tags) {
-    expect(tagLabel(tag)).toBe(tag.slice(tag.indexOf(":") + 1).replaceAll("-", " "));
+    const words = tag.slice(tag.indexOf(":") + 1).replaceAll("-", " ");
+    expect(tagLabel(tag)).toBe(words.charAt(0).toUpperCase() + words.slice(1));
   }
   expect(facets.map(facetName)).toEqual(["Cuisine", "Meal", "Diet", "Flavor", "Good for"]);
 });

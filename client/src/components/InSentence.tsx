@@ -1,3 +1,5 @@
+import { contentLang } from "../lib/contentLang.ts";
+
 // Where i18next puts the user's text, so the sentence can be cut there: a character that no
 // translation, title or search holds.
 const mark = "\u0000";
@@ -19,7 +21,7 @@ export function InSentence({ sentence, text }: InSentenceProps) {
   return (
     <span>
       {before}
-      <bdi>{text}</bdi>
+      <bdi lang={contentLang(text)}>{text}</bdi>
       {after}
     </span>
   );

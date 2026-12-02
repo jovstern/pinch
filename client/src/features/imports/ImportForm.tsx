@@ -14,26 +14,31 @@ import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
+import { contentLang } from "../../lib/contentLang.ts";
 import { thingsToLookAt } from "../../lib/thingsToLookAt.ts";
 import {
+  dismissAllToasts,
   toastAlreadyPinching,
   toastAlreadySaved,
   toastPinching,
   toastReady,
 } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
-import { PhotosDialog } from "./PhotosDialog.tsx";
+import { PhotosDialog, useSendingPhotos } from "./PhotosDialog.tsx";
+import { getWaiting, setWaiting } from "./waiting.ts";
 
 // The main action on / (design §14): paste a link, or a post's text when its link can't be read
 // (§1), and the worker turns it into a draft (§4.1). One line: the field, the picture button for
-// photos instead (PhotosDialog), then Pinch it. Checked
-// as the recipe form is (RecipeForm.tsx): on the first send, then on every change, with the API's
-// own schema.
+// photos instead (PhotosDialog), then Pinch it, which sends the photos waiting when the box is
+// empty (the user's call on 2026-12-01, the launch audit's help-1). Checked as the recipe form is
+// (RecipeForm.tsx): on the first send, then on every change, with the API's own schema.
 export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
+  const photosRef = useRef<{ send: () => void }>(null);
+  const sendingPhotos = useSendingPhotos();
   // The import just sent: the send is checked as the form's last validator, which can only say
   // whether it worked, so its id waits here for onSubmit's toast, whose Undo cancels it.
   const sentId = useRef("");
@@ -43,7 +48,8 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const form = useForm({
-    defaultValues: { pasted: "" },
+    // What was typed before the user went to another page (waiting.ts).
+    defaultValues: { pasted: getWaiting().pasted },
     validationLogic: revalidateLogic(),
     validators: {
       // One field for both inputs, so its first message, whichever input it is.
@@ -78,7 +84,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
     },
     onSubmit: () => {
       // Empty for the next one; the new import shows in the queue, which starts polling.
-      form.reset();
+      empty();
       if (existing.current) {
         showExisting(existing.current);
         return;
@@ -88,6 +94,12 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
       toastPinching(id, () => cancelImport(queryClient, id));
     },
   });
+
+  // The box empty, with no message, and nothing typed waits (waiting.ts).
+  function empty() {
+    form.reset({ pasted: "" });
+    setWaiting({ pasted: "" });
+  }
 
   function showExisting(existing: DuplicateLink["existing"]) {
     const { id } = existing;
@@ -105,8 +117,18 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
 
   async function submit() {
     await form.handleSubmit();
+    const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    // A message under the box: below 1024 px toasts sit under the header, over it, so one left
+    // from before (a ready draft, say) would hide the message, or the text to fix (the launch
+    // audit's help-11). A send that worked keeps them: an earlier send's Undo among them.
+    if (
+      (invalid || form.state.errorMap.onSubmit) &&
+      !window.matchMedia("(min-width: 64rem)").matches
+    ) {
+      dismissAllToasts();
+    }
     // Refused: focus goes back to the box, to fix it (ui-craft; as RecipeForm).
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    invalid?.focus();
   }
 
   return (
@@ -116,7 +138,14 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
       onSubmit={(event) => {
         event.preventDefault();
         // Not disabled while sending, so focus stays on the button (as Show more).
-        if (form.state.isSubmitting) return;
+        if (form.state.isSubmitting || sendingPhotos) return;
+        // Nothing typed, and photos waiting: they're what there is to send. An earlier "Paste a
+        // link" goes: it was about the box, which isn't sent.
+        if (form.state.values.pasted.trim() === "" && getWaiting().photos.length > 0) {
+          empty();
+          photosRef.current?.send();
+          return;
+        }
         void submit();
       }}
     >
@@ -154,10 +183,11 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   value={field.state.value}
                   // English in Hebrew too, as Pinch it (design §16.8, the user's call). Only the
                   // direction changes: empty, left to right, so the placeholder sits by the
-                  // sparkles; typed in, it follows what's typed (Hebrew reads right to left). No
-                  // lang: the field's name and hint are the page's language.
+                  // sparkles; typed in, it follows what's typed (Hebrew reads right to left), and
+                  // says its language, as the editor's boxes do (§16.5).
                   placeholder="Paste a link to a recipe Reel or Short…"
                   dir={field.state.value === "" ? "ltr" : "auto"}
+                  lang={field.state.value === "" ? undefined : contentLang(field.state.value)}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
                   enterKeyHint="send"
@@ -167,6 +197,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   className="min-w-0 flex-1 rounded-none border-0 bg-transparent text-ellipsis outline-none!"
                   onChange={(event) => {
                     field.handleChange(event.target.value);
+                    setWaiting({ pasted: event.target.value });
                   }}
                   onBlur={field.handleBlur}
                   // A recipe's text comes with its lines, which an input would drop, gluing
@@ -184,6 +215,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                       "end",
                     );
                     field.handleChange(box.value);
+                    setWaiting({ pasted: box.value });
                   }}
                   onKeyDown={(event) => {
                     // Enter sends (the form's own), but not while an input method is composing
@@ -193,44 +225,56 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                     }
                   }}
                 />
-                <PhotosDialog />
+                <PhotosDialog ref={photosRef} />
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                   {(isSubmitting) => (
                     <Button
                       type="submit"
-                      aria-disabled={isSubmitting}
-                      aria-busy={isSubmitting}
-                      // Attached to the group's end edge.
-                      className="-my-px -me-px shrink-0 self-stretch rounded-s-none"
+                      aria-disabled={isSubmitting || sendingPhotos}
+                      aria-busy={isSubmitting || sendingPhotos}
+                      // Attached to the group's end edge. min-w-28: as wide as Sending…, so the
+                      // field doesn't shrink as it's sent (the launch audit's states-7); Hebrew's
+                      // is shorter.
+                      className="-my-px -me-px min-w-28 shrink-0 self-stretch rounded-s-none"
                     >
                       {/* English in Hebrew too (§16.8, the user's call). */}
-                      {isSubmitting ? t("imports.sending") : <span lang="en">Pinch it</span>}
+                      {isSubmitting || sendingPhotos ? (
+                        t("imports.sending")
+                      ) : (
+                        <span lang="en">Pinch it</span>
+                      )}
                     </Button>
                   )}
                 </form.Subscribe>
               </div>
-              <FieldError errors={field.state.meta.errors} id={errorId} />
+              {/* The messages' room is kept, two lines (a refusal is that long on a phone),
+                  so one showing doesn't move the centred row (the launch audit's states-7).
+                  flow-root: their top margin stays inside it. */}
+              <div className="flow-root min-h-11">
+                <FieldError errors={field.state.meta.errors} id={errorId} />
+                <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
+                  {(error) => (
+                    <>
+                      {typeof error === "string" && (
+                        <p role="alert" className="mt-1 text-sm text-destructive">
+                          {error}
+                        </p>
+                      )}
+                      {/* A day's limit: said quietly (a status, muted), as nothing went
+                          wrong. Always on the page, empty until then: a live region must be
+                          there before its text, or screen readers may miss it (as
+                          RecipeListPage's count). */}
+                      <p role="status" className="text-sm text-text-muted not-empty:mt-1">
+                        {isNote(error) && error.note}
+                      </p>
+                    </>
+                  )}
+                </form.Subscribe>
+              </div>
             </>
           );
         }}
       </form.Field>
-      <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-        {(error) => (
-          <>
-            {typeof error === "string" && (
-              <p role="alert" className="mt-1 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            {/* A day's limit: said quietly (a status, muted), as nothing went wrong. Always on
-                the page, empty until then: a live region must be there before its text, or
-                screen readers may miss it (as RecipeListPage's count). */}
-            <p role="status" className="text-sm text-text-muted not-empty:mt-1">
-              {isNote(error) && error.note}
-            </p>
-          </>
-        )}
-      </form.Subscribe>
     </form>
   );
 }

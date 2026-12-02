@@ -64,11 +64,19 @@ export function pollInterval(list: ImportList | undefined) {
   return working ? 2000 : false;
 }
 
-// One import, for its review page.
+// One import, for its review page. Asked again every 2 s while the worker has it in hand, as the
+// queue is: a Review opened while the draft cooks (a reload, Back) opens it once it's ready
+// (launch audit edges-10). Not after a failed ask (gone, signed out, offline): coming back to the
+// tab asks again, and the poll goes on if it's still cooking.
 export function importQuery(id: string) {
   return queryOptions({
     queryKey: ["imports", "detail", id],
     queryFn: () => getJson(`/api/imports/${id}`, ImportSchema),
+    refetchInterval: (query) => {
+      const { data, status } = query.state;
+      const cooking = data?.status === "pending" || data?.status === "processing";
+      return cooking && status === "success" ? 2000 : false;
+    },
   });
 }
 

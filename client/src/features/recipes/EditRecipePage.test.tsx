@@ -48,9 +48,9 @@ test("shows the recipe in the form, saves the whole of it, and focuses its title
   // A field emptied in the form is left out, so PUT clears it (design D20).
   await userEvent.clear(screen.getByLabelText("Serves"));
   // Its tag shows as a chip; remove it and add another.
-  await userEvent.click(screen.getByRole("button", { name: "Remove breakfast" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove Breakfast" }));
   await userEvent.click(screen.getByRole("button", { name: "Add tag" }));
-  await userEvent.click(await screen.findByRole("checkbox", { name: "spicy" }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: "Spicy" }));
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 

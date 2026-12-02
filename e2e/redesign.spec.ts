@@ -44,13 +44,13 @@ for (const phone of [false, true]) {
       if (phone) {
         await page.getByRole("button", { name: "Filters" }).click();
         // The chip's label: its checkbox is hidden inside it (TagPicker).
-        await page.getByRole("dialog").getByText("italian", { exact: true }).click();
+        await page.getByRole("dialog").getByText("Italian", { exact: true }).click();
         await page.waitForTimeout(1000);
         // The two Italian samples and this one.
         await page.getByRole("button", { name: "Show 3 recipes" }).click();
       } else {
         // Not check(): the tick shows once the address has the tag, a moment after the click.
-        await page.getByRole("checkbox", { name: "italian" }).click();
+        await page.getByRole("checkbox", { name: "Italian" }).click();
       }
       await expect(page.getByRole("link", { name: /Red lentil soup/ })).toHaveCount(0);
       await page.waitForTimeout(1500);
