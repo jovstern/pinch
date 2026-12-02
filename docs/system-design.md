@@ -1093,8 +1093,10 @@ steps of §15.9.
 | HTTPS | Fly's proxy, with a certificate for the domain | The one proxy `TRUST_PROXY=1` counts (§8.3) |
 
 - **One image** (`Dockerfile`, at the root): a build stage runs `npm ci` and builds the client;
-  the final stage is `node:24-slim` with Debian's `ffmpeg`, `yt-dlp`'s own release (its version
-  pinned, §11; with a JavaScript runtime for YouTube, which S0 checks), the production
+  the final stage is `node:24-slim` with Debian's `ffmpeg` and `python3`, `yt-dlp`'s own release
+  (its version pinned, §11): its Python build, one process that starts at once (S0: the
+  single-file build unpacked itself on every run and a timeout couldn't stop its child), and no
+  JavaScript runtime (the worker only reads a YouTube link's info; Deno ran out of memory), the production
   dependencies, `shared/`, `server/` and `client/dist`. The server runs its TypeScript as in
   development (D17), so there is no server build.
 - **The client from the API.** With `NODE_ENV=production` the API serves `client/dist` after
@@ -1115,7 +1117,7 @@ runs, never in the repo.
 
 | Variable | Production | Where |
 |---|---|---|
-| `NODE_ENV` | `production`: Secure cookies, the client served, no `pino-pretty` | `fly.toml` |
+| `NODE_ENV` | `production`: Secure cookies, the client served, no `pino-pretty` | The image (`Dockerfile`) |
 | `TRUST_PROXY` | `1`: Fly's proxy, one hop, adds the browser's IP to `X-Forwarded-For` | `fly.toml` |
 | `PUBLIC_URL` | `https://<the domain>`: Google's redirect and the reset link | `fly.toml` |
 | `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
@@ -1132,6 +1134,10 @@ runs, never in the repo.
   HTTPS forced, one machine always running); `[deploy]` `release_command = "npm run
   db:indexes"`, so a deploy that adds an index makes it before the new code runs, and
   `strategy = "bluegreen"`: the new machines must pass their checks before the old ones stop.
+  `kill_signal = "SIGTERM"` and `kill_timeout = 180`: Fly stops a machine with SIGINT and kills
+  it 5 s later by default, but both processes shut down gracefully on SIGTERM only, and the
+  worker finishes the jobs in hand, each within its 150 s deadline (§4.3; S0 found the worker
+  killed mid-job).
 - **Health checks:** the API's is Fly's HTTP check on `/api/ready` every 15 s, so a version that
   can't reach the database never takes traffic. The worker has no port to the world, so it
   answers its own check on an inner one (`WORKER_HEALTH_PORT`, 8081): `GET /health` is 200 while
@@ -1206,6 +1212,11 @@ It records what fails and how (`yt-dlp`'s message), the worker's memory, and add
   readable message: "Instagram wouldn't let Pinch read this post. Paste its text instead."
 - **(c) A residential proxy** for `yt-dlp` only (`YTDLP_PROXY`, a secret passed as `--proxy`),
   if (b) leaves too much out. It costs money monthly, so only with the user's yes.
+
+**S0's result (2026-12-02, `docs/spike-results.md`): (a).** 11 of 12 links gave a recipe and the
+twelfth was rightly "not a recipe". Three first attempts were refused (YouTube's "confirm you're
+not a bot" once, Instagram's anonymous rate limit twice), and each retry worked. The user's call:
+nothing changes; B1 waits for real failures in Fly's logs.
 
 ### 15.7 Cost a month
 
