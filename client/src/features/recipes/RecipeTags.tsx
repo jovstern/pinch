@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { tagLabel } from "./tagLabels.ts";
 
 // The sheet is its own chunk, fetched on the first press of Add tag, as My recipes' Filters
@@ -43,7 +44,7 @@ export function RecipeTags({ selected, onChange, errors }: RecipeTagsProps) {
             className="inline-flex h-11 items-center rounded-full bg-secondary ps-4 text-sm"
           >
             {/* Its own direction: a tag of the user's own may be in the other language (§16.5). */}
-            <bdi>{tagLabel(tag)}</bdi>
+            <bdi lang={contentLang(tagLabel(tag))}>{tagLabel(tag)}</bdi>
             <Button
               type="button"
               variant="ghost"

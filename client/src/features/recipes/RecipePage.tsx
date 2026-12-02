@@ -8,6 +8,7 @@ import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
@@ -91,6 +92,7 @@ export function RecipePage() {
             ref={headingRef}
             tabIndex={-1}
             dir="auto"
+            lang={contentLang(recipe.title)}
             className="w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
           >
             {recipe.title}
@@ -112,7 +114,11 @@ export function RecipePage() {
             )}
           </div>
           {recipe.description && (
-            <p dir="auto" className="mt-3 w-fit max-w-prose text-pretty">
+            <p
+              dir="auto"
+              lang={contentLang(recipe.description)}
+              className="mt-3 w-fit max-w-prose text-pretty"
+            >
               {recipe.description}
             </p>
           )}
@@ -130,7 +136,7 @@ export function RecipePage() {
                   >
                     <Link to={`/recipes?${filterParams({ ...noFilters, tags: [tag] }).toString()}`}>
                       {/* Its own direction: the user's own tag may be in the other language. */}
-                      <bdi>{tagLabel(tag)}</bdi>
+                      <bdi lang={contentLang(tagLabel(tag))}>{tagLabel(tag)}</bdi>
                     </Link>
                   </Badge>
                 </li>
@@ -157,7 +163,12 @@ export function RecipePage() {
             {t("recipe.ingredients")}
           </h2>
           <ServingsPicker servings={recipe.servings} value={scale.chosen} onChange={scale.choose} />
-          <ul aria-labelledby="ingredients" dir="auto" className="mt-3 grid w-fit gap-2">
+          <ul
+            aria-labelledby="ingredients"
+            dir="auto"
+            lang={contentLang(ingredients.map(ingredientLine).join(" "))}
+            className="mt-3 grid w-fit gap-2"
+          >
             {ingredients.map((ingredient, index) => (
               // Ingredients have no id; their order is their identity within the recipe.
               <li key={index}>
@@ -180,6 +191,7 @@ export function RecipePage() {
           <ol
             aria-labelledby="steps"
             dir="auto"
+            lang={contentLang(recipe.steps.join(" "))}
             className="mt-3 grid w-fit max-w-prose list-decimal gap-3 ps-6"
           >
             {recipe.steps.map((step, index) => (

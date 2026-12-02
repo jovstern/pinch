@@ -10,6 +10,7 @@ import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { platformNames } from "../../lib/platformNames.ts";
 import { serverMessage } from "../../lib/serverMessage.tsx";
@@ -112,6 +113,7 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
                         keeps each at the card's start edge, by the status line. */}
                     <p
                       dir="auto"
+                      lang={contentLang(title(job))}
                       id={`import-${job.id}`}
                       className="w-fit max-w-full font-semibold break-words"
                     >
@@ -121,6 +123,9 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
                         long. A link whole on hover; a text, up to 10,000 characters, isn't. */}
                     <p
                       dir={job.input.type === "link" ? "ltr" : "auto"}
+                      lang={
+                        job.input.type === "link" ? undefined : contentLang(inputText(job.input))
+                      }
                       title={job.input.type === "link" ? job.input.url : undefined}
                       className="w-fit max-w-full truncate text-sm text-muted-foreground"
                     >

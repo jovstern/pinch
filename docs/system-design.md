@@ -1383,8 +1383,8 @@ private window blocks reads as no choice. The CSP needs nothing: the API hashes 
   same in both languages, the way a search bar with its button often does. Its words still read
   right to left. The input is `dir="ltr"` while it's empty, as its placeholder is English (§16.8,
   2026-11-14), so the placeholder and the caret sit on the left, by the sparkles, and `dir="auto"`
-  once something is typed (a link left to right, Hebrew right to left, §16.5). It has no `lang`: its
-  name and hint are in the page's language. The photos' dialog and the (i)'s popover take the page's
+  once something is typed (a link left to right, Hebrew right to left, §16.5), with the `lang`
+  of what's typed (LA14). The photos' dialog and the (i)'s popover take the page's
   `dir` (in Hebrew the first photo is at the right). Physical
   `dir="ltr"`, not physical classes: inside it the logical classes (`start-3`, `ps-6`, `-me-px`)
   resolve to the left and right by themselves, and the test of D42 still has no exceptions.
@@ -1405,11 +1405,18 @@ private window blocks reads as no choice. The CSP needs nothing: the API hashes 
   have it since M5 and U11); the queue card's title and pasted text; a draft's "things to look
   at" reasons (in the recipe's language already, §9); the user's name in the menu; the breadcrumb's
   title. A list (ingredients, steps) takes it once, on the list: a recipe is in one language.
+- **Its language too** (LA14, WCAG 3.1.2): beside each `dir="auto"`, on each `<bdi>` around a
+  user's text (a title in a sentence or a toast, a tag) and on the step cook mode's status reads, a
+  `lang` from `contentLang` (`client/src/lib/contentLang.ts`): `he` when its first letter is
+  Hebrew, else `en`, read by the first letter as `dir="auto"` reads the direction, so the voice
+  and the direction agree. A screen reader then reads a Hebrew recipe in the English interface
+  with its Hebrew voice, and the reverse. The editor's boxes and Add recipe's paste box take it
+  from what's typed, once they follow its direction (§16.4).
 - **Where it sits:** a block of user text is as wide as its words (`w-fit`), so in the other
   language it stays at the page's start edge, under its heading, and reads its own way inside:
-  the recipe's title, description, ingredients and steps, cook mode's title, a queue card's title
-  and link (LA4). Inside, `[dir="auto"]` aligns to its own start (globals.css): Safari would keep
-  the page's right alignment for an English line in Hebrew.
+  the recipe's title, description, ingredients and steps, cook mode's title and step card, a
+  queue card's title and link (LA4, LA14). Inside, `[dir="auto"]` aligns to its own start
+  (globals.css): Safari would keep the page's right alignment for an English line in Hebrew.
 - `dir="ltr"` on links and emails, wherever shown: the queue card's link, the email in the menu
   and in Forgot password's answer, the email fields (TextField gives `type="email"` it).
 - **The import card** follows the interface again: today its lines are `dir="ltr"` "until the

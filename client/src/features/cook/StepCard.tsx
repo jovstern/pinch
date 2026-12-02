@@ -2,6 +2,7 @@ import type { Ingredient } from "@pinch/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { keepRangesTogether } from "../recipes/ranges.ts";
 import { stepDurations, type Duration } from "./durations.ts";
 import { IngredientChecklist } from "./IngredientChecklist.tsx";
@@ -34,10 +35,13 @@ export function StepCard({
 
   return (
     <div className="rounded-card border border-border bg-card p-5 md:p-8">
-      {/* dir="auto": a Hebrew step reads right to left, as in the form (TextField). */}
+      {/* dir="auto": a Hebrew step reads right to left, as in the form (TextField). w-fit: in the
+          other language it still starts at the card's start edge, as on the recipe's page
+          (design §16.5). */}
       <p
         dir="auto"
-        className="max-w-prose font-display text-2xl font-semibold text-pretty sm:text-3xl"
+        lang={contentLang(step)}
+        className="w-fit max-w-prose font-display text-2xl font-semibold text-pretty sm:text-3xl"
       >
         {keepRangesTogether(step)}
       </p>
