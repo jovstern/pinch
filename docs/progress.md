@@ -244,6 +244,10 @@ After M10 (found by M10's UI review, not M10's to fix):
 - [x] LA11 The editor's frame: Edit and Review load in the form's shape, the editor is a
       recipe's width so the breadcrumbs don't jump, and a Review opened while the draft cooks
       opens it once it's ready (`states-5`, `visual-8`, `edges-10`)
+- [x] LA12 Visual consistency: a similar recipe's title is in the display face, the current tab
+      is a step lighter than its row in dark (no shadow), a selected chip is the accent's soft
+      tint, and cook mode's All ingredients has the app's chevron (`visual-4`, `visual-5`,
+      `visual-10`, `visual-13`, `visual-19`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).

@@ -16,15 +16,15 @@ type ChoiceGroupProps<Value extends string> = {
   children?: ReactNode;
 };
 
-// The input is hidden in a chip, so the chip shows its state (a fill and a ✓, not colour alone)
-// and its focus ring, in the text colour so it shows on a filled chip too. relative keeps the
-// hidden input inside its chip, so focusing it scrolls there. A list's row is the input and its
-// label, 44 px tall for touch.
+// The input is hidden in a chip, so the chip shows its state (the accent's soft tint, plan §6,
+// and a ✓: not colour alone) and its focus ring, in the text colour so it shows on a filled chip
+// too. relative keeps the hidden input inside its chip, so focusing it scrolls there. A list's
+// row is the input and its label, 44 px tall for touch.
 const looks = {
   chips: {
     values: "flex flex-wrap gap-2",
     label:
-      "group relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-fill px-4 text-sm hover:bg-border has-checked:bg-accent-strong has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text",
+      "group relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-fill px-4 text-sm hover:bg-border has-checked:bg-accent-soft has-checked:text-accent-strong has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text",
     input: "sr-only",
   },
   list: {

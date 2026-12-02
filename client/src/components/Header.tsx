@@ -23,12 +23,14 @@ function tabOf(pathname: string) {
   return null;
 }
 
-// shadcn's TabsTrigger look; the selected one is lifted out of the row. On a phone the three
+// shadcn's TabsTrigger look, without its shadow (one shadow in Pinch, for what floats: plan §6):
+// the selected one is the page's colour on the row's fill, and in dark a step lighter than the
+// row (border), as a near-black page there would look pressed into it. On a phone the three
 // share what the logo and the avatar leave of the row: tight at the sides, lower (36 px; the
 // after: keeps the touch area 44), without My recipes' count, and their text as large as the
 // width lets it be, from 13 px up to the page's 16 (at 457 px). Their own size from 768 px.
 const tabClass =
-  "relative inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-control px-0.5 text-[clamp(0.8125rem,3.5vw,1rem)] font-medium whitespace-nowrap text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1 aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm md:min-h-11 md:gap-1.5 md:px-3 md:after:hidden";
+  "relative inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-control px-0.5 text-[clamp(0.8125rem,3.5vw,1rem)] font-medium whitespace-nowrap text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1 aria-[current=page]:bg-background aria-[current=page]:text-foreground dark:aria-[current=page]:bg-border md:min-h-11 md:gap-1.5 md:px-3 md:after:hidden";
 
 // The app's frame, on every page (design §14, D24): the logo, the three tabs, Write a recipe and
 // the avatar, and the imports read for the tab's count. One row: the logo at the start, the
