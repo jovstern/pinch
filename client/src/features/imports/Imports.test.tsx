@@ -17,8 +17,11 @@ import { ImportList } from "./ImportList.tsx";
 import { pollInterval } from "./importQueries.ts";
 import { LazyPasteHelp } from "./LazyPasteHelp.tsx";
 import { PhotosDialog } from "./PhotosDialog.tsx";
+import { forgetWaiting } from "./waiting.ts";
 
 afterEach(() => {
+  // What waits on Add recipe outlives a page, so it would outlive a test.
+  forgetWaiting();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -50,7 +53,7 @@ function importOf(fields: Partial<Import>): Import {
 // read once).
 function stubApi(
   lists: Import[][],
-  post = () => Response.json(importOf({}), { status: 202 }),
+  post: () => Response | Promise<Response> = () => Response.json(importOf({}), { status: 202 }),
   remove = () => new Response(null, { status: 204 }),
 ) {
   let gets = 0;
@@ -986,6 +989,86 @@ test("closed, the dialog keeps its photos, and the picture button counts them", 
   expect(button).toHaveFocus();
   await userEvent.click(button);
   expect(chosenCount()).toBe(2);
+});
+
+// Photos chosen on / and the dialog closed, so they wait by the paste box.
+async function choosePhotoOnPage() {
+  renderApp("/");
+  await userEvent.click(await screen.findByRole("button", { name: "Upload photos of a recipe" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.upload(within(dialog).getByLabelText("Drag photos here, or choose them"), [
+    screenshot("one.png"),
+  ]);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+}
+
+test("with the box empty, its Pinch it sends the photos waiting", async () => {
+  const shots = importOf({ input: { type: "images", count: 1 } });
+  const fetch = stubApi([[], [shots]], () => Response.json(shots, { status: 202 }));
+  await choosePhotoOnPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  expect(sentForms(fetch)).toHaveLength(1);
+  expect(await screen.findByText("1 photo")).toBeInTheDocument();
+  // Not refused as an empty box, and none wait any more.
+  expect(screen.getByRole("textbox", { name: "Pinch a recipe from a reel" })).not.toBeInvalid();
+  expect(screen.getByRole("button", { name: "Upload photos of a recipe" })).toBeInTheDocument();
+});
+
+test("photos the paste box's Pinch it couldn't send open their dialog, with why", async () => {
+  stubApi([[]], () =>
+    Response.json({ error: { fields: { images: "Not an image." } } }, { status: 400 }),
+  );
+  await choosePhotoOnPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Not an image.");
+  expect(chosenCount()).toBe(1);
+});
+
+test("the box's text and the photos wait while the user is on another page", async () => {
+  stubApi([[]]);
+  await choosePhotoOnPage();
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Pinch a recipe from a reel" }),
+    "2 eggs, a pinch of salt",
+  );
+
+  await userEvent.click(screen.getByRole("link", { name: /^My recipes/ }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Add recipe/ }));
+
+  expect(await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" })).toHaveValue(
+    "2 eggs, a pinch of salt",
+  );
+  expect(
+    screen.getByRole("button", { name: "Upload photos of a recipe: 1 photo waiting" }),
+  ).toBeInTheDocument();
+});
+
+test("photos still sending after My recipes and back can't be sent twice", async () => {
+  // The send never answers: it's still under way when the user comes back.
+  const fetch = stubApi([[]], () => new Promise<Response>(() => undefined));
+  await choosePhotoOnPage();
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  await userEvent.click(screen.getByRole("link", { name: /^My recipes/ }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Add recipe/ }));
+
+  expect(await screen.findByRole("button", { name: "Sending…" })).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  // The picture button doesn't open the dialog while they send, and the box's Pinch it is busy.
+  await userEvent.click(screen.getByRole("button", { name: /^Upload photos of a recipe/ }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sending…" }));
+  expect(sentForms(fetch)).toHaveLength(1);
 });
 
 test("a chosen photo can be removed before sending, and focus stays in the dialog", async () => {

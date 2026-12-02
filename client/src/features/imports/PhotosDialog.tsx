@@ -4,10 +4,10 @@ import {
   MAX_SCREENSHOTS,
   SCREENSHOT_TYPES,
 } from "@pinch/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { ImagePlus, X } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dialog,
@@ -24,20 +24,33 @@ import { serverMessage } from "../../lib/serverMessage.tsx";
 import { toastPinching } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
 import { PhotoThumbnail } from "./PhotoThumbnail.tsx";
+import { getWaiting, setWaiting, useWaiting } from "./waiting.ts";
+
+// The photos' send, by its key: the paste box's Pinch it is busy while it runs, wherever it was
+// pressed.
+const photosSendKey = ["imports", "photos"];
+export function useSendingPhotos() {
+  return useIsMutating({ mutationKey: photosSendKey }) > 0;
+}
 
 // The second way in on / (design §1, §14): photos or screenshots of a recipe, for a post whose
 // link and text won't do, or a recipe on paper. They come instead of a link, so they have a
 // dialog of their own, opened from the picture button in the paste box: dropped or chosen, they
 // wait in it as thumbnails, each with its ✕, so a recipe on several pages is gathered one pick at
 // a time (a camera shot per page), and its Pinch it sends them as one import. Closed, they wait
-// for the next opening (the button counts them). Each pick is checked here first, with the API's
-// own limits, so a wrong one is said before anything is sent.
-export function PhotosDialog() {
+// for the next opening (the button counts them), and the paste box's Pinch it sends them too when
+// the box is empty (send, below). Each pick is checked here first, with the API's own limits, so
+// a wrong one is said before anything is sent.
+export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  // The photos chosen and not yet sent: files on this device, not server data.
-  const [photos, setPhotos] = useState<File[]>([]);
+  // The photos chosen and not yet sent: files on this device, not server data, kept while the
+  // user is elsewhere in the app (waiting.ts).
+  const { photos } = useWaiting();
+  const setPhotos = (photos: File[]) => {
+    setWaiting({ photos });
+  };
   // Only the local check is kept; the send's failure is the mutation's own.
   const [refused, setRefused] = useState(false);
   // Photos held over the drop zone, which shows it.
@@ -46,25 +59,38 @@ export function PhotosDialog() {
   const limitsId = useId();
   // Where focus goes once the ✕ pressed is gone, so it stays in the dialog.
   const pickerRef = useRef<HTMLInputElement>(null);
+  // A send under way, this dialog's or one started before the user left / and came back (the
+  // mutation's own isPending is this mount's only).
+  const sending = useSendingPhotos();
   const upload = useMutation({
+    // Its key: the paste box's Pinch it, and this dialog after the user comes back, see it.
+    mutationKey: photosSendKey,
     mutationFn: (files: File[]) => {
       const form = new FormData();
       for (const file of files) form.append("images", file);
       return sendForm("/api/imports/screenshots", form, ImportSchema);
     },
-    onSuccess: (job) => {
-      setPhotos([]);
+    // Only the photos it sent go: more may have been chosen while it ran, from a dialog opened
+    // after the user left / and came back.
+    onSuccess: (job, sent) => {
+      setPhotos(getWaiting().photos.filter((photo) => !sent.includes(photo)));
       // Radix puts focus back on the picture button.
       setOpen(false);
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
       toastPinching(job.id, () => cancelImport(queryClient, job.id));
     },
+    // Its message is said in the dialog, so a send from the paste box's Pinch it opens it. A send
+    // that fails after the user left / has no dialog to say it: its photos still wait, to send
+    // again.
+    onError: () => {
+      setOpen(true);
+    },
   });
   // Nothing more is added while sending (it would be left out) or once there are as many as the
   // API takes.
   const full = photos.length >= MAX_SCREENSHOTS;
-  const locked = upload.isPending || full;
+  const locked = sending || full;
 
   function add(picked: File[]) {
     if (picked.length === 0 || locked) return;
@@ -80,7 +106,7 @@ export function PhotosDialog() {
   }
 
   function remove(index: number) {
-    if (upload.isPending) return;
+    if (sending) return;
     setPhotos(photos.filter((_, i) => i !== index));
     setRefused(false);
     upload.reset();
@@ -88,11 +114,14 @@ export function PhotosDialog() {
   }
 
   function send() {
-    if (upload.isPending || photos.length === 0) return;
+    if (sending || photos.length === 0) return;
     // A refused pick's message was about that pick, not these photos.
     setRefused(false);
     upload.mutate(photos);
   }
+
+  // For the paste box's Pinch it (ImportForm).
+  useImperativeHandle(ref, () => ({ send }));
 
   const name = t("imports.photos.upload");
   const message = errorMessage(refused, upload.error);
@@ -103,7 +132,7 @@ export function PhotosDialog() {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!upload.isPending) setOpen(next);
+        if (!sending) setOpen(next);
       }}
     >
       <DialogTrigger asChild>
@@ -138,7 +167,7 @@ export function PhotosDialog() {
           16 px gutters); from 640 px, wider than the box it opens over (720 px at most), and
           taller, with room around a larger drop zone, so it isn't a thin strip. */}
       <DialogContent
-        busy={upload.isPending}
+        busy={sending}
         className="w-[calc(100vw-2rem)] sm:w-[min(calc(100vw-1rem),52rem)] sm:p-8"
         onDragOver={(event) => {
           event.preventDefault();
@@ -249,7 +278,7 @@ export function PhotosDialog() {
                     type="button"
                     variant="secondary"
                     aria-label={t("imports.photos.remove", { number: index + 1 })}
-                    aria-disabled={upload.isPending}
+                    aria-disabled={sending}
                     className="absolute end-1 top-1 size-7 min-h-7 rounded-full p-0 shadow-sm after:absolute after:-inset-2 after:content-['']"
                     onClick={() => {
                       remove(index);
@@ -267,13 +296,13 @@ export function PhotosDialog() {
           {/* The dialog's one action; unavailable until there's a photo. */}
           <Button
             type="button"
-            aria-disabled={photos.length === 0 || upload.isPending}
-            aria-busy={upload.isPending}
+            aria-disabled={photos.length === 0 || sending}
+            aria-busy={sending}
             className="w-full sm:w-auto"
             onClick={send}
           >
             {/* English in Hebrew too (§16.8), as the paste box's. */}
-            {upload.isPending ? t("imports.sending") : <span lang="en">Pinch it</span>}
+            {sending ? t("imports.sending") : <span lang="en">Pinch it</span>}
           </Button>
         </div>
       </DialogContent>
