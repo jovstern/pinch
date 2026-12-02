@@ -238,6 +238,9 @@ After M10 (found by M10's UI review, not M10's to fix):
       under the box and Sending… don't move or narrow it, a send closes the toast over the box,
       and Try again keeps the focus, on every page (`states-3`, `visual-9`, `states-7`, `help-11`,
       `a11y-4`)
+- [x] LA10 The editor's Save bar and errors: Save is whole in view on a laptop's short screen,
+      pinned to the bottom of the side column, and a failed Save is one announced count, not an
+      alert from every field (`states-11`, `a11y-6`)
 
 Each LA PR shows the change: a Before shot from master and an After from the branch, published on
 `pr-media` with `.claude/skills/pr-demo/publish-shots.sh` (the user's call on 2026-12-01).
