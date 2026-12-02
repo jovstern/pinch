@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderApp, renderInHebrew, stubFetch, toastTitled } from "../../test-utils.tsx";
+import { recipeQuery, similarRecipesQuery } from "./recipeQueries.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -143,6 +144,24 @@ test("Delete asks first, then deletes the recipe and goes back to the list, focu
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(heading).toHaveFocus();
   expect(fetch).toHaveBeenCalledWith(`/api/recipes/${omelette.id}`, { method: "DELETE" });
+});
+
+test("Delete takes the recipe out of the cache, so Back to it asks the API again", async () => {
+  const fetch = stubApi();
+  const queryClient = renderApp(`/recipes/${omelette.id}`);
+
+  await chooseDelete();
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete this recipe?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await screen.findByRole("heading", { level: 1, name: "My recipes" });
+
+  expect(queryClient.getQueryState(recipeQuery(omelette.id).queryKey)).toBeUndefined();
+  expect(queryClient.getQueryState(similarRecipesQuery(omelette.id).queryKey)).toBeUndefined();
+  // Nor asked for again while the page leaves: the DELETE is the recipe's last request.
+  const recipeCalls = fetch.mock.calls.filter(([path]) =>
+    path.startsWith(`/api/recipes/${omelette.id}`),
+  );
+  expect(recipeCalls.at(-1)).toEqual([`/api/recipes/${omelette.id}`, { method: "DELETE" }]);
 });
 
 test("Undo on Delete's toast restores the recipe, and View opens it", async () => {
