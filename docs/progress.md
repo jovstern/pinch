@@ -281,14 +281,16 @@ which it needs.
       Atlas accounts
 - [ ] B1 Only if S0 finds blocks: the fallback (b): a failed download read from its caption, a
       YouTube Short by its URL alone, a readable "Paste its text instead"
-- [ ] D1 The production server: the API serves `client/dist` (long cache for `/assets`,
-      `no-cache` for `index.html`, the SPA fallback) when `NODE_ENV=production`; the Dockerfile
-      builds the client; tested with a built folder
+- [x] D1 The production server: the API serves `client/dist` (long cache for `/assets`, a gone
+      chunk a 404, `no-cache` for `index.html`, the SPA fallback) when `NODE_ENV=production`, and
+      helmet's CSP with the inline script's hash computed at start and `img-src` for the avatar
+      and the chosen photos (§15.4, moved here from D3: the served page needs them to run);
+      tested with a built folder. The Dockerfile comes with S0, where it's first built
 - [ ] D2 Fly: `fly.toml` (two process groups, the release command, blue-green), the API's check
       on `/api/ready`, the worker's health port; `ci.yml` (the gates on every PR, deploy on
       `master`). Needs `FLY_API_TOKEN` and the secrets; the first deploy, on `*.fly.dev`
-- [ ] D3 The domain and the headers: helmet's CSP with the inline script's hash computed at start, and `img-src 'self' data: blob: https://*.googleusercontent.com` for the avatar and the chosen photos (§15.4), with a header test;
-      `PUBLIC_URL` and Google's production redirect. Needs the domain and its certificate
+- [ ] D3 The domain: `PUBLIC_URL` and Google's production redirect. Needs the domain and its
+      certificate
 - [ ] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and
       `/reset`, their rate limits, every session ended; `email.ts` (Resend through `fetch`, a
       fake in tests), the email in the account's language (design §16.7). Needs Resend and the domain verified
