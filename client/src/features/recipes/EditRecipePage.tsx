@@ -13,6 +13,7 @@ import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "./LazyRecipeForm.tsx";
 import { toFormValues } from "./recipeFormValues.ts";
 import { RecipeLoadError } from "./RecipeLoadError.tsx";
+import { RecipeFormSkeleton } from "./RecipeFormSkeleton.tsx";
 import { recipeQuery, refetchRecipeLists } from "./recipeQueries.ts";
 
 export function EditRecipePage() {
@@ -43,7 +44,9 @@ export function EditRecipePage() {
   if (isLoadingError || tryAgain.asking) {
     return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
-  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
+  if (status === "pending") {
+    return <RecipeFormSkeleton label={t("recipe.loading")} breadcrumbs />;
+  }
 
   return (
     <>

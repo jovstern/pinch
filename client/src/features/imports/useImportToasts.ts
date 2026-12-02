@@ -1,7 +1,7 @@
 import type { Import } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   dismissToast,
   toastCouldntSave,
@@ -27,6 +27,7 @@ const what: Record<Import["input"]["type"], string> = {
 export function useImportToasts() {
   const { data } = useQuery(importListQuery);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const retry = useMutation({
     mutationFn: retryImport,
@@ -62,7 +63,9 @@ export function useImportToasts() {
     const statuses = new Map(previous.items.map((job) => [job.id, job.status]));
     for (const job of data.items) {
       if (statuses.get(job.id) === job.status) continue;
-      if (job.status === "ready") {
+      // Not on its own Review, which opens the draft by itself as it's ready (importQuery): the
+      // toast would point at the page the user is on.
+      if (job.status === "ready" && pathname !== `/imports/${job.id}`) {
         const count = countToLookAt(job);
         toastReady(
           job.id,
@@ -83,5 +86,5 @@ export function useImportToasts() {
         toastImportFailed(job.id, `Couldn't read ${what[job.input.type]}`, job.error, again);
       }
     }
-  }, [data, navigate, retry]);
+  }, [data, navigate, pathname, retry]);
 }
