@@ -58,9 +58,9 @@ test("shows the recipe: its details, nutrition, tags, ingredients and steps", as
     within(tags)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["breakfast", "middle eastern"]);
+  ).toEqual(["Breakfast", "Middle eastern"]);
   // Each tag opens My recipes filtered by it.
-  expect(within(tags).getByRole("link", { name: "breakfast" })).toHaveAttribute(
+  expect(within(tags).getByRole("link", { name: "Breakfast" })).toHaveAttribute(
     "href",
     "/recipes?tags=meal%3Abreakfast",
   );
@@ -553,5 +553,5 @@ test("in Hebrew, Cooking for and its note are in Hebrew", async () => {
   const picker = await screen.findByRole("combobox", { name: "בישול עבור" });
   expect(picker).toHaveDisplayValue("4 אנשים");
   expect(within(picker).getByRole("option", { name: "2 אנשים (כמו במתכון)" })).toBeInTheDocument();
-  expect(screen.getByText("הכמויות שונו · המתכון המקורי ל־2 אנשים")).toBeInTheDocument();
+  expect(screen.getByText("הכמויות שונו · המתכון המקורי ל\u20112 אנשים")).toBeInTheDocument();
 });

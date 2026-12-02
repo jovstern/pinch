@@ -1449,7 +1449,10 @@ What the server says that the user reads, found by grep on 2026-11-12:
   so too.
 - The draft is still in the post's language (D16), whatever the interface's, and so are the
   model's "things to look at" reasons (§9). Tag labels (D10) are translated in the client; the
-  codes stay.
+  codes stay. In English they are in sentence case, as every label is ("Italian", "Middle
+  eastern", "Gluten free"; the codes `cuisine:italian` stay lower case): a lower-case "italian"
+  beside "Newest" read as a typo (the launch audit's `copy-10`). A tag of the user's own (D53) is
+  shown as stored, in lower case.
 - **Email (M11):** the reset email is in the account's language (§8.3): `email.ts` keeps its two
   short texts beside each other, as the client's are.
 
@@ -1481,10 +1484,12 @@ that adds a string:
 - **Punctuation:** the real geresh and gershayim (דק׳, ק״ג), not `'` and `"`; "…" as in English.
 - **A one-letter prefix joined to Latin or a number** ("ב‑Pinch", "מ‑Instagram", "מ‑5") takes the
   non-breaking hyphen (U+2011, written `\u2011` in `he.ts` so it can be seen): an ASCII hyphen and
-  the maqaf both let a line break after them, and "ו-" ended a line at 360 px (I7).
+  the maqaf (U+05BE) both let a line break after them, and "ו-" ended a line at 360 px (I7); a
+  test fails on a maqaf in `he.ts`.
 - **A number and its unit** ("20 דק׳", "≈ 450 קק״ל", "12 גרם חלבון", and English's "20 min",
-  "450 kcal", "12 g") are joined by a no-break space (U+00A0, written `\u00A0` in `en.ts` and
-  `he.ts`), so a line never ends between them.
+  "450 kcal", "12 g", "10 MB", "15 min or less") are joined by a no-break space (U+00A0, written
+  `\u00A0` in `en.ts`, `he.ts` and shared's `messages.ts`), so a line never ends between them;
+  a test fails on a plain space between a number and a unit it knows.
 - **Numbers and times** through `Intl` with `he` (§16.3): Western digits, as Hebrew uses.
 - **Plurals** through i18next: `_one`, `_two` where Hebrew has a dual ("שעתיים"), `_other`; each
   form a whole phrase ("מתכון אחד", "2 מתכונים").
