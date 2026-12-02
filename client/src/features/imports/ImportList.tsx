@@ -83,8 +83,13 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
                         reader's list of them says which import each is for. The card is laid
                         out by the interface's direction, which reverses #113's dir="ltr" (kept
                         until the app was localised); the title and a pasted text keep their own
-                        (dir="auto"), and a link reads left to right (design §16.5, D43). */}
-                    <p dir="auto" id={`import-${job.id}`} className="font-semibold break-words">
+                        (dir="auto"), and a link reads left to right (design §16.5, D43); w-fit
+                        keeps each at the card's start edge, by the status line. */}
+                    <p
+                      dir="auto"
+                      id={`import-${job.id}`}
+                      className="w-fit max-w-full font-semibold break-words"
+                    >
                       {title(job)}
                     </p>
                     {/* One line: shared links carry long tracking codes, and a pasted text is
@@ -92,7 +97,7 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
                     <p
                       dir={job.input.type === "link" ? "ltr" : "auto"}
                       title={job.input.type === "link" ? job.input.url : undefined}
-                      className="truncate text-sm text-muted-foreground"
+                      className="w-fit max-w-full truncate text-sm text-muted-foreground"
                     >
                       {inputText(job.input)}
                     </p>

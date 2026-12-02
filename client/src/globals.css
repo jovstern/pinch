@@ -193,6 +193,15 @@ body {
   }
 }
 
+/* User text (dir="auto", design §16.5) is aligned by its own direction. Safari otherwise keeps the
+   page's right alignment, so an English step in the Hebrew interface ends up on the right. In the
+   base layer, so a text- class on the element still wins. */
+@layer base {
+  [dir="auto"] {
+    text-align: start;
+  }
+}
+
 /* One focus ring for every link, button and field (ui-craft: every control shows focus). */
 :focus-visible {
   outline: 2px solid var(--color-ring);

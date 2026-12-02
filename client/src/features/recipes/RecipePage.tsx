@@ -89,11 +89,14 @@ export function RecipePage() {
           />
         )}
         <div className="mt-4 min-w-0 lg:mt-0 print:mt-4">
+          {/* w-fit: a title in the other language sits at the page's start edge, under the
+              crumbs, and reads in its own direction inside (design §16.5). The same on the
+              description, the ingredients and the steps. */}
           <h1
             ref={headingRef}
             tabIndex={-1}
             dir="auto"
-            className="text-3xl font-bold tracking-tight text-balance"
+            className="w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
           >
             {recipe.title}
           </h1>
@@ -114,7 +117,7 @@ export function RecipePage() {
             )}
           </div>
           {recipe.description && (
-            <p dir="auto" className="me-auto mt-3 max-w-prose text-pretty">
+            <p dir="auto" className="mt-3 w-fit max-w-prose text-pretty">
               {recipe.description}
             </p>
           )}
@@ -159,7 +162,7 @@ export function RecipePage() {
             {t("recipe.ingredients")}
           </h2>
           <ServingsPicker servings={recipe.servings} value={scale.chosen} onChange={scale.choose} />
-          <ul aria-labelledby="ingredients" dir="auto" className="mt-3 grid gap-2">
+          <ul aria-labelledby="ingredients" dir="auto" className="mt-3 grid w-fit gap-2">
             {ingredients.map((ingredient, index) => (
               // Ingredients have no id; their order is their identity within the recipe.
               <li key={index}>
@@ -178,11 +181,11 @@ export function RecipePage() {
           </h2>
           {/* dir="auto" on the list (a recipe's steps are in one language): a Hebrew recipe's
               numbers sit on the right, with room for them (ps: padding on the side the text
-              starts), and me-auto keeps the list at its own start edge in either interface. */}
+              starts), and w-fit keeps the list under its heading, at the page's start edge. */}
           <ol
             aria-labelledby="steps"
             dir="auto"
-            className="me-auto mt-3 grid max-w-prose list-decimal gap-3 ps-6"
+            className="mt-3 grid w-fit max-w-prose list-decimal gap-3 ps-6"
           >
             {recipe.steps.map((step, index) => (
               <li key={index} className="ps-1 text-pretty">

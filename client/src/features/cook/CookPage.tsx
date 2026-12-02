@@ -87,7 +87,11 @@ export function CookPage() {
         ]}
         page={t("cook.cook")}
       />
-      <h1 dir="auto" className="mt-2 text-3xl font-bold tracking-tight text-balance">
+      {/* w-fit: at the page's start edge, by its subtitle, in either language (design §16.5). */}
+      <h1
+        dir="auto"
+        className="mt-2 w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
+      >
         {recipe.title}
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
