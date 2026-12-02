@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/Button.tsx";
 import { AuthFrame } from "./AuthFrame.tsx";
 import { GoogleButton } from "./GoogleButton.tsx";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { PrivacyLink } from "./PrivacyLink.tsx";
 import { signUp } from "./authQueries.ts";
 import { nextPage } from "./nextPage.ts";
 import { SubmitAlert } from "./SubmitAlert.tsx";
@@ -52,7 +53,12 @@ export function SignupPage() {
     <AuthFrame
       title={t("auth.signUpTitle")}
       logo={<Wordmark />}
-      languageSwitch={<LanguageSwitch />}
+      links={
+        <>
+          <PrivacyLink />
+          <LanguageSwitch />
+        </>
+      }
       footer={
         <>
           {t("auth.haveAccount")}{" "}

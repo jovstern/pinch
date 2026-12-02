@@ -12,7 +12,7 @@ export type ImportStep = z.infer<typeof ImportStepSchema>;
 // Imports (links or texts) a user may send (or retry) a day: each costs Gemini calls (design §1).
 // The API answers 429 with this message past it, and the client shows it.
 export const DAILY_IMPORT_CAP = 20;
-export const dailyLimitMessage = `You've sent ${String(DAILY_IMPORT_CAP)} imports today. Try again tomorrow.`;
+export const dailyLimitMessage = `You've pinched ${String(DAILY_IMPORT_CAP)} recipes today. Try again tomorrow.`;
 // Past the global cap (design D30): everyone's imports, together, for the day.
 export const globalLimitMessage = "Pinch has read all it can for today. Try again tomorrow.";
 

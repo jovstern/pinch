@@ -1,6 +1,7 @@
 import { MeSchema } from "@pinch/shared";
 import { pino } from "pino";
 import request from "supertest";
+import { ObjectId } from "mongodb";
 import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../app.ts";
 import { createIndexes } from "../db/indexes.ts";
@@ -10,9 +11,14 @@ import {
   loginAttemptsCollection,
   SIGNUPS_PER_IP,
 } from "../db/loginAttempts.ts";
+import { importsCollection } from "../db/imports.ts";
+import { recipesCollection } from "../db/recipes.ts";
+import { sampleRecipes } from "../db/seed.ts";
 import { hashToken, sessionsCollection } from "../db/sessions.ts";
+import { usageCollection } from "../db/usage.ts";
 import { usersCollection } from "../db/users.ts";
 import { createTestDb } from "../testDb.ts";
+import { createTestUser } from "../testUser.ts";
 
 const db = createTestDb();
 // The unique email index answers a second sign-up.
@@ -428,4 +434,110 @@ test("PATCH me without a JSON Content-Type answers 415 and changes nothing", asy
     .send("language=he");
   expect(patch.status).toBe(415);
   expect((await usersCollection(db).findOne({ email }))?.language).toBe("en");
+});
+
+// A recipe and an import (with its day's count) for the account signed in with this cookie, made
+// as the app makes them.
+async function addRecipeAndImport(cookie: string) {
+  const recipe = await request(app)
+    .post("/api/recipes")
+    .set("Cookie", cookie)
+    .send(sampleRecipes[0]);
+  expect(recipe.status).toBe(201);
+  const pinched = await request(app)
+    .post("/api/imports")
+    .set("Cookie", cookie)
+    .send({ type: "text", text: "Boil the pasta, then toss it with olive oil and garlic." });
+  expect(pinched.status).toBe(202);
+}
+
+// Everything that's this user's, collection by collection.
+async function ownedBy(ownerId: ObjectId) {
+  return {
+    users: await usersCollection(db).countDocuments({ _id: ownerId }),
+    sessions: await sessionsCollection(db).countDocuments({ userId: ownerId }),
+    recipes: await recipesCollection(db).countDocuments({ ownerId }),
+    imports: await importsCollection(db).countDocuments({ ownerId }),
+    usage: await usageCollection(db).countDocuments({ ownerId }),
+  };
+}
+
+test("DELETE me deletes the account and all it owns, ends every session, and answers 204", async () => {
+  const { email, password, response } = await signUp();
+  const cookie = sessionCookie(response);
+  await addRecipeAndImport(cookie);
+  // A second browser's session, ended too.
+  const elsewhere = sessionCookie(
+    await request(app).post("/api/auth/login").send({ email, password }),
+  );
+  const other = await signUp();
+  const otherCookie = sessionCookie(other.response);
+  await addRecipeAndImport(otherCookie);
+  const userId = new ObjectId(MeSchema.parse(response.body).id);
+  const otherId = new ObjectId(MeSchema.parse(other.response.body).id);
+  const everyone = await usageCollection(db).countDocuments({ ownerId: "all" });
+
+  const deleted = await request(app).delete("/api/auth/me").set("Cookie", cookie).send({});
+  expect(deleted.status).toBe(204);
+  expect(String(deleted.headers["set-cookie"])).toMatch(
+    /^pinch_session=; Path=\/; Expires=Thu, 01 Jan 1970/,
+  );
+  expect(await ownedBy(userId)).toEqual({
+    users: 0,
+    sessions: 0,
+    recipes: 0,
+    imports: 0,
+    usage: 0,
+  });
+  const me = await request(app).get("/api/auth/me").set("Cookie", elsewhere);
+  expect(me.body).toBeNull();
+  const login = await request(app).post("/api/auth/login").send({ email, password });
+  expect(login.status).toBe(401);
+  // Another user's is untouched, and so is everyone's daily count (D30).
+  expect(await ownedBy(otherId)).toEqual({
+    users: 1,
+    sessions: 1,
+    recipes: 1,
+    imports: 1,
+    usage: 1,
+  });
+  expect(await usageCollection(db).countDocuments({ ownerId: "all" })).toBe(everyone);
+});
+
+test("DELETE me works for an account made with Google, which has no password", async () => {
+  const { userId, cookie } = await createTestUser(db);
+  await usersCollection(db).updateOne({ _id: userId }, { $set: { googleId: "google-only" } });
+  await addRecipeAndImport(cookie);
+
+  const deleted = await request(app).delete("/api/auth/me").set("Cookie", cookie).send({});
+  expect(deleted.status).toBe(204);
+  expect(await ownedBy(userId)).toEqual({
+    users: 0,
+    sessions: 0,
+    recipes: 0,
+    imports: 0,
+    usage: 0,
+  });
+});
+
+test("DELETE me signed out answers 401", async () => {
+  const response = await request(app).delete("/api/auth/me").send({});
+
+  expect(response.status).toBe(401);
+  expect(response.body).toMatchObject({ error: { code: "signed_out" } });
+});
+
+test("DELETE me without a JSON Content-Type answers 415 and deletes nothing", async () => {
+  const { userId, cookie } = await createTestUser(db);
+  await addRecipeAndImport(cookie);
+
+  const deleted = await request(app).delete("/api/auth/me").set("Cookie", cookie);
+  expect(deleted.status).toBe(415);
+  expect(await ownedBy(userId)).toEqual({
+    users: 1,
+    sessions: 1,
+    recipes: 1,
+    imports: 1,
+    usage: 1,
+  });
 });

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { contentLang } from "../lib/contentLang.ts";
 import { FieldError } from "./FieldError.tsx";
 import { Combobox } from "./ui/Combobox.tsx";
 import { Input } from "./ui/Input.tsx";
@@ -60,6 +61,8 @@ export function TextField({
   if (hint && !invalid) describedBy.push(hintId);
   if (markId) describedBy.push(markId);
   if (invalid) describedBy.push(errorId);
+  // A user's own words: not an email, a number or an empty box.
+  const ownDirection = type !== "email" && inputMode !== "numeric" && field.state.value !== "";
   const shared = {
     id,
     name: field.name,
@@ -69,12 +72,10 @@ export function TextField({
     // email is always left to right, in either language (D43, design §16.5). An empty box, and a
     // number's, take the page's direction: Chrome reads an empty dir="auto" as left to right, which
     // put Hebrew's examples and caret at the left (§16.4).
-    dir:
-      type === "email"
-        ? "ltr"
-        : inputMode === "numeric" || field.state.value === ""
-          ? undefined
-          : "auto",
+    dir: ownDirection ? "auto" : type === "email" ? "ltr" : undefined,
+    // And the language of what's typed, where it has its own direction, so a screen reader reads
+    // it in that language's voice; the label is its own element, in the page's (§16.5).
+    lang: ownDirection ? contentLang(field.state.value) : undefined,
     onBlur: field.handleBlur,
     "aria-invalid": invalid,
     "aria-describedby": describedBy.length > 0 ? describedBy.join(" ") : undefined,

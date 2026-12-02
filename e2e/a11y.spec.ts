@@ -85,7 +85,7 @@ test("the Filters sheet, open, has no accessibility violations", async ({ page }
   await page.goto("/recipes");
   await page.getByRole("button", { name: "Filters" }).click();
   const sheet = page.getByRole("dialog", { name: "Filters" });
-  await expect(sheet.getByRole("checkbox", { name: "breakfast" })).toBeVisible();
+  await expect(sheet.getByRole("checkbox", { name: "Breakfast" })).toBeVisible();
   expect((await scan(page)).violations).toEqual([]);
   const inSheet = await scan(page, '[role="dialog"]');
   expect(inSheet.violations).toEqual([]);

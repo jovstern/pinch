@@ -15,24 +15,27 @@ export function LazyImportForm(props: ComponentProps<typeof ImportForm>) {
     // sparkles, placeholder, picture button and Pinch it where the field puts them, left to right and in
     // English in Hebrew too (design §16.4, §16.8): with an empty queue those words are the
     // page's LCP, and here they paint with the entry, not after this chunk
-    // (docs/metrics/m09.md, Miss 1). Hidden: the field reads them once it's there.
+    // (docs/metrics/m09.md, Miss 1). Hidden: the field reads them once it's there. Under it, the
+    // room the form keeps for its messages.
     <Suspense
       fallback={
-        <div
-          aria-hidden="true"
-          dir="ltr"
-          className="relative flex h-11.5 items-center overflow-hidden rounded-control border border-input bg-card ps-6 whitespace-nowrap text-muted-foreground"
-        >
-          <Sparkles className="absolute start-3 top-1/2 size-4 -translate-y-1/2" />
-          <span lang="en" className="min-w-0 flex-1 truncate px-3">
-            Paste a link to a recipe Reel or Short…
-          </span>
-          <span className="flex size-11 shrink-0 items-center justify-center">
-            <ImagePlus className="size-5" />
-          </span>
-          <Button asChild className="-my-px -me-px shrink-0 self-stretch rounded-s-none">
-            <span lang="en">Pinch it</span>
-          </Button>
+        <div className="mb-11">
+          <div
+            aria-hidden="true"
+            dir="ltr"
+            className="relative flex h-11.5 items-center overflow-hidden rounded-control border border-input bg-card ps-6 whitespace-nowrap text-muted-foreground"
+          >
+            <Sparkles className="absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+            <span lang="en" className="min-w-0 flex-1 truncate px-3">
+              Paste a link to a recipe Reel or Short…
+            </span>
+            <span className="flex size-11 shrink-0 items-center justify-center">
+              <ImagePlus className="size-5" />
+            </span>
+            <Button asChild className="-my-px -me-px min-w-28 shrink-0 self-stretch rounded-s-none">
+              <span lang="en">Pinch it</span>
+            </Button>
+          </div>
         </div>
       }
     >

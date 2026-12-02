@@ -51,9 +51,10 @@ export function Layout() {
             "has-[>[data-empty-state]]:flex has-[>[data-empty-state]]:flex-col",
             // From 1024 px My recipes has a panel beside its grid, and a recipe its picture beside
             // the title and its ingredients beside the steps (in cook mode too): they take the width.
-            (pathname === "/recipes" || onRecipe) && "max-w-7xl",
-            // The editor's two columns, from 1024 px: what you edit, and the rest with Save.
-            onEditor && "max-w-6xl",
+            // The editor's two columns too (what you edit, and the rest with Save), so its
+            // breadcrumbs start where its recipe's do; the form narrows inside (RecipeForm,
+            // launch audit visual-8).
+            (pathname === "/recipes" || onRecipe || onEditor) && "max-w-7xl",
             // An inner page starts with its breadcrumbs (D24), close under the header: their
             // 44 px rows have room in them.
             !onTabPage && "pt-2",

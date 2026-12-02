@@ -45,7 +45,9 @@ it works. If a rule truly cannot apply, stop and ask the user; do not work aroun
 
 - Every form uses TanStack Form with a Zod schema as the validator. Follow
   `src/features/greeting/GreetingForm.tsx` (the starter): label tied to input, error shown with
-  `role="alert"`, `aria-invalid` and `aria-describedby` set.
+  `role="alert"`, `aria-invalid` and `aria-describedby` set. A form that counts its errors in one
+  status line (Pinch's recipe editor) announces the count instead, and its fields' errors aren't
+  alerts (`ErrorsCounted` in `FieldError.tsx`).
 
 ## Client state
 

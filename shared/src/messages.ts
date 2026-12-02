@@ -3,7 +3,8 @@
 // the worker's reasons for a failed import, which it keeps on the import. The API, the database
 // and the server's tests keep the English; the client finds a message's name here and says it in
 // the page's language (client/src/locales: en.ts's validation is this object, he.ts translates
-// each). Each text once: the client finds the name by it.
+// each). Each text once: the client finds the name by it. A number and its unit are joined by a
+// no-break space (\u00A0, design §16.9).
 export const messages = {
   // Accounts (auth.ts).
   emailRequired: "Enter your email.",
@@ -31,8 +32,8 @@ export const messages = {
   tooManySteps: "A recipe can have up to 100 steps.",
   wholeNumber: "Enter a whole number.",
   servingsRange: "Servings must be between 1 and 100.",
-  prepRange: "Prep time must be between 0 and 1,440 minutes.",
-  cookRange: "Cook time must be between 0 and 1,440 minutes.",
+  prepRange: "Prep time must be between 0 and 1,440\u00A0minutes.",
+  cookRange: "Cook time must be between 0 and 1,440\u00A0minutes.",
   tooManyTags: "A recipe can have up to 20 tags.",
   tag: "Pick a tag from the list.",
   // My recipes' address (recipe.ts): only in the API's 400 to a direct call; the page drops a
@@ -49,9 +50,9 @@ export const messages = {
   linkOrTextType: "Send a link or a text.",
   text: "Paste more of the recipe: a line or two at least.",
   textTooLong: "Keep the text under 10,000 characters.",
-  screenshots: "Add 1 to 4 screenshots: PNG, JPEG or WebP, up to 10 MB each.",
+  screenshots: "Add 1 to 4 photos: PNG, JPEG or WebP, up to 10\u00A0MB each.",
   // Why an import failed (server/src/worker): not a recipe and too long can't be retried (D23).
   notARecipe: "This doesn't look like a recipe.",
-  tooLong: "This video is over 5 minutes. Pinch reads shorter ones.",
+  tooLong: "This video is over 5\u00A0minutes. Pinch reads shorter ones.",
   couldntTurn: "We couldn't turn this into a recipe.",
 } as const;

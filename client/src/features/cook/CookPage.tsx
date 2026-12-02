@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
+import { contentLang } from "../../lib/contentLang.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
 import { RecipeSource } from "../recipes/RecipeSource.tsx";
 import { recipeQuery } from "../recipes/recipeQueries.ts";
@@ -24,14 +27,9 @@ export function CookPage() {
   const { t } = useTranslation();
   // The route is "recipes/:id/cook", so the id is always there.
   const { id = "" } = useParams();
-  const {
-    status,
-    isLoadingError,
-    data: recipe,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery(recipeQuery(id));
+  const query = useQuery(recipeQuery(id));
+  const { status, isLoadingError, data: recipe, error, isFetching } = query;
+  const tryAgain = useTryAgain(query);
   // The ingredients ticked off, by their place in the list: the same ticks in the step's list
   // and the full one. Kept while the page is open, not saved.
   const [ticked, setTicked] = useState<number[]>([]);
@@ -45,10 +43,10 @@ export function CookPage() {
   // The amounts chosen on the recipe's page (design D48), in the address.
   const scale = useScale(recipe?.servings);
 
-  if (status === "pending") return <CookSkeleton />;
-  if (isLoadingError) {
-    return <RecipeLoadError error={error} retry={() => void refetch()} retrying={isFetching} />;
+  if (isLoadingError || tryAgain.asking) {
+    return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
+  if (status === "pending") return <CookSkeleton />;
 
   // Back to the recipe with the same amounts.
   const recipePath = `/recipes/${recipe.id}${scale.search}`;
@@ -87,9 +85,12 @@ export function CookPage() {
         ]}
         page={t("cook.cook")}
       />
-      {/* w-fit: at the page's start edge, by its subtitle, in either language (design §16.5). */}
+      {/* w-fit: at the page's start edge, by its subtitle, in either language (design §16.5).
+          tabIndex -1: it takes the focus after Try again (TryAgainButton). */}
       <h1
+        tabIndex={-1}
         dir="auto"
+        lang={contentLang(recipe.title)}
         className="mt-2 w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
       >
         {recipe.title}
@@ -143,9 +144,18 @@ export function CookPage() {
           timers={!wide && timerBar}
         >
           {!wide && (
-            <details className="mt-4">
-              <summary id={allId} className="cursor-pointer py-2.5 font-semibold">
+            // Lucide's chevron, not the browser's ▶ (each draws its own): as the app's other
+            // chevrons, and not mirrored in Hebrew, as it points down (design §16.4).
+            <details className="group mt-4">
+              <summary
+                id={allId}
+                className="flex cursor-pointer list-none items-center gap-1.5 py-2.5 font-semibold [&::-webkit-details-marker]:hidden"
+              >
                 {t("cook.allIngredients", { number: recipe.ingredients.length })}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground group-open:rotate-180"
+                />
               </summary>
               {checklist}
             </details>

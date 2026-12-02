@@ -9,9 +9,10 @@ import {
 } from "@pinch/shared";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { needsReloadFor } from "../../i18n.ts";
-import { getJson, post, sendJson } from "../../lib/api.ts";
+import { getJson, sendEmpty, sendJson } from "../../lib/api.ts";
 import { reloadPage } from "../../lib/loadPage.ts";
 import { dismissAllToasts } from "../../lib/toasts.tsx";
+import { forgetWaiting } from "../imports/waiting.ts";
 
 // Who is signed in (design §8.3): the user, or null when nobody is (the API's answer). index.html
 // preloads it with the page, so it's in by the time the JS runs. Never stale: Log in, Sign up and
@@ -32,11 +33,13 @@ export const meQuery = queryOptions({
 
 // A session that ended mid-visit (a 401: it expired, or the user logged out in another tab). That
 // isn't a new page, so the client drops what was the user's itself: every cached query but me
-// (the gate watches it, and goes to Log in as it turns null) and every toast.
+// (the gate watches it, and goes to Log in as it turns null), every toast, and what waited on Add
+// recipe to be sent.
 export function signedOutHere(queryClient: QueryClient) {
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
   queryClient.setQueryData(meQuery.queryKey, null);
   dismissAllToasts();
+  forgetWaiting();
 }
 
 // Which ways to sign in the API offers besides a password (§8.3): Google only when it's configured,
@@ -60,5 +63,10 @@ export function changeLanguage(language: Language) {
 }
 
 export function logOut() {
-  return post("/api/auth/logout");
+  return sendEmpty("POST", "/api/auth/logout");
+}
+
+// Everything the account owns, and the account (design §8.3, D54).
+export function deleteAccount() {
+  return sendEmpty("DELETE", "/api/auth/me");
 }

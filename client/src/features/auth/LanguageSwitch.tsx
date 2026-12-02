@@ -15,7 +15,7 @@ export function LanguageSwitch() {
       type="button"
       variant="link"
       lang={other.language}
-      className="mt-4 font-normal text-text-muted"
+      className="font-normal text-text-muted"
       onClick={() => {
         saveLanguageOnDevice(other.language);
         reloadPage();

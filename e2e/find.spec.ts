@@ -15,7 +15,7 @@ test("find a recipe by a word and a tag, and keep the search on reload", async (
 
   // The Filters panel on the left (Desktop Chrome is 1280 px wide). click, not check: the box
   // follows the address, which changes a moment after the click, and check() wants it at once.
-  await page.getByRole("checkbox", { name: "comfort" }).click();
+  await page.getByRole("checkbox", { name: "Comfort" }).click();
   await expect(page.getByText("1 recipe matches.")).toHaveAttribute("role", "status");
   await expect(page.getByRole("link", { name: /Red lentil soup/ })).toHaveCount(0);
   await expect(page).toHaveURL("/recipes?q=lentils&tags=fit%3Acomfort");
@@ -23,7 +23,7 @@ test("find a recipe by a word and a tag, and keep the search on reload", async (
 
   await page.reload();
   await expect(page.getByRole("searchbox", { name: "Search your recipes" })).toHaveValue("lentils");
-  await expect(page.getByRole("checkbox", { name: "comfort" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Comfort" })).toBeChecked();
   await page.getByRole("link", { name: /Mujadara/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mujadara" })).toBeVisible();
   await page.waitForTimeout(1000);

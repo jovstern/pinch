@@ -91,6 +91,33 @@ test("a tap on the next card, peeking at the side, brings it in", async () => {
   expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
 });
 
+test("Tab past a card's last checkbox, into the next card, brings it in", async () => {
+  stubApi();
+  renderApp(`/recipes/${omelette.id}/cook`);
+  const first = await screen.findByRole("listitem", { name: "Step 1 of 2" });
+  within(first).getByRole("checkbox", { name: "2 eggs" }).focus();
+
+  await userEvent.tab();
+
+  const second = screen.getByRole("listitem", { name: "Step 2 of 2" });
+  expect(within(second).getByRole("checkbox", { name: "1 tbsp butter" })).toHaveFocus();
+  expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
+});
+
+test("the focus coming back with the window, on an earlier card's checkbox, keeps the step", async () => {
+  stubApi();
+  renderApp(`/recipes/${omelette.id}/cook`);
+  const first = await screen.findByRole("listitem", { name: "Step 1 of 2" });
+  const eggs = within(first).getByRole("checkbox", { name: "2 eggs" });
+  await userEvent.click(eggs);
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+  // The browser gives the focus back to the last focused control, with nothing it came from.
+  fireEvent.focus(eggs);
+
+  expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
+});
+
 test("no dots past 7 steps: the counter and the bar say where you are", async () => {
   stubApi({ ...omelette, steps: ["1", "2", "3", "4", "5", "6", "7", "8"] });
   renderApp(`/recipes/${omelette.id}/cook`);
