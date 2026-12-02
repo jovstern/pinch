@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import express from "express";
 import { MongoClient } from "mongodb";
 import { pino } from "pino";
@@ -80,4 +84,78 @@ test("a request's log line has its method, path and status, not its headers", as
   expect(line.res).toEqual({ statusCode: 200 });
   expect(line).toHaveProperty("responseTime");
   expect(lines.join("")).not.toContain("secret");
+});
+
+// The client's build, served in production (design §15.1): a folder shaped like client/dist.
+const clientDir = mkdtempSync(join(tmpdir(), "pinch-client-"));
+mkdirSync(join(clientDir, "assets"));
+writeFileSync(
+  join(clientDir, "index.html"),
+  "<!doctype html><script>document.documentElement.lang = 'en';</script><title>Pinch</title>",
+);
+writeFileSync(join(clientDir, "assets", "index-abc123.js"), "console.log('pinch')");
+writeFileSync(join(clientDir, "robots.txt"), "User-agent: *");
+const appWithClient = createApp({ logger, db, clientDir });
+
+test("with the client's build, a page's address answers index.html, not cached", async () => {
+  for (const path of ["/", "/recipes/abc", "/privacy"]) {
+    const response = await request(appWithClient).get(path);
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toMatch(/text\/html/);
+    expect(response.headers["cache-control"]).toBe("no-cache");
+    expect(response.text).toContain("<title>Pinch</title>");
+  }
+});
+
+test("with the client's build, its hashed assets are cached for a year", async () => {
+  const response = await request(appWithClient).get("/assets/index-abc123.js");
+  expect(response.status).toBe(200);
+  expect(response.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+});
+
+test("with the client's build, a chunk gone since a deploy is a 404, not the page", async () => {
+  const response = await request(appWithClient).get("/assets/RecipeMenu-old.js");
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({
+    error: { code: "not_found", message: "There is nothing here." },
+  });
+});
+
+test("with the client's build, its other files are served as they are", async () => {
+  const response = await request(appWithClient).get("/robots.txt");
+  expect(response.status).toBe(200);
+  expect(response.text).toBe("User-agent: *");
+});
+
+test("with the client's build, an unknown /api route is still the JSON 404", async () => {
+  const response = await request(appWithClient).get("/api/nope");
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({
+    error: { code: "not_found", message: "There is nothing here." },
+  });
+});
+
+test("without the client's build, a page's address is the JSON 404", async () => {
+  const response = await request(app).get("/recipes/abc");
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({
+    error: { code: "not_found", message: "There is nothing here." },
+  });
+});
+
+test("with the client's build, the CSP allows index.html's inline script by its hash", async () => {
+  const response = await request(appWithClient).get("/");
+  const hash = createHash("sha256")
+    .update("document.documentElement.lang = 'en';")
+    .digest("base64");
+  expect(response.headers["content-security-policy"]).toContain(
+    `script-src 'self' 'sha256-${hash}'`,
+  );
+});
+
+test("the CSP allows the avatar's Google picture and the chosen photos' blob: copies", async () => {
+  const response = await request(app).get("/api/health");
+  expect(response.headers["content-security-policy"]).toContain(
+    "img-src 'self' data: blob: https://*.googleusercontent.com",
+  );
 });

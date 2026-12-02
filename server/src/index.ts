@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { join } from "node:path";
 import { pino } from "pino";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
@@ -18,6 +19,9 @@ const app = createApp({
   // The worker's version, from the same EXTRACTOR (both read .env).
   extractionVersion: EXTRACTION[config.EXTRACTOR].version,
   google: googleFromConfig(config),
+  // In production the API serves the client's build too, one origin (design §15.1).
+  clientDir:
+    config.NODE_ENV === "production" ? join(import.meta.dirname, "../../client/dist") : undefined,
 });
 
 const server = app.listen(config.PORT, (error) => {

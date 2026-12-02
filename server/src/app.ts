@@ -1,4 +1,7 @@
 import type { Health, Providers } from "@pinch/shared";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import express from "express";
 import helmet from "helmet";
 import type { Db } from "mongodb";
@@ -19,7 +22,8 @@ import { requireUser } from "./requireUser.ts";
 // rate limit (design §8.3) and the daily caps (D22, D30). globalDailyImports: everyone's imports a
 // day (GLOBAL_DAILY_IMPORTS in config, D30). extractionVersion: the worker's, so a link in the
 // shared cache is known to be free (EXTRACTION, design §4.6). google: Google sign-in, when configured
-// (googleFromConfig; tests pass a fake exchange).
+// (googleFromConfig; tests pass a fake exchange). clientDir: the client's build, which the API
+// serves in production (design §15.1); without it (development and tests) Vite serves the client.
 type AppDeps = {
   logger: Logger;
   db: Db;
@@ -29,6 +33,7 @@ type AppDeps = {
   globalDailyImports?: number;
   extractionVersion?: string;
   google?: Google;
+  clientDir?: string;
 };
 
 // Builds the app without listening, so tests can call it with Supertest (node-api.md).
@@ -41,10 +46,23 @@ export function createApp({
   globalDailyImports = 500,
   extractionVersion = EXTRACTION.gemini.version,
   google,
+  clientDir,
 }: AppDeps) {
   const app = express();
   app.set("trust proxy", trustProxy);
-  app.use(helmet());
+  // helmet's defaults (design §15.4), with two changes for the client's page. img-src: the
+  // avatar's Google picture, and blob: for the photos chosen on Add recipe before they're sent.
+  // script-src: index.html's inline script, by its hash, when the API serves the page.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          imgSrc: ["'self'", "data:", "blob:", "https://*.googleusercontent.com"],
+          scriptSrc: ["'self'", ...(clientDir ? [inlineScriptHash(clientDir)] : [])],
+        },
+      },
+    }),
+  );
   // One log line per request, with a request id, method, URL, status and duration. The URL
   // with its query: a search's words are kept, they're not secret. Not the headers (pino-http's
   // default): cookies and tokens would be written down once auth comes (§8.3), and they made
@@ -100,7 +118,37 @@ export function createApp({
     importsRouter(db, { globalCap: globalDailyImports, extractionVersion, now }),
   );
 
+  // An unknown /api/… is the JSON 404, never the client's page.
+  app.use("/api", notFound);
+  if (clientDir) serveClient(app, clientDir);
+
   app.use(notFound);
   app.use(errorHandler);
   return app;
+}
+
+// The client's build, after the API's routes (design §15.1). Vite hashes the names in /assets, so
+// a file there never changes: cached for a year. A name that isn't there (a chunk of the version
+// before a deploy) is a 404, not the page, so the client's vite:preloadError loads the page again
+// (main.tsx). The other files (favicon.svg, robots.txt, the fonts) are served as they are. Any
+// other GET is index.html, for the router's pages, no-cache, so a deploy reaches the next load.
+// The hash of index.html's inline script (the language, theme and preloads), read once at start
+// from the very file the API serves, so it can't drift from it: no build step keeps it in step.
+function inlineScriptHash(clientDir: string) {
+  const html = readFileSync(join(clientDir, "index.html"), "utf8");
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
+  if (script === undefined) throw new Error("index.html has no inline script to hash");
+  return `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
+}
+
+function serveClient(app: express.Express, clientDir: string) {
+  app.use(
+    "/assets",
+    express.static(join(clientDir, "assets"), { immutable: true, maxAge: "1y", index: false }),
+    notFound,
+  );
+  app.use(express.static(clientDir, { index: false }));
+  app.get("/{*page}", (_req, res) => {
+    res.set("Cache-Control", "no-cache").sendFile(join(clientDir, "index.html"));
+  });
 }
