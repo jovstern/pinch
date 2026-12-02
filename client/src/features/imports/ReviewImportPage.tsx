@@ -10,6 +10,7 @@ import { ApiError, deleteResource, sendJson } from "../../lib/api.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { dismissToast, toastCouldntSave, toastDiscarded, toastSaved } from "../../lib/toasts.tsx";
 import { focusHeading } from "../../lib/useHeadingFocus.ts";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "../recipes/LazyRecipeForm.tsx";
 import { toFormValues } from "../recipes/recipeFormValues.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
@@ -23,14 +24,9 @@ export function ReviewImportPage() {
   const { t } = useTranslation();
   // The route is "imports/:id", so the id is always there.
   const { id = "" } = useParams();
-  const {
-    status,
-    isLoadingError,
-    data: job,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery(importQuery(id));
+  const query = useQuery(importQuery(id));
+  const { status, isLoadingError, data: job, error, isFetching } = query;
+  const tryAgain = useTryAgain(query);
   usePreloadRecipeForm();
   // An effect: the toasts live outside React. The draft's "ready to review" toast (its id is the
   // import's) has done its job once the draft is open, and from 768 px it would sit over Save.
@@ -94,11 +90,11 @@ export function ReviewImportPage() {
   // Gone while it was open (undone, or discarded in another tab): Save can never work, so the
   // page says so, rather than the form's Try again (launch audit flows-1).
   if (approval.error instanceof ApiError && approval.error.status === 404) return noDraft;
-  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
-  if (isLoadingError) {
+  if (isLoadingError || tryAgain.asking) {
     if (error instanceof ApiError && error.status === 404) return noDraft;
-    return <RecipeLoadError error={error} retry={() => void refetch()} retrying={isFetching} />;
+    return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
+  if (status === "pending") return <p className="text-text-muted">{t("recipe.loading")}</p>;
   // A draft is there exactly when the import is ready, and checking it tells TypeScript it's there.
   if (job.draft === undefined) return noDraft;
 
@@ -115,8 +111,9 @@ export function ReviewImportPage() {
           />
         }
       />
-      {/* The breadcrumbs name the page, so its heading is for screen readers. */}
-      <h1 className="sr-only">
+      {/* The breadcrumbs name the page, so its heading is for screen readers. tabIndex -1: it
+          takes the focus after Try again (TryAgainButton). */}
+      <h1 tabIndex={-1} className="sr-only">
         <InSentence
           sentence={(title) => t("editor.reviewTitle", { title })}
           text={job.draft.title}

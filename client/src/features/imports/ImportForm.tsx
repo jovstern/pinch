@@ -16,6 +16,7 @@ import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
 import { thingsToLookAt } from "../../lib/thingsToLookAt.ts";
 import {
+  dismissAllToasts,
   toastAlreadyPinching,
   toastAlreadySaved,
   toastPinching,
@@ -115,8 +116,18 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
 
   async function submit() {
     await form.handleSubmit();
+    const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    // A message under the box: below 1024 px toasts sit under the header, over it, so one left
+    // from before (a ready draft, say) would hide the message, or the text to fix (the launch
+    // audit's help-11). A send that worked keeps them: an earlier send's Undo among them.
+    if (
+      (invalid || form.state.errorMap.onSubmit) &&
+      !window.matchMedia("(min-width: 64rem)").matches
+    ) {
+      dismissAllToasts();
+    }
     // Refused: focus goes back to the box, to fix it (ui-craft; as RecipeForm).
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    invalid?.focus();
   }
 
   return (
@@ -219,8 +230,10 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                       type="submit"
                       aria-disabled={isSubmitting || sendingPhotos}
                       aria-busy={isSubmitting || sendingPhotos}
-                      // Attached to the group's end edge.
-                      className="-my-px -me-px shrink-0 self-stretch rounded-s-none"
+                      // Attached to the group's end edge. min-w-28: as wide as Sending…, so the
+                      // field doesn't shrink as it's sent (the launch audit's states-7); Hebrew's
+                      // is shorter.
+                      className="-my-px -me-px min-w-28 shrink-0 self-stretch rounded-s-none"
                     >
                       {/* English in Hebrew too (§16.8, the user's call). */}
                       {isSubmitting || sendingPhotos ? (
@@ -232,28 +245,34 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   )}
                 </form.Subscribe>
               </div>
-              <FieldError errors={field.state.meta.errors} id={errorId} />
+              {/* The messages' room is kept, two lines (a refusal is that long on a phone),
+                  so one showing doesn't move the centred row (the launch audit's states-7).
+                  flow-root: their top margin stays inside it. */}
+              <div className="flow-root min-h-11">
+                <FieldError errors={field.state.meta.errors} id={errorId} />
+                <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
+                  {(error) => (
+                    <>
+                      {typeof error === "string" && (
+                        <p role="alert" className="mt-1 text-sm text-destructive">
+                          {error}
+                        </p>
+                      )}
+                      {/* A day's limit: said quietly (a status, muted), as nothing went
+                          wrong. Always on the page, empty until then: a live region must be
+                          there before its text, or screen readers may miss it (as
+                          RecipeListPage's count). */}
+                      <p role="status" className="text-sm text-text-muted not-empty:mt-1">
+                        {isNote(error) && error.note}
+                      </p>
+                    </>
+                  )}
+                </form.Subscribe>
+              </div>
             </>
           );
         }}
       </form.Field>
-      <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-        {(error) => (
-          <>
-            {typeof error === "string" && (
-              <p role="alert" className="mt-1 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            {/* A day's limit: said quietly (a status, muted), as nothing went wrong. Always on
-                the page, empty until then: a live region must be there before its text, or
-                screen readers may miss it (as RecipeListPage's count). */}
-            <p role="status" className="text-sm text-text-muted not-empty:mt-1">
-              {isNote(error) && error.note}
-            </p>
-          </>
-        )}
-      </form.Subscribe>
     </form>
   );
 }

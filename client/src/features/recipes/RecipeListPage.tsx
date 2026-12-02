@@ -3,13 +3,15 @@ import i18next from "i18next";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { CloudOff, X } from "lucide-react";
+import { CloudOff, SearchX, X } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
+import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Skeleton } from "../../components/ui/Skeleton.tsx";
 import { cn } from "../../lib/cn.ts";
+import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { LazyFiltersPanel } from "./LazyFiltersPanel.tsx";
@@ -36,18 +38,21 @@ export function RecipeListPage() {
   const applied = appliedFilters(filters);
   const filtering = filters.q !== "" || applied.length > 0;
 
+  const query = useInfiniteQuery(recipeListQuery(filters));
   const {
     status,
     data,
     isLoadingError,
-    refetch,
     isFetching,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
     isPlaceholderData,
-  } = useInfiniteQuery(recipeListQuery(filters));
+  } = query;
+  // A first load that failed, also while Try again asks again.
+  const tryAgain = useTryAgain(query);
+  const failed = isLoadingError || tryAgain.asking;
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useHeadingFocus();
@@ -104,8 +109,8 @@ export function RecipeListPage() {
   // Not before the first recipe: there's nothing to search yet. Known only once a list without
   // filters has loaded, so the search box stays while one loads (it keeps its focus).
   const noRecipesYet = !filtering && !isPlaceholderData && recipes?.length === 0;
-  // The two messages centred in the height under the header, as the empty states.
-  const centred = noRecipesYet || isLoadingError;
+  // The messages centred in the height under the header, as the empty states.
+  const centred = noRecipesYet || noMatch || failed;
 
   return (
     <>
@@ -132,8 +137,9 @@ export function RecipeListPage() {
       )}
 
       {/* Two columns from 1024 px: the Filters panel and the grid. */}
-      {/* With no recipes yet, or none loaded, a column that fills main (Layout), so the message
-          can centre in what's left under the search; from 1024 px still a row, the panel beside. */}
+      {/* With no recipes yet, none matching or none loaded, a column that fills main (Layout),
+          so the message can centre in what's left under the search; from 1024 px still a row,
+          the panel beside. */}
       <div className={cn("lg:flex lg:gap-8", centred && "flex flex-1 flex-col lg:flex-row")}>
         {!noRecipesYet && wide && (
           <LazyFiltersPanel
@@ -204,7 +210,7 @@ export function RecipeListPage() {
             </>
           )}
 
-          {status === "pending" && (
+          {status === "pending" && !failed && (
             <>
               <p className="sr-only">{t("recipes.loading")}</p>
               {/* Placeholders in the cards' shape, so nothing jumps when they arrive. */}
@@ -222,65 +228,64 @@ export function RecipeListPage() {
 
           {/* Only when nothing has loaded: a failed refetch or next page keeps the list on screen.
               Under the search, which stays: the words typed are kept for the next try. */}
-          {isLoadingError && (
+          {failed && (
             <EmptyState
               icon={CloudOff}
               as="h2"
               title={t("recipes.couldntLoad")}
               subtitle={t("auth.checkAndTryAgain")}
               role="alert"
-              action={
-                // The status stays "error" while it retries, so the button shows the wait.
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void refetch()}
-                  disabled={isFetching}
-                  aria-busy={isFetching}
-                >
-                  {isFetching ? t("auth.trying") : t("auth.tryAgain")}
-                </Button>
-              }
+              action={<TryAgainButton retry={tryAgain.retry} retrying={isFetching} />}
             />
           )}
 
           {noMatch && (
-            <div className="mt-10 text-center">
-              <h2 className="text-xl font-semibold">{t("recipes.noMatch")}</h2>
-              {/* What narrowed it, as typed and picked: “soup”, 30 min or less, Italian. In the
-                  page's direction, the search in its own <bdi> (design §16.5). */}
-              <p className="mt-2 text-pretty text-muted-foreground">
-                {filters.q !== "" && (
-                  <InSentence sentence={(q) => t("recipes.searched", { q })} text={filters.q} />
-                )}
-                {filters.q !== "" && applied.length > 0 && ", "}
-                {applied.map(({ label }) => label).join(", ")}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-4"
-                onClick={() => {
-                  clearFilters({ ...noFilters, sort: filters.sort });
-                }}
-              >
-                {/* Named for what it clears: only a search is on, or filters too. */}
-                {applied.length === 0 ? t("recipes.clearSearch") : t("recipes.clearFilters")}
-              </Button>
-              {/* The words may be there without the filters. */}
-              {filters.q !== "" && applied.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="mx-auto mt-2 flex underline underline-offset-4"
-                  onClick={() => {
-                    clearFilters(withoutFilters(filters));
-                  }}
-                >
-                  <InSentence sentence={(q) => t("recipes.searchAll", { q })} text={filters.q} />
-                </Button>
-              )}
-            </div>
+            <EmptyState
+              icon={SearchX}
+              as="h2"
+              title={t("recipes.noMatch")}
+              // What narrowed it, as typed and picked: “soup”, 30 min or less, Italian. In the
+              // page's direction, the search in its own <bdi> (design §16.5).
+              subtitle={
+                <>
+                  {filters.q !== "" && (
+                    <InSentence sentence={(q) => t("recipes.searched", { q })} text={filters.q} />
+                  )}
+                  {filters.q !== "" && applied.length > 0 && ", "}
+                  {applied.map(({ label }) => label).join(", ")}
+                </>
+              }
+              action={
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      clearFilters({ ...noFilters, sort: filters.sort });
+                    }}
+                  >
+                    {/* Named for what it clears: only a search is on, or filters too. */}
+                    {applied.length === 0 ? t("recipes.clearSearch") : t("recipes.clearFilters")}
+                  </Button>
+                  {/* The words may be there without the filters. */}
+                  {filters.q !== "" && applied.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="mx-auto mt-2 flex underline underline-offset-4"
+                      onClick={() => {
+                        clearFilters(withoutFilters(filters));
+                      }}
+                    >
+                      <InSentence
+                        sentence={(q) => t("recipes.searchAll", { q })}
+                        text={filters.q}
+                      />
+                    </Button>
+                  )}
+                </>
+              }
+            />
           )}
 
           {/* In the middle of the height the header leaves, as Add recipe's field (ImportPage). */}
