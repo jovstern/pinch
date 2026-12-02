@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { pageIsRtl } from "../i18n.ts";
 import { InfoButton } from "./InfoButton.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/Popover.tsx";
@@ -16,8 +16,9 @@ export type InfoPopoverProps = {
 // it appears.
 export function InfoPopover({ label, align, children }: InfoPopoverProps) {
   const titleId = useId();
+  const [open, setOpen] = useState(true);
   return (
-    <Popover defaultOpen>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <InfoButton label={label} />
       </PopoverTrigger>
@@ -28,6 +29,14 @@ export function InfoPopover({ label, align, children }: InfoPopoverProps) {
         align={align}
         aria-labelledby={titleId}
         className="w-80 max-w-[calc(100vw-2rem)]"
+        // It has nothing to Tab to, and Radix kept Tab and Shift+Tab inside it, so only Escape
+        // got out (the launch audit's help-2): either closes it, as Escape does, and Radix puts
+        // the focus back on the (i).
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          event.preventDefault();
+          setOpen(false);
+        }}
       >
         <div dir={pageIsRtl() ? "rtl" : "ltr"}>
           {/* In the body's face, as the Filters panel's heading: a small title, not a page's. */}

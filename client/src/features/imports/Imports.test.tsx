@@ -407,6 +407,24 @@ test("the (i) opens on Enter, and Escape closes it and puts focus back on it", a
   expect(screen.getByRole("button", { name: "Where to find the link" })).toHaveFocus();
 });
 
+test("Tab or Shift+Tab out of the (i)'s popover closes it and puts focus back on the (i)", async () => {
+  renderPasteHelp();
+  const help = () => screen.getByRole("button", { name: "Where to find the link" });
+  await screen.findByRole("button", { name: "Where to find the link" });
+
+  for (const key of ["{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+    // The stand-in (i) gives way to the popover's own on the first press (LazyInfoPopover).
+    help().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Where to find the link" })).toHaveFocus();
+
+    await userEvent.keyboard(key);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(help()).toHaveFocus();
+  }
+});
+
 test("the paste box's placeholder and an empty box read left to right", async () => {
   stubApi([[]]);
   renderApp("/");

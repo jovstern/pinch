@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { focusPageHeading } from "../lib/useHeadingFocus.ts";
 import { Button } from "./ui/Button.tsx";
 
 type TryAgainButtonProps = {
@@ -46,9 +47,4 @@ export function TryAgainButton({
       {retrying ? t("auth.trying") : t("auth.tryAgain")}
     </Button>
   );
-}
-
-// Every page's h1 takes focus with tabIndex -1 (useHeadingFocus).
-function focusPageHeading() {
-  document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
