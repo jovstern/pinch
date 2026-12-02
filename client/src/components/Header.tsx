@@ -137,9 +137,11 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
             My recipes only; in the header it would push the tabs to a second row), in the header
             from 1024 px on every page. Floating, it comes after the tabs in the tab order though
             it shows at the bottom: fine for the header's one action. z-10: over My recipes'
-            cards, which are positioned (the site's label on the picture). */}
+            cards, which are positioned (the site's label on the picture). data-write-fab: a
+            control tabbed to near the bottom scrolls clear of it (globals.css, WCAG 2.4.11). */}
         <Button
           asChild
+          data-write-fab={onTabPage ? "" : undefined}
           variant="outline"
           className={cn(
             "lg:static lg:inline-flex lg:rounded-control lg:shadow-none",
