@@ -13,6 +13,7 @@ test("every setting has a default for local development", () => {
     DEV_USER_ID: "000000000000000000000001",
     EXTRACTOR: "gemini",
     PUBLIC_URL: "http://localhost:5173",
+    EMAIL_FROM: "Pinch <hello@pinch.co.il>",
   });
 });
 

@@ -294,7 +294,7 @@ which it needs.
       real YouTube link work there
 - [x] D3 The domain, `pinch.co.il`: `PUBLIC_URL`, its certificates (and `www`'s), every other
       host sent there (308), Google's production redirect
-- [ ] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and
+- [x] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and
       `/reset`, their rate limits, every session ended; `email.ts` (Resend through `fetch`, a
       fake in tests), the email in the account's language (design §16.7). Needs Resend and the domain verified
 - [ ] P2 Password reset, the pages: "Forgot password?" on Log in, `/forgot`, `/reset`; e2e of a

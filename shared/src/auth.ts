@@ -32,6 +32,18 @@ export const SignupInputSchema = z.object({
 });
 export type SignupInput = z.infer<typeof SignupInputSchema>;
 
+// The body of POST /api/auth/forgot (§8.3): the email to send a reset link to.
+export const ForgotInputSchema = z.object({ email: EmailSchema });
+export type ForgotInput = z.infer<typeof ForgotInputSchema>;
+
+// The body of POST /api/auth/reset: the link's token and the new password, by sign-up's rules.
+// The token is 32 bytes in base64url, 43 characters; the cap keeps a huge one from being hashed.
+export const ResetInputSchema = z.object({
+  token: z.string().min(1).max(100),
+  password: SignupInputSchema.shape.password,
+});
+export type ResetInput = z.infer<typeof ResetInputSchema>;
+
 // The body of POST /api/auth/login. No minimum beyond one character, so an old short password
 // isn't refused before it's checked; the same cap as signup's, so a huge one isn't hashed.
 export const LoginInputSchema = z.object({

@@ -736,8 +736,8 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 - **Delete account (D54):** in the avatar's menu, above Log out. It asks first, an AlertDialog
   that counts the recipes going with it ("Delete your account and all 12 recipes? This can't be
   undone."), and has no Undo. `DELETE /api/auth/me` deletes everything the account owns: its
-  sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5) and daily
-  counts, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
+  sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5), daily
+  counts and reset link, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
   global cap's count (D30). No transaction (D9), so the order keeps a failure midway safe: the
   sessions first, so a request that starts after it adds nothing; the account last, so until
   then it can still log in and delete again; then the sessions again, for a login made meanwhile
@@ -1130,7 +1130,7 @@ runs, never in the repo.
 | `PUBLIC_URL` | `https://pinch.co.il`: the one address (§15.1), Google's redirect and the reset link | `fly.toml` |
 | `WORKER_HEALTH_PORT` | `8081`: the worker's inner health port (§15.3); unset (development, e2e), none | `fly.toml` |
 | `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
-| `EMAIL_FROM` | `Pinch <hello@<the domain>>` | `fly.toml` |
+| `EMAIL_FROM` | `Pinch <hello@pinch.co.il>`, an address at the domain Resend verified | `fly.toml` |
 | `MONGODB_URI` | Atlas's `mongodb+srv://…`, with its own long password | secret |
 | `GEMINI_API_KEY` | The worker's key | secret |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A production OAuth client, redirect URI `<PUBLIC_URL>/api/auth/google/callback` | secret |

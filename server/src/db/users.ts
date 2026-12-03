@@ -1,6 +1,7 @@
 import type { Language, Me } from "@pinch/shared";
 import { MongoServerError, ObjectId, type Db } from "mongodb";
 import { importsCollection } from "./imports.ts";
+import { passwordResetsCollection } from "./passwordResets.ts";
 import { recipesCollection } from "./recipes.ts";
 import { sessionsCollection } from "./sessions.ts";
 import { usageCollection } from "./usage.ts";
@@ -99,7 +100,7 @@ export async function googleAccount(
   }
 }
 
-// Delete account (design §8.3, D54): everything the account owns. The photos and pictures are in
+// Delete account (design §8.3, D54): everything the account owns, a reset link among it. The photos and pictures are in
 // its recipes and imports (§5), so they go with them. Not the shared links cache (§4.6), which is
 // no one's, nor the global cap's count ("all", D30). No transaction on a standalone Mongo (D9), so
 // the order is what keeps a failure midway safe: the sessions first, so a request that starts after
@@ -114,6 +115,7 @@ export async function deleteAccount(db: Db, userId: ObjectId) {
     recipesCollection(db).deleteMany({ ownerId: userId }),
     importsCollection(db).deleteMany({ ownerId: userId }),
     usageCollection(db).deleteMany({ ownerId: userId }),
+    passwordResetsCollection(db).deleteOne({ _id: userId }),
   ]);
   await usersCollection(db).deleteOne({ _id: userId });
   await sessions.deleteMany({ userId });

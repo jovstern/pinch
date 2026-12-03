@@ -7,6 +7,12 @@ import type { Db } from "mongodb";
 export const LOGIN_TRIES_PER_EMAIL = 5;
 export const LOGIN_TRIES_PER_IP = 20;
 export const SIGNUPS_PER_IP = 10;
+// Forgot password (§8.3): each may send an email, and Resend allows 100 a day; one a minute per
+// email slows anyone sending them to a stranger (a day's quota can still be used up: accepted,
+// §11). A reset hashes a password, as a sign-up does.
+export const FORGOT_PER_IP = 5;
+export const FORGOT_PER_EMAIL = 1;
+export const RESETS_PER_IP = 10;
 
 export type LoginAttemptDocument = {
   // "ip 127.0.0.1 2026-11-11T10:05", "email a@b.com …" or "signup ip …": what is counted and its

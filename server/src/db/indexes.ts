@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import { importsCollection } from "./imports.ts";
 import { linksCollection } from "./links.ts";
 import { loginAttemptsCollection } from "./loginAttempts.ts";
+import { passwordResetsCollection } from "./passwordResets.ts";
 import { recipesCollection, TITLE_COLLATION } from "./recipes.ts";
 import { sessionsCollection } from "./sessions.ts";
 import { DELETED_KEPT_SECONDS } from "./softDelete.ts";
@@ -69,6 +70,12 @@ export async function createIndexes(db: Db) {
     // Every signed-in request finds its session by the cookie's hash (currentUser).
     { key: { tokenHash: 1 }, unique: true },
     // TTL: a session goes once it expires, 30 days after sign-in.
+    { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+  ]);
+  await passwordResetsCollection(db).createIndexes([
+    // A reset finds its link by the emailed token's hash.
+    { key: { tokenHash: 1 }, unique: true },
+    // TTL: a link goes an hour after it was asked for.
     { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
   ]);
   // The login rate limit's counts are found by _id; TTL: each goes once its minute is over.

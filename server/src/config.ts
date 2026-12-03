@@ -38,6 +38,10 @@ const ConfigSchema = z.object({
   // The address the browser opens the app at: Google sends the user back to
   // <PUBLIC_URL>/api/auth/google/callback. In development that's Vite's, which proxies /api.
   PUBLIC_URL: z.url().default("http://localhost:5173"),
+  // The password reset's email (design §8.3, D33): Resend's key, a secret, so no default; without
+  // it nothing is sent. The sender is an address at the domain Resend has verified.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().default("Pinch <hello@pinch.co.il>"),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
