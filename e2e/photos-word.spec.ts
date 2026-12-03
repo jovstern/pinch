@@ -83,7 +83,7 @@ test("in Hebrew, a draft from photos says it was read from the photos", async ({
     .getByRole("listitem")
     .filter({ hasText: "Tomato pasta (from images)" });
   await expect(card.getByText("מוכן לבדיקה")).toBeVisible({ timeout: 15_000 });
-  await card.getByRole("link", { name: "לבדוק" }).click();
+  await card.getByRole("link", { name: "מוכן לבדיקה" }).click();
   await expect(page.getByLabel("שם המתכון")).toHaveValue("Tomato pasta (from images)");
   if (shots) await page.screenshot({ path: `${shots}/review-he.png` });
   await expect(page.getByText("Pinch קרא את זה מהתמונות")).toBeVisible();

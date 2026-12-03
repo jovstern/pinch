@@ -232,10 +232,10 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                       type="submit"
                       aria-disabled={isSubmitting || sendingPhotos}
                       aria-busy={isSubmitting || sendingPhotos}
-                      // Attached to the group's end edge, tight at the sides (px-3). min-w-24: as
+                      // Attached to the group's end edge, tight at the sides (px-3). min-w-26: as
                       // wide as Sending…, so the field doesn't shrink as it's sent (the launch
                       // audit's states-7); Hebrew's is shorter.
-                      className="-my-px -me-px min-w-24 shrink-0 self-stretch rounded-s-none px-3"
+                      className="-my-px -me-px min-w-26 shrink-0 self-stretch rounded-s-none px-3"
                     >
                       {/* English in Hebrew too (§16.8, the user's call). */}
                       {isSubmitting || sendingPhotos ? (
