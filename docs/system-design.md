@@ -1108,7 +1108,8 @@ steps of §15.9.
   pages. An unknown `/api/…` is still the JSON 404. One origin, so the cookies, SameSite=Lax and
   CSRF work as in development (§8.3), with no CORS. In development Vite serves the client, as now.
 - **One address, `https://pinch.co.il`** (`PUBLIC_URL`): Fly holds certificates for it and for
-  `www`; the domain's A and AAAA records (at LiveDNS, its registrar) point at the app's IPs. A
+  `www`; their A records (at LiveDNS, the registrar, whose panel has no AAAA) point at the app's
+  shared IPv4. A
   request to any other host (`www.pinch.co.il`, `pinch-recipes.fly.dev`) is a 308 to the same
   path there, as the session cookie and Google's sign-in belong to one host; the health routes
   answer on any host, as Fly's checks ask the machine by its own address.
