@@ -235,7 +235,8 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                       // Attached to the group's end edge, tight at the sides (px-3). min-w-26: as
                       // wide as Sending…, so the field doesn't shrink as it's sent (the launch
                       // audit's states-7); Hebrew's is shorter. On a phone only as wide as Pinch
-                      // it (min-w-21, a few px over), so the field has the room: a spinner says Sending… there.
+                      // it (min-w-21, a few px over its words), so the field has the room: a
+                      // spinner says Sending… there.
                       className="-my-px -me-px min-w-26 shrink-0 self-stretch rounded-s-none px-3 max-md:min-w-21"
                     >
                       {/* English in Hebrew too (§16.8, the user's call). */}
