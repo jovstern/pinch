@@ -8,6 +8,7 @@ import type { Db } from "mongodb";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import { errorHandler, HttpError, notFound } from "./errors.ts";
+import type { SendEmail } from "./email.ts";
 import { EXTRACTION } from "./extraction.ts";
 import type { Google } from "./google.ts";
 import { authRouter } from "./routes/auth.ts";
@@ -25,7 +26,8 @@ import { requireUser } from "./requireUser.ts";
 // (googleFromConfig; tests pass a fake exchange). clientDir: the client's build, which the API
 // serves in production (design §15.1); without it (development and tests) Vite serves the client.
 // canonicalHost: the one host the app answers on (PUBLIC_URL's, in production); any other is
-// sent there.
+// sent there. sendEmail: the password reset's (sendEmailFromConfig; tests pass a fake that keeps
+// what was sent), none when it can't be sent; publicUrl: where its link goes (PUBLIC_URL).
 type AppDeps = {
   logger: Logger;
   db: Db;
@@ -37,6 +39,8 @@ type AppDeps = {
   google?: Google;
   clientDir?: string;
   canonicalHost?: string;
+  sendEmail?: SendEmail;
+  publicUrl?: string;
 };
 
 // Builds the app without listening, so tests can call it with Supertest (node-api.md).
@@ -51,6 +55,8 @@ export function createApp({
   google,
   clientDir,
   canonicalHost,
+  sendEmail,
+  publicUrl = "http://localhost:5173",
 }: AppDeps) {
   const app = express();
   app.set("trust proxy", trustProxy);
@@ -129,7 +135,7 @@ export function createApp({
     res.json({ google: google !== undefined } satisfies Providers);
   });
   if (google) app.use("/api/auth/google", googleRouter(db, { google, secureCookies, now }));
-  app.use("/api/auth", authRouter(db, { secureCookies, now }));
+  app.use("/api/auth", authRouter(db, { secureCookies, now, sendEmail, publicUrl }));
   // Health and auth above are open; a user's recipes and imports need a session (§8.3).
   app.use("/api/recipes", requireUser(db, secureCookies), recipesRouter(db));
   app.use(

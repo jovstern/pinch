@@ -1,14 +1,27 @@
-import { LoginInputSchema, MePatchSchema, SignupInputSchema, type Me } from "@pinch/shared";
+import {
+  ForgotInputSchema,
+  LoginInputSchema,
+  MePatchSchema,
+  ResetInputSchema,
+  SignupInputSchema,
+  type Me,
+} from "@pinch/shared";
 import { hash, verify } from "@node-rs/argon2";
 import express, { type Request } from "express";
 import { MongoServerError, ObjectId, type Db } from "mongodb";
 import {
   countLoginTry,
+  FORGOT_PER_EMAIL,
+  FORGOT_PER_IP,
   LOGIN_TRIES_PER_EMAIL,
   LOGIN_TRIES_PER_IP,
+  RESETS_PER_IP,
   SIGNUPS_PER_IP,
 } from "../db/loginAttempts.ts";
+import { passwordResetsCollection, RESET_MS } from "../db/passwordResets.ts";
+import { hashToken, newToken, sessionsCollection } from "../db/sessions.ts";
 import { deleteAccount, toMe, usersCollection, type UserDocument } from "../db/users.ts";
+import { resetEmail, type SendEmail } from "../email.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import {
   clearSignedInHint,
@@ -29,8 +42,14 @@ const NO_USER_HASH = await hash("no account has this password");
 
 // Sign up, log in, log out and who am I (design §8, §8.3). Open to everyone: these are how a
 // browser gets a session. Passwords are hashed with argon2id (the library's default).
-// now: the clock the rate limit counts minutes by (tests pin it).
-type AuthDeps = { secureCookies: boolean; now: () => Date };
+// now: the clock the rate limit counts minutes by (tests pin it). sendEmail: the reset email's
+// (email.ts), none when it can't be sent; publicUrl: where its link goes.
+type AuthDeps = {
+  secureCookies: boolean;
+  now: () => Date;
+  sendEmail: SendEmail | undefined;
+  publicUrl: string;
+};
 
 const tooManyTries = () =>
   new HttpError(429, "too_many_tries", "Too many tries. Wait a minute and try again.");
@@ -43,8 +62,9 @@ function requireJson(req: Request) {
   }
 }
 
-export function authRouter(db: Db, { secureCookies, now }: AuthDeps) {
+export function authRouter(db: Db, { secureCookies, now, sendEmail, publicUrl }: AuthDeps) {
   const users = usersCollection(db);
+  const resets = passwordResetsCollection(db);
   const router = express.Router();
 
   router.post("/signup", async (req, res) => {
@@ -89,6 +109,76 @@ export function authRouter(db: Db, { secureCookies, now }: AuthDeps) {
     if (!user?.passwordHash || !passwordOk) {
       throw new HttpError(401, "wrong_login", "The email or password is wrong.");
     }
+    await startSession(db, req, res, user, secureCookies);
+    res.json(toMe(user) satisfies Me);
+  });
+
+  // Forgot password (§8.3, D33): 202, the same for every email, answered before anything is looked
+  // up or sent, so neither the answer nor its time says who has an account. Counted as logins are,
+  // whether or not the email has one.
+  router.post("/forgot", async (req, res) => {
+    const { email } = parseInput(ForgotInputSchema, req.body);
+    const minute = now();
+    const [ipOk, emailOk] = await Promise.all([
+      countLoginTry(db, `forgot ip ${req.ip ?? ""}`, FORGOT_PER_IP, minute),
+      countLoginTry(db, `forgot email ${email}`, FORGOT_PER_EMAIL, minute),
+    ]);
+    if (!ipOk || !emailOk) throw tooManyTries();
+    res.status(202).end();
+    // After the answer, so nothing can reach the error handler: a failure is logged, without the
+    // token (neither Mongo's errors nor Resend's hold it).
+    sendResetLink(email).catch((error: unknown) => {
+      req.log.error({ err: error }, "the reset email wasn't sent");
+    });
+  });
+
+  // For an account with this email: a new link, replacing any earlier one (its _id is the user's),
+  // and the email in the account's language. The link's token is in the hash, so it never reaches
+  // a request log.
+  async function sendResetLink(email: string) {
+    if (!sendEmail) return;
+    const user = await users.findOne({ email });
+    if (!user) return;
+    const token = newToken();
+    const createdAt = new Date();
+    await resets.replaceOne(
+      { _id: user._id },
+      {
+        tokenHash: hashToken(token),
+        createdAt,
+        expiresAt: new Date(createdAt.getTime() + RESET_MS),
+      },
+      { upsert: true },
+    );
+    const link = new URL(`/reset#${token}`, publicUrl).href;
+    await sendEmail(resetEmail(user.email, user.language ?? "en", link));
+  }
+
+  // The new password, from the link (§8.3). findOneAndDelete while it's live, so a link works once,
+  // even clicked twice at the same moment. Then every session of the user ends and a new one
+  // starts. An account made with Google may set a password this way: the email proved the inbox.
+  router.post("/reset", async (req, res) => {
+    const { token, password } = parseInput(ResetInputSchema, req.body);
+    // Before the hash, which is what costs, as sign-up's.
+    if (!(await countLoginTry(db, `reset ip ${req.ip ?? ""}`, RESETS_PER_IP, now()))) {
+      throw tooManyTries();
+    }
+    const reset = await resets.findOneAndDelete({
+      tokenHash: hashToken(token),
+      expiresAt: { $gt: new Date() },
+    });
+    // The account may have been deleted since the email.
+    const user =
+      reset &&
+      (await users.findOneAndUpdate(
+        { _id: reset._id },
+        { $set: { passwordHash: await hash(password) } },
+        { returnDocument: "after" },
+      ));
+    if (!user) {
+      throw new HttpError(400, "reset_expired", "This link has expired or was already used.");
+    }
+    await sessionsCollection(db).deleteMany({ userId: user._id });
     await startSession(db, req, res, user, secureCookies);
     res.json(toMe(user) satisfies Me);
   });

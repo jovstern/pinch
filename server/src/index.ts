@@ -4,6 +4,7 @@ import { pino } from "pino";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { connectToMongo } from "./db/client.ts";
+import { sendEmailFromConfig } from "./email.ts";
 import { EXTRACTION } from "./extraction.ts";
 import { googleFromConfig } from "./google.ts";
 
@@ -24,6 +25,9 @@ const app = createApp({
     config.NODE_ENV === "production" ? join(import.meta.dirname, "../../client/dist") : undefined,
   // In production, one address: PUBLIC_URL's (design §15.1).
   canonicalHost: config.NODE_ENV === "production" ? new URL(config.PUBLIC_URL).host : undefined,
+  // The password reset's email: Resend, with its key (design §8.3).
+  sendEmail: sendEmailFromConfig(config, logger),
+  publicUrl: config.PUBLIC_URL,
 });
 
 const server = app.listen(config.PORT, (error) => {

@@ -1128,7 +1128,7 @@ runs, never in the repo.
 | `PUBLIC_URL` | `https://pinch.co.il`: the one address (§15.1), Google's redirect and the reset link | `fly.toml` |
 | `WORKER_HEALTH_PORT` | `8081`: the worker's inner health port (§15.3); unset (development, e2e), none | `fly.toml` |
 | `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
-| `EMAIL_FROM` | `Pinch <hello@<the domain>>` | `fly.toml` |
+| `EMAIL_FROM` | `Pinch <hello@pinch.co.il>`, an address at the domain Resend verified | `fly.toml` |
 | `MONGODB_URI` | Atlas's `mongodb+srv://…`, with its own long password | secret |
 | `GEMINI_API_KEY` | The worker's key | secret |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A production OAuth client, redirect URI `<PUBLIC_URL>/api/auth/google/callback` | secret |
