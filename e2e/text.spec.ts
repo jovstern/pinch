@@ -21,7 +21,7 @@ test("paste a recipe's text, review the draft, save it with its nutrition", asyn
   // A text has no picture: the card shows the dish's emoji, the model's pick (D25).
   await expect(text).toContainText("🍝");
   await page.waitForTimeout(1000);
-  await text.getByRole("link", { name: "Review" }).click();
+  await text.getByRole("link", { name: "Ready to review" }).click();
 
   await expect(page.getByText("Pinch read this from the text you pasted")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from text)");

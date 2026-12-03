@@ -63,14 +63,16 @@ export function Toaster({ alwaysTop }: { alwaysTop: boolean }) {
           // link-like button, as in the wireframe, 44 px tall for a thumb (ui-craft); the close
           // button stays a small mark but takes 44 px of touch (the after: around it), inside the
           // top corner on the end side rather than astride the start one, with room kept for it
-          // (pe-8). Logical (end, start, pe), as every class (design §16.4).
+          // (pe-8). Logical (end, start, pe), as every class (design §16.4). The action is in the
+          // toast's own colour, underlined: green on a finished one, dark on the others. The
+          // accent read as an error on the green toast.
           // On a phone a description keeps to one line, so a toast covers less of the page (the
           // card says the rest).
           classNames: {
             toast: `shadow-sheet! text-sm! has-[[data-close-button]]:pe-8! max-[601px]:w-full! ${focusRing}`,
             title: "font-semibold!",
             description: "text-muted-foreground! max-md:line-clamp-1!",
-            actionButton: `h-11! bg-transparent! px-3! text-sm! font-semibold! text-primary! underline! underline-offset-4 ${focusRing}`,
+            actionButton: `h-11! bg-transparent! px-3! text-sm! font-semibold! text-inherit! underline! underline-offset-4 ${focusRing}`,
             closeButton: `start-auto! end-1.5! top-1.5! transform-none! after:absolute after:-inset-3.5 after:content-[''] ${focusRing}`,
           },
         }}

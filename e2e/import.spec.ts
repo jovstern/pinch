@@ -14,7 +14,7 @@ test("paste a link, review the draft, save it as a recipe", async ({ page }) => 
   // The fake extractor marks two fields it was unsure of (design §9).
   await expect(link).toContainText("Ready to review · ◆ 2 things to look at");
   await page.waitForTimeout(1000);
-  await link.getByRole("link", { name: "Review" }).click();
+  await link.getByRole("link", { name: "Ready to review" }).click();
 
   await expect(page.getByText("Pinch read this from YouTube")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from youtube)");

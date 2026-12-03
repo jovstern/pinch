@@ -44,7 +44,7 @@ test("with the box empty, its Pinch it sends the photos waiting", async ({ page 
 
   // The queue is left empty for the next test.
   await expect(card.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
-  await card.getByRole("link", { name: "Review" }).click();
+  await card.getByRole("link", { name: "Ready to review" }).click();
   await page.getByRole("button", { name: "Discard", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard draft" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add recipe" })).toBeVisible();

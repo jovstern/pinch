@@ -48,7 +48,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(item.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
     expect((await scan(page)).violations).toEqual([]);
 
-    await item.getByRole("link", { name: "Review" }).click();
+    await item.getByRole("link", { name: "Ready to review" }).click();
     // The review page first: until it's in, the card's own picture is on the page too.
     await expect(page.getByText("Pinch read this from Instagram")).toBeVisible();
     await expect(page.getByRole("presentation")).toBeVisible();

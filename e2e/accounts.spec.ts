@@ -40,7 +40,7 @@ for (const phone of [false, true]) {
       await page.getByRole("button", { name: "Pinch it" }).click();
       const card = page.getByRole("listitem").filter({ hasText: url.replace("https://www.", "") });
       await expect(card.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
-      await card.getByRole("link", { name: "Review" }).click();
+      await card.getByRole("link", { name: "Ready to review" }).click();
       await page.getByRole("button", { name: "Save to My recipes" }).click();
       const title = "Tomato pasta (from instagram)";
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

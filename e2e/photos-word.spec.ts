@@ -47,7 +47,7 @@ test("photos are photos on the queue card, the review, the recipe, its card and 
   if (shots) await page.screenshot({ path: `${shots}/queue-en.png` });
   await expect(card.getByText("1 photo", { exact: true })).toBeVisible();
 
-  await card.getByRole("link", { name: "Review" }).click();
+  await card.getByRole("link", { name: "Ready to review" }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from images)");
   if (shots) await page.screenshot({ path: `${shots}/review-en.png` });
   await expect(page.getByText("Pinch read this from your photos")).toBeVisible();
