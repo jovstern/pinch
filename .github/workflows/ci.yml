@@ -1,0 +1,42 @@
+# The gates on every PR, and a deploy when master passes them (design §15.3).
+name: CI
+
+# The deploy job holds FLY_API_TOKEN: nothing here needs to write to the repo.
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The server's tests make their own database on a MongoDB at localhost:27017.
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    # One deploy at a time: a second merge waits for the first.
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v5
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - run: flyctl deploy --remote-only
+        env:
+          # A deploy token for this app only (`fly tokens create deploy`).
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

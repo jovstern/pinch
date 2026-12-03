@@ -8,6 +8,7 @@ import { linksCollection } from "./db/links.ts";
 import { EXTRACTION } from "./extraction.ts";
 import { fakeExtract } from "./worker/fakeExtract.ts";
 import { geminiExtract } from "./worker/geminiExtract.ts";
+import { healthServer } from "./worker/health.ts";
 import { workLoop, type Extract } from "./worker/workLoop.ts";
 
 // The import worker: a process of its own, so a slow or crashing import never touches the API
@@ -39,9 +40,23 @@ const cache = { links: linksCollection(db), ...EXTRACTION[config.EXTRACTOR] };
 // limits (§4.3). A database error doesn't end it: each loop logs it and tries again (workLoop).
 const JOBS_AT_A_TIME = 2;
 const stop = new AbortController();
-const loops = Array.from({ length: JOBS_AT_A_TIME }, () =>
-  workLoop({ imports, cache, extract, logger, signal: stop.signal }),
+// When each loop last came round, for the health check (design §15.3).
+const lastRounds = Array.from({ length: JOBS_AT_A_TIME }, () => Date.now());
+const loops = lastRounds.map((_, i) =>
+  workLoop({
+    imports,
+    cache,
+    extract,
+    logger,
+    signal: stop.signal,
+    onRound: () => {
+      lastRounds[i] = Date.now();
+    },
+  }),
 );
+const health = config.WORKER_HEALTH_PORT
+  ? healthServer(() => lastRounds).listen(config.WORKER_HEALTH_PORT)
+  : undefined;
 logger.info({ extractor: config.EXTRACTOR, version: cache.version }, "worker started");
 
 // As the API: on SIGTERM, take no new jobs, finish the ones in hand, then close the database. A
@@ -50,4 +65,5 @@ await once(process, "SIGTERM");
 logger.info("SIGTERM: finishing the jobs in hand");
 stop.abort();
 await Promise.all(loops);
+health?.close();
 await client.close();

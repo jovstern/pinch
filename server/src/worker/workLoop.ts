@@ -52,12 +52,15 @@ type WorkLoopDeps = {
   logger: Logger;
   // Aborted on shutdown: the loop finishes the job in hand (or its idle wait), then stops.
   signal: AbortSignal;
+  // Called each time the loop comes round, for the worker's health check (health.ts).
+  onRound?: () => void;
 };
 
 // One job at a time: claim it, run it, claim the next. The worker runs two of these side by
 // side, so at most two jobs at a time (§4.3).
-export async function workLoop({ imports, cache, extract, logger, signal }: WorkLoopDeps) {
+export async function workLoop({ imports, cache, extract, logger, signal, onRound }: WorkLoopDeps) {
   while (!signal.aborted) {
+    onRound?.();
     try {
       const job = await claimNextImport(imports, new Date());
       if (job) {

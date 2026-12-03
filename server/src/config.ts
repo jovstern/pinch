@@ -12,6 +12,9 @@ const ConfigSchema = z.object({
   // trusting every hop would let anyone pick their IP.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   PORT: z.coerce.number().int().positive().default(3000),
+  // The worker's health check's inner port (design §15.3), set in fly.toml. Unset (development,
+  // e2e), there's none: two workers on one laptop would want the same port.
+  WORKER_HEALTH_PORT: z.coerce.number().int().positive().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   MONGODB_URI: z.string().default("mongodb://localhost:27017"),
   DB_NAME: z.string().default("pinch"),

@@ -1,9 +1,15 @@
 import type { Recipe } from "@pinch/shared";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { renderApp, renderInHebrew, testUser } from "../../test-utils.tsx";
 import { emptyRecipe } from "./recipeFormValues.ts";
+
+// The form and the tags sheet are lazy chunks: loaded once here, so no test's wait also has to
+// cover their first import, which a slow CI runner can take over a second to do.
+beforeAll(async () => {
+  await Promise.all([import("./RecipeForm.tsx"), import("./TagsSheet.tsx")]);
+});
 
 afterEach(() => {
   sessionStorage.clear();
@@ -103,7 +109,8 @@ test("more than 20 tags says so, and focuses Add tag, above the message", async 
   await userEvent.type(ingredient(1).getByLabelText("Ingredient"), "bread");
   await userEvent.type(screen.getByLabelText("Step 1"), "Toast the bread.");
   await userEvent.click(screen.getByRole("button", { name: "Add tag" }));
-  for (const tag of screen.getAllByRole("checkbox").slice(0, 21)) await userEvent.click(tag);
+  for (const tag of (await screen.findAllByRole("checkbox")).slice(0, 21))
+    await userEvent.click(tag);
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 

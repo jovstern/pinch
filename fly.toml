@@ -1,0 +1,56 @@
+# Pinch on Fly.io (design §15, D31): one image, two process groups, in Frankfurt beside Atlas.
+app = "pinch-recipes"
+primary_region = "fra"
+# Both processes shut down gracefully on SIGTERM only, and the worker finishes the jobs in hand,
+# each within its 150 s deadline: Fly's defaults (SIGINT, killed 5 s later) cut them off (S0).
+kill_signal = "SIGTERM"
+kill_timeout = 180
+
+[deploy]
+  # The indexes before the new code runs (§15.3). Rolling: each machine is replaced in place, as
+  # bluegreen's second set of machines would pass the Free plan's 3 (a few seconds' gap instead).
+  release_command = "npm run db:indexes"
+  strategy = "rolling"
+
+# The plain values; the secrets are set with `fly secrets set` (§15.2).
+[env]
+  TRUST_PROXY = "1"
+  PUBLIC_URL = "https://pinch-recipes.fly.dev"
+  GLOBAL_DAILY_IMPORTS = "100"
+  WORKER_HEALTH_PORT = "8081"
+
+[processes]
+  api = "node server/src/index.ts"
+  worker = "node server/src/worker.ts"
+
+# The API, always on: a cold start would cost the first page its LCP (§15.1).
+[http_service]
+  processes = ["api"]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  # A version that can't reach the database never takes traffic.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/ready"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+
+# The worker's own check, on an inner port (server/src/worker/health.ts).
+[checks.worker]
+  processes = ["worker"]
+  type = "http"
+  port = 8081
+  method = "GET"
+  path = "/health"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
