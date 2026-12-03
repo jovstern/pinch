@@ -2,7 +2,7 @@ import type { Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
 import { CloudOff, LoaderCircle, TriangleAlert } from "lucide-react";
-import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -260,14 +260,47 @@ function statusText(job: Import): ReactNode {
       // Back in the queue after a failed try (§4.3).
       return job.attempts === 0 ? i18next.t("imports.waiting") : i18next.t("imports.retryingSoon");
     case "processing":
-      if (job.step === "fetching") return i18next.t("imports.fetching");
-      if (job.step === "analyzing") return i18next.t("imports.analyzing");
-      return i18next.t("imports.working");
+      if (job.step === "fetching") return <WorkingText step={i18next.t("imports.fetching")} />;
+      if (job.step === "analyzing") return <WorkingText step={i18next.t("imports.analyzing")} />;
+      return <WorkingText step={i18next.t("imports.working")} />;
     case "ready":
       return <ReadyText count={countToLookAt(job)} />;
     case "failed":
       return failureReason(job.error);
   }
+}
+
+// While the worker has it, the shimmering line takes turns every 3 s: the real step, a line
+// picked at random (never the one before), the step again… (the user's call, 2026-12-03). A
+// screen reader gets the step only: the extra line is hidden from it, the step kept beside it.
+function WorkingText({ step }: { step: string }) {
+  const { t } = useTranslation();
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    let shown: string | null = null;
+    let previous: string | null = null;
+    const timer = setInterval(() => {
+      if (shown === null) {
+        const lines = t("imports.workingLines", { returnObjects: true });
+        const others = lines.filter((each) => each !== previous);
+        shown = others[Math.floor(Math.random() * others.length)] ?? null;
+        previous = shown;
+      } else {
+        shown = null;
+      }
+      setLine(shown);
+    }, 3000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [t]);
+  if (line === null) return step;
+  return (
+    <>
+      <span aria-hidden="true">{line}</span>
+      <span className="sr-only">{step}</span>
+    </>
+  );
 }
 
 // Why it failed: the worker's reason, kept in English, said in the page's language (design §16.7).

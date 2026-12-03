@@ -160,6 +160,18 @@ export const en = {
     fetching: "Fetching the video…",
     analyzing: "Reading the recipe…",
     working: "Working on it…",
+    // While the worker has it, the status line takes turns with these (WorkingText): what Pinch
+    // does to any recipe, never what's in this one (no onions it may not have).
+    workingLines: [
+      "Finding the ingredients…",
+      "Working out the amounts…",
+      "Writing down the steps…",
+      "Putting the steps in order…",
+      "Checking the times…",
+      "Choosing a name for it…",
+      "Picking its emoji…",
+      "Tidying it up…",
+    ],
     readyToReview: "Ready to review",
     thingsToLookAt_one: "1 thing to look at",
     thingsToLookAt_other: "{{count}} things to look at",
