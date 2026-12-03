@@ -15,7 +15,7 @@ kill_timeout = 180
 # The plain values; the secrets are set with `fly secrets set` (§15.2).
 [env]
   TRUST_PROXY = "1"
-  PUBLIC_URL = "https://pinch-recipes.fly.dev"
+  PUBLIC_URL = "https://pinch.co.il"
   GLOBAL_DAILY_IMPORTS = "100"
   WORKER_HEALTH_PORT = "8081"
 

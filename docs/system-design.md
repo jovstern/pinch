@@ -1107,6 +1107,12 @@ steps of §15.9.
   seconds and only online, so a chunk missing for good shows the page's error, not a loop; and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
   pages. An unknown `/api/…` is still the JSON 404. One origin, so the cookies, SameSite=Lax and
   CSRF work as in development (§8.3), with no CORS. In development Vite serves the client, as now.
+- **One address, `https://pinch.co.il`** (`PUBLIC_URL`): Fly holds certificates for it and for
+  `www`; their A records (at LiveDNS, the registrar, whose panel has no AAAA) point at the app's
+  shared IPv4. A
+  request to any other host (`www.pinch.co.il`, `pinch-recipes.fly.dev`) is a 308 to the same
+  path there, as the session cookie and Google's sign-in belong to one host; the health routes
+  answer on any host, as Fly's checks ask the machine by its own address.
 - **Always on:** the API doesn't stop when idle; a cold start would cost the first page its LCP,
   and the worker must run anyway to take jobs.
 
@@ -1119,7 +1125,7 @@ runs, never in the repo.
 |---|---|---|
 | `NODE_ENV` | `production`: Secure cookies, the client served, no `pino-pretty` | The image (`Dockerfile`) |
 | `TRUST_PROXY` | `1`: Fly's proxy, one hop, adds the browser's IP to `X-Forwarded-For` | `fly.toml` |
-| `PUBLIC_URL` | `https://<the domain>`: Google's redirect and the reset link | `fly.toml` |
+| `PUBLIC_URL` | `https://pinch.co.il`: the one address (§15.1), Google's redirect and the reset link | `fly.toml` |
 | `WORKER_HEALTH_PORT` | `8081`: the worker's inner health port (§15.3); unset (development, e2e), none | `fly.toml` |
 | `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
 | `EMAIL_FROM` | `Pinch <hello@<the domain>>` | `fly.toml` |

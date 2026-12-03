@@ -292,8 +292,8 @@ which it needs.
       180`), the API's check on `/api/ready`, the worker's health port; `ci.yml` (the gates on
       every PR, deploy on `master`). The first deploy, on `pinch-recipes.fly.dev`: sign up and a
       real YouTube link work there
-- [ ] D3 The domain: `PUBLIC_URL` and Google's production redirect. Needs the domain and its
-      certificate
+- [x] D3 The domain, `pinch.co.il`: `PUBLIC_URL`, its certificates (and `www`'s), every other
+      host sent there (308), Google's production redirect
 - [ ] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and
       `/reset`, their rate limits, every session ended; `email.ts` (Resend through `fetch`, a
       fake in tests), the email in the account's language (design §16.7). Needs Resend and the domain verified
