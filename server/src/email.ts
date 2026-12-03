@@ -13,7 +13,7 @@ export type Email = { to: string; subject: string; text: string; html: string };
 export type SendEmail = (email: Email) => Promise<void>;
 
 // Resend when the config has its key. Without one nothing is sent: in development the email is
-// logged instead, link and all, so a reset can be tried on the laptop.
+// logged instead, link and all, so a reset can be tried on the laptop; elsewhere a warning, once.
 export function sendEmailFromConfig(config: Config, logger: Logger): SendEmail | undefined {
   const apiKey = config.RESEND_API_KEY;
   if (apiKey) return (email) => sendWithResend(apiKey, config.EMAIL_FROM, email);
@@ -23,6 +23,9 @@ export function sendEmailFromConfig(config: Config, logger: Logger): SendEmail |
       return Promise.resolve();
     };
   }
+  // In production a missing key would otherwise go unnoticed: every reset answers 202, and no
+  // email ever leaves.
+  logger.warn("no RESEND_API_KEY: password reset emails won't be sent");
   return undefined;
 }
 

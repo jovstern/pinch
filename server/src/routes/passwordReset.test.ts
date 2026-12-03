@@ -22,8 +22,9 @@ const app = createApp({
   logger: pino({ level: "silent" }),
   db,
   secureCookies: false,
-  // Pinned mid-minute, as auth.test.ts's, so a run can't split its tries over two counts.
-  now: () => new Date("2026-11-11T10:05:30Z"),
+  // Pinned mid-minute, so a run can't split its tries over two counts; in the future, so the TTL
+  // index can't delete a count during a test.
+  now: () => new Date("2099-01-01T10:05:30Z"),
   sendEmail: (email) => {
     sent.push(email);
     return Promise.resolve();

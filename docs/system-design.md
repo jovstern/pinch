@@ -736,8 +736,8 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 - **Delete account (D54):** in the avatar's menu, above Log out. It asks first, an AlertDialog
   that counts the recipes going with it ("Delete your account and all 12 recipes? This can't be
   undone."), and has no Undo. `DELETE /api/auth/me` deletes everything the account owns: its
-  sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5) and daily
-  counts, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
+  sessions, recipes, imports (with their photos: they're in the documents, §4.1, §5), daily
+  counts and reset link, then the account. Not the shared `links` cache (§4.6), which has no owner, nor the
   global cap's count (D30). No transaction (D9), so the order keeps a failure midway safe: the
   sessions first, so a request that starts after it adds nothing; the account last, so until
   then it can still log in and delete again; then the sessions again, for a login made meanwhile
