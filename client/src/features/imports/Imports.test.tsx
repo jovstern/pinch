@@ -6,7 +6,7 @@ import {
   type Import,
 } from "@pinch/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { Direction } from "radix-ui";
@@ -14,6 +14,7 @@ import { MemoryRouter } from "react-router";
 import { pageIsRtl } from "../../i18n.ts";
 import { inHebrew, renderApp, renderInHebrew, toastTitled } from "../../test-utils.tsx";
 import { ImportList } from "./ImportList.tsx";
+import { en } from "../../locales/en.ts";
 import { pollInterval } from "./importQueries.ts";
 import { LazyPasteHelp } from "./LazyPasteHelp.tsx";
 import { PhotosDialog } from "./PhotosDialog.tsx";
@@ -245,6 +246,27 @@ test("while a link is worked on, its status is asked again until it's ready to r
 });
 
 // The shimmer itself is CSS (globals.css), still under reduced motion: here, which lines have it.
+// Only the interval is faked: the queue's poll and Testing Library's waits keep real time.
+test("while the worker has it, the step, then each extra line once, the step kept for a screen reader", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  stubApi([[importOf({ status: "processing", attempts: 1, step: "analyzing" })]]);
+  renderApp("/");
+
+  const status = await screen.findByText("Reading the recipe…");
+  const lines = en.imports.workingLines;
+  const shown: string[] = [];
+  for (let tick = 0; tick < lines.length; tick += 1) {
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    const line = within(status).getByText((_text, element) => element?.ariaHidden === "true");
+    shown.push(line.textContent);
+    expect(within(status).getByText("Reading the recipe…")).toHaveClass("sr-only");
+  }
+  // Every line once, and the step never back in their place.
+  expect(shown.toSorted()).toEqual([...lines].sort());
+});
+
 test("a status shimmers while the worker has the import, and not while it waits", async () => {
   stubApi([
     [

@@ -2,7 +2,7 @@ import type { Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
 import { CloudOff, TriangleAlert } from "lucide-react";
-import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -240,14 +240,57 @@ function statusText(job: Import): ReactNode {
       // Back in the queue after a failed try (§4.3).
       return job.attempts === 0 ? i18next.t("imports.waiting") : i18next.t("imports.retryingSoon");
     case "processing":
-      if (job.step === "fetching") return i18next.t("imports.fetching");
-      if (job.step === "analyzing") return i18next.t("imports.analyzing");
-      return i18next.t("imports.working");
+      if (job.step === "fetching") return <WorkingText step={i18next.t("imports.fetching")} />;
+      if (job.step === "analyzing") return <WorkingText step={i18next.t("imports.analyzing")} />;
+      return <WorkingText step={i18next.t("imports.working")} />;
     case "ready":
       return <ReadyText id={job.id} count={countToLookAt(job)} />;
     case "failed":
       return failureReason(job.error);
   }
+}
+
+// While the worker has it, the shimmering line shows the real step, then every 3 s one of the
+// extra lines, shuffled, each once until all have shown, then shuffled again (never the same
+// twice in a row); the step doesn't
+// come back (the user's calls, 2026-12-03). A screen reader gets the step only: the extra line is
+// hidden from it, the step kept beside it.
+function WorkingText({ step }: { step: string }) {
+  const { t } = useTranslation();
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    let order: string[] = [];
+    let previous: string | undefined;
+    const timer = setInterval(() => {
+      if (order.length === 0) {
+        order = shuffled(t("imports.workingLines", { returnObjects: true }));
+        // A new round doesn't start with the line the last one ended on.
+        if (order.at(-1) === previous) order.unshift(order.pop() as string);
+      }
+      previous = order.pop();
+      setLine(previous ?? null);
+    }, 3000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [t]);
+  if (line === null) return step;
+  return (
+    <>
+      <span aria-hidden="true">{line}</span>
+      <span className="sr-only">{step}</span>
+    </>
+  );
+}
+
+// A copy in a random order (Fisher–Yates).
+function shuffled<T>(items: readonly T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+  }
+  return copy;
 }
 
 // Why it failed: the worker's reason, kept in English, said in the page's language (design §16.7).
