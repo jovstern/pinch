@@ -47,7 +47,7 @@ export const he: Translation<typeof en> = {
   },
   explore: {
     comingSoon: "בקרוב",
-    willBe: "המתכונים שנשמרים ב\u2011Pinch, הטובים ביותר קודם, להעתקה אל המתכונים שלי.",
+    willBe: "כל המתכונים שנשמרים ב\u2011Pinch, הטובים ביותר קודם, להעתקה אל המתכונים שלי.",
   },
   auth: {
     logInTitle: "התחברות",
@@ -152,8 +152,6 @@ export const he: Translation<typeof en> = {
     thingsToLookAt_one: "דבר אחד לבדוק",
     thingsToLookAt_other: "{{count}} דברים לבדוק",
     didntWork: "זה לא עבד.",
-    review: "לבדוק",
-    cooking: "בהכנה…",
     dismiss: "להסיר",
     dismissing: "הסרה…",
     retry: "לנסות שוב",

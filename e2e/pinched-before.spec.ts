@@ -13,7 +13,7 @@ test("a link already in My recipes, pasted again, points to the recipe", async (
 
   const reel = page.getByRole("listitem").filter({ hasText: "instagram.com/reel/e2e-again" });
   await expect(reel.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
-  await reel.getByRole("link", { name: "Review" }).click();
+  await reel.getByRole("link", { name: "Ready to review" }).click();
   await page.getByLabel("Title").fill("Pasta pinched twice");
   await page.getByRole("button", { name: "Save to My recipes" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Pasta pinched twice" })).toBeVisible();

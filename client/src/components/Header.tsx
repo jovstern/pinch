@@ -79,6 +79,7 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
         className="group flex min-h-11 items-center justify-self-start [grid-area:logo] focus-visible:outline-none!"
       >
         <Logo
+          markOnPhone
           fetchPriority="low"
           className="h-7 rounded-sm group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring md:h-8"
         />

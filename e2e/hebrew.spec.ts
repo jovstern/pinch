@@ -50,7 +50,7 @@ test.describe("signed in, in Hebrew", () => {
     expect((await scan(page)).violations).toEqual([]);
 
     // The draft's review page, with its picture (as a11y.spec.ts's, in English).
-    await item.getByRole("link", { name: "לבדוק" }).click();
+    await item.getByRole("link", { name: "מוכן לבדיקה" }).click();
     await expect(page.getByText("Pinch קרא את זה מ\u2011Instagram")).toBeVisible();
     await expect(page.getByRole("presentation")).toBeVisible();
     expect((await scan(page)).violations).toEqual([]);
