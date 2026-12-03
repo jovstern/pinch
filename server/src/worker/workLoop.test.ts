@@ -413,6 +413,25 @@ test("the loop goes on after a database error, and runs the job once it can", as
   await loop;
 });
 
+test("the loop says each time it comes round, for the worker's health check", async () => {
+  const stop = new AbortController();
+  let rounds = 0;
+  const loop = workLoop({
+    imports,
+    cache,
+    extract: extractNow,
+    logger,
+    signal: stop.signal,
+    onRound: () => {
+      rounds++;
+    },
+  });
+  // Idle, it comes round every second.
+  await expect.poll(() => rounds, { timeout: 3000 }).toBeGreaterThan(1);
+  stop.abort();
+  await loop;
+});
+
 // The shared answers (design §4.6, D28): a link anyone pinched before is copied, not read again.
 const key = "youtube:abc";
 const picture = {

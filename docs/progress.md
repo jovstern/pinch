@@ -287,10 +287,11 @@ which it needs.
       helmet's CSP with the inline script's hash computed at start and `img-src` for the avatar
       and the chosen photos (§15.4, moved here from D3: the served page needs them to run);
       tested with a built folder. The Dockerfile, which builds the client, came with S0
-- [ ] D2 Fly: `fly.toml` (two process groups, the release command, blue-green, `kill_signal =
-      "SIGTERM"` and `kill_timeout = 180`), the API's check
-      on `/api/ready`, the worker's health port; `ci.yml` (the gates on every PR, deploy on
-      `master`). Needs `FLY_API_TOKEN` and the secrets; the first deploy, on `*.fly.dev`
+- [x] D2 Fly: `fly.toml` (two process groups, the release command, a rolling deploy, as
+      blue-green passes the Free plan's 3 machines, `kill_signal = "SIGTERM"` and `kill_timeout =
+      180`), the API's check on `/api/ready`, the worker's health port; `ci.yml` (the gates on
+      every PR, deploy on `master`). The first deploy, on `pinch-recipes.fly.dev`: sign up and a
+      real YouTube link work there
 - [ ] D3 The domain: `PUBLIC_URL` and Google's production redirect. Needs the domain and its
       certificate
 - [ ] P1 Password reset, the API: `passwordResets` and its indexes, `POST /api/auth/forgot` and

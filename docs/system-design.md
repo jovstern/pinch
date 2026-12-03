@@ -833,7 +833,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | D32 | The database is **MongoDB Atlas, the free M0 tier**, in the region of the machines; indexes made by the release command | Everything Pinch uses works on M0: TTL, partial, unique and sparse indexes, the text index (`$text`, not Atlas Search), the collation index, aggregation; it's free and run for us | Mongo in a container on Fly (a volume, backups and upgrades are ours); a paid tier from day one (Flex, if 512 MB is ever outgrown, §11) |
 | D33 | **Password reset by email**, sent through **Resend** from the user's domain; the link's token is kept as a session's (its hash), lasts an hour, works once, and ends every session; a Google-only account may set a password this way (§8.3) | Without it a forgotten password loses the account; the email proves the inbox, which is also why a Google account may use it; Resend's free tier (3,000 a month, 100 a day) is far above Pinch's need, and its API is one `fetch` | SendGrid (more setup for one kind of email); Postmark (a smaller free tier); Amazon SES (cheapest at scale, but an AWS account, IAM and leaving its sandbox); sign-in links by email instead of passwords (every sign-in waits on an email) |
 | D34 | Cloud IPs: a **spike first** (S0) runs real links from Fly. If the platforms block it, the planned default is **(b)**: a blocked download falls back to the caption, and a blocked post asks the user to paste its text; **(c)**, a residential proxy for `yt-dlp`, only with the user's yes (§15.6) | Instagram, Facebook and YouTube often block datacenter IPs; measuring first means the plan changes only if it must, as in M0; (b) costs nothing and uses the fallback §1 already promises | A logged-in account's cookies in `yt-dlp` (against the terms, the account gets banned, a secret that expires); the worker on a computer at home (always on, ours to run); a proxy from day one (it costs money before we know it's needed) |
-| D35 | **A merge deploys:** GitHub Actions runs the gates on every PR and on `master`, then `flyctl deploy` with the user's `FLY_API_TOKEN`; blue-green, so a failed health check keeps the old version. Claude never deploys or touches production | The user already reads and merges every PR, so the merge is the release; the gates run on a clean machine too, not only the laptop | Deploying by hand (forgotten, or from a dirty checkout); a staging app (twice the cost for one user's POC) |
+| D35 | **A merge deploys:** GitHub Actions runs the gates on every PR and on `master`, then `flyctl deploy` with the user's `FLY_API_TOKEN`; a failed health check stops the deploy (rolling, §15.3). Claude never deploys or touches production | The user already reads and merges every PR, so the merge is the release; the gates run on a clean machine too, not only the laptop | Deploying by hand (forgotten, or from a dirty checkout); a staging app (twice the cost for one user's POC) |
 | D36 | Security headers with **`helmet`**, already on every answer, now on the pages too; its CSP allows the inline script by a hash the API computes at start from the `index.html` it serves (§15.4) | helmet is already in the code (node-api.md) and its defaults are right; a hash from the served file can't drift from the script | Headers by hand (more lines to get right); moving the script to a file (a round trip on every page's LCP, the reason it's inline); `'unsafe-inline'` (no protection) |
 | D37 | Monitoring: Fly's logs (pino JSON) and its free Grafana dashboards; a warning log at 80% of the global cap; optional free alerts: UptimeRobot on `/api/ready`, Healthchecks.io pinged by the worker (§15.5) | Enough to see errors and know when something stops, at no cost and with almost no code | Sentry (an SDK in both processes and the client, for one household's traffic); log shipping to a paid service |
 | D38 | Backups: a nightly GitHub Actions job `mongodump`s Atlas, encrypts the archive with `age` to the user's public key, and keeps it 14 days as a workflow artifact | M0 has no backups; the repo is public, so only an encrypted file may sit in it, and only the user's own machine can decrypt it | No backups (accepted only until O1); a paid Atlas tier for its snapshots; a Fly volume and a scheduled machine (more parts) |
@@ -871,7 +871,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | M0 has no backups | The nightly encrypted dump (D38) |
 | M0 limits operations a second (about 100) and connections (500) | Far above one household's use; the worker's idle poll is one query a second per loop |
 | Atlas must accept Fly's machines, which have no fixed IP, so its access list is open (`0.0.0.0/0`) | A long random password in the URI, TLS always; a static egress IP from Fly later, if wanted (paid) |
-| A merge ships a bad change | The gates first; blue-green with health checks; roll back with `fly deploy --image <the previous image>` or a revert |
+| A merge ships a bad change | The gates first; health checks stop a deploy; roll back with `fly deploy --image <the previous image>` or a revert |
 | Someone uses up Resend's 100 emails a day with Forgot password | Rate limits per IP and per email; a reset may fail for the rest of that day: accepted |
 | `yt-dlp` falls behind the platforms | Its version is pinned in the Dockerfile and bumped by a PR when imports start failing |
 | A Hebrew string reads as a translation, or is wrong | Claude drafts, the user (a native speaker) reads every string in its PR; the copy rules (§16.9) |
@@ -1120,6 +1120,7 @@ runs, never in the repo.
 | `NODE_ENV` | `production`: Secure cookies, the client served, no `pino-pretty` | The image (`Dockerfile`) |
 | `TRUST_PROXY` | `1`: Fly's proxy, one hop, adds the browser's IP to `X-Forwarded-For` | `fly.toml` |
 | `PUBLIC_URL` | `https://<the domain>`: Google's redirect and the reset link | `fly.toml` |
+| `WORKER_HEALTH_PORT` | `8081`: the worker's inner health port (§15.3); unset (development, e2e), none | `fly.toml` |
 | `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
 | `EMAIL_FROM` | `Pinch <hello@<the domain>>` | `fly.toml` |
 | `MONGODB_URI` | Atlas's `mongodb+srv://…`, with its own long password | secret |
@@ -1133,7 +1134,11 @@ runs, never in the repo.
 - **`fly.toml`:** `[processes]` `api` and `worker`; `[http_service]` for `api` only (port 3000,
   HTTPS forced, one machine always running); `[deploy]` `release_command = "npm run
   db:indexes"`, so a deploy that adds an index makes it before the new code runs, and
-  `strategy = "bluegreen"`: the new machines must pass their checks before the old ones stop.
+  `strategy = "rolling"`: each machine is replaced in place and must pass its check, and a
+  failed one stops the deploy. Blue-green would start a second set of machines beside the old
+  ones, past the Free plan's 3 machines (D2 found this); the cost is a few seconds' gap on a
+  deploy. One `api` machine: Fly's first deploy adds a second for high availability, scaled back
+  with `fly scale count api=1`.
   `kill_signal = "SIGTERM"` and `kill_timeout = 180`: Fly stops a machine with SIGINT and kills
   it 5 s later by default, but both processes shut down gracefully on SIGTERM only, and the
   worker finishes the jobs in hand, each within its 150 s deadline (§4.3; S0 found the worker
@@ -1141,8 +1146,10 @@ runs, never in the repo.
 - **Health checks:** the API's is Fly's HTTP check on `/api/ready` every 15 s, so a version that
   can't reach the database never takes traffic. The worker has no port to the world, so it
   answers its own check on an inner one (`WORKER_HEALTH_PORT`, 8081): `GET /health` is 200 while
-  each of its loops has gone round in the last 3 minutes (an attempt ends within 150 s, §4.3),
-  else 503; a dozen lines of `node:http`. A worker that exits is started again by Fly.
+  each of its loops has gone round in the last 5 minutes (an attempt almost always ends within
+  150 s, §4.3, but Gemini's upload of a video isn't under its deadline), else 503; a dozen lines
+  of `node:http`. A failing check restarts nothing: it shows in `fly checks list` and stops a
+  deploy. A worker that exits is started again by Fly.
 - **On merge:** `.github/workflows/ci.yml` runs on every PR and every push to `master`:
   `npm ci` and `npm run check`, with a MongoDB service container for the server's tests. On
   `master`, once they pass, it runs `flyctl deploy --remote-only` with the `FLY_API_TOKEN`
