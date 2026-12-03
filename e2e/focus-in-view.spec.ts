@@ -43,7 +43,7 @@ test.describe("on a short screen", () => {
     const review = page
       .getByRole("listitem")
       .filter({ hasText: "e2e-focus-two" })
-      .getByRole("link", { name: "Review" });
+      .getByRole("link", { name: "Ready to review" });
     await tabTo(page, review);
     await page.keyboard.press("Shift+Tab");
     await review.evaluate((link) => {

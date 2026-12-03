@@ -47,7 +47,7 @@ test("photos are photos on the queue card, the review, the recipe, its card and 
   if (shots) await page.screenshot({ path: `${shots}/queue-en.png` });
   await expect(card.getByText("1 photo", { exact: true })).toBeVisible();
 
-  await card.getByRole("link", { name: "Review" }).click();
+  await card.getByRole("link", { name: "Ready to review" }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from images)");
   if (shots) await page.screenshot({ path: `${shots}/review-en.png` });
   await expect(page.getByText("Pinch read this from your photos")).toBeVisible();
@@ -83,7 +83,7 @@ test("in Hebrew, a draft from photos says it was read from the photos", async ({
     .getByRole("listitem")
     .filter({ hasText: "Tomato pasta (from images)" });
   await expect(card.getByText("מוכן לבדיקה")).toBeVisible({ timeout: 15_000 });
-  await card.getByRole("link", { name: "לבדוק" }).click();
+  await card.getByRole("link", { name: "מוכן לבדיקה" }).click();
   await expect(page.getByLabel("שם המתכון")).toHaveValue("Tomato pasta (from images)");
   if (shots) await page.screenshot({ path: `${shots}/review-he.png` });
   await expect(page.getByText("Pinch קרא את זה מהתמונות")).toBeVisible();

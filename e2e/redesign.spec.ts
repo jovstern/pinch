@@ -18,8 +18,9 @@ for (const phone of [false, true]) {
       await page.waitForTimeout(500);
       await page.getByRole("button", { name: "Pinch it" }).click();
       const card = page.getByRole("listitem").filter({ hasText: url.replace("https://www.", "") });
-      // While it cooks, the card's one action says so (ImportList).
-      await expect(card.getByRole("button", { name: "Cooking…" })).toBeDisabled();
+      // While it cooks, the card has no action: its status line says what's happening.
+      await expect(card).toBeVisible();
+      await expect(card.getByRole("button")).toHaveCount(0);
 
       const toast = page
         .getByRole("listitem")

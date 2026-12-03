@@ -238,7 +238,7 @@ test("while a link is worked on, its status is asked again until it's ready to r
   expect(await screen.findByText("Working on it…")).toBeInTheDocument();
   // The 2 s poll, with time to spare.
   expect(await screen.findByText("Ready to review", {}, { timeout: 3000 })).toBeInTheDocument();
-  const review = screen.getByRole("link", { name: "Review" });
+  const review = screen.getByRole("link", { name: "Ready to review" });
   expect(review).toHaveAttribute("href", "/imports/6650a1b2c3d4e5f600000001");
   // Nothing left cooking.
   expect(screen.getByRole("heading", { name: "1 ready" })).toBeInTheDocument();
@@ -278,14 +278,15 @@ test("an empty queue shows the field alone", async () => {
   expect(screen.queryByText(/^Cooking…/)).not.toBeInTheDocument();
 });
 
-test("one still cooking shows a disabled Cooking… where Review will be", async () => {
+test("one still cooking has no button and no link: its status line says what's happening", async () => {
   stubApi([[importOf({ status: "processing", attempts: 1, step: "fetching" })]]);
   renderApp("/");
 
   expect(await screen.findByText("Fetching the video…")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "1 in progress" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Cooking…" })).toBeDisabled();
-  expect(screen.queryByRole("link", { name: "Review" })).not.toBeInTheDocument();
+  const card = screen.getByRole("listitem");
+  expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+  expect(within(card).queryByRole("link")).not.toBeInTheDocument();
 });
 
 test("a ready one is named by its draft's title, and counted in the heading", async () => {
@@ -295,7 +296,9 @@ test("a ready one is named by its draft's title, and counted in the heading", as
   expect(
     await screen.findByRole("heading", { name: "1 ready · 1 in progress" }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Review" })).toHaveAccessibleDescription("Tomato pasta");
+  expect(screen.getByRole("link", { name: "Ready to review" })).toHaveAccessibleDescription(
+    "Tomato pasta",
+  );
 });
 
 test("the first two cards' pictures load at once, first; the rest when near the screen", async () => {
@@ -442,9 +445,9 @@ test("a ready one counts its things to look at", async () => {
   stubApi([[importOf({ status: "ready", draft: { ...draft, uncertain } })]]);
   renderApp("/");
 
-  expect(await screen.findByText(/Ready to review/)).toHaveTextContent(
-    "Ready to review · ◆ 2 things to look at",
-  );
+  expect(
+    (await screen.findByRole("link", { name: "Ready to review" })).closest("p"),
+  ).toHaveTextContent("Ready to review · ◆ 2 things to look at");
 });
 
 test("when the queue can't load, Try again asks again", async () => {
@@ -1375,8 +1378,9 @@ test("in Hebrew, one ready, two in progress and one failed", async () => {
   ).toBeInTheDocument();
   expect(screen.getByText("קריאת המתכון…")).toBeInTheDocument();
   expect(screen.getByText("בהמתנה…")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "לבדוק" })).toHaveAccessibleDescription("Tomato pasta");
-  expect(screen.getAllByRole("button", { name: "בהכנה…" })[0]).toBeDisabled();
+  expect(screen.getByRole("link", { name: "מוכן לבדיקה" })).toHaveAccessibleDescription(
+    "Tomato pasta",
+  );
   // A link's card: named by its site, which stays in English; the link reads left to right.
   expect(screen.getAllByText("קישור מ\u2011Instagram")[0]).toHaveAttribute("dir", "auto");
   expect(screen.getAllByText(reel)[0]).toHaveAttribute("dir", "ltr");
@@ -1390,7 +1394,9 @@ test("in Hebrew, a ready one counts its things to look at", async () => {
   stubApi([[importOf({ status: "ready", draft: { ...draft, uncertain } })]]);
   await renderInHebrew("/");
 
-  expect(await screen.findByText(/מוכן לבדיקה/)).toHaveTextContent("מוכן לבדיקה · ◆ 2 דברים לבדוק");
+  expect((await screen.findByRole("link", { name: "מוכן לבדיקה" })).closest("p")).toHaveTextContent(
+    "מוכן לבדיקה · ◆ 2 דברים לבדוק",
+  );
 });
 
 test("in Hebrew, a failure is said by its reason's key, and one it doesn't know as it came", async () => {

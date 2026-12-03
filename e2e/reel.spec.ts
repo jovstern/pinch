@@ -14,7 +14,7 @@ test("paste a reel, review the draft with its picture, save it, cook it", async 
   const reel = page.getByRole("listitem").filter({ hasText: "instagram.com/reel/e2e-pasta" });
   await expect(reel.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(1000);
-  await reel.getByRole("link", { name: "Review" }).click();
+  await reel.getByRole("link", { name: "Ready to review" }).click();
 
   await expect(page.getByText("Pinch read this from Instagram")).toBeVisible();
   await expect(page.getByRole("presentation")).toBeVisible();
@@ -59,7 +59,7 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
   // By its count: once ready, the card is named by the draft's title.
   const shots = page.getByRole("listitem").filter({ hasText: "1 photo" });
   await expect(shots.getByText("Ready to review")).toBeVisible({ timeout: 15_000 });
-  await shots.getByRole("link", { name: "Review" }).click();
+  await shots.getByRole("link", { name: "Ready to review" }).click();
 
   await expect(page.getByText("Pinch read this from your photos")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from images)");

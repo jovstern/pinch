@@ -1,7 +1,7 @@
 import type { Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
-import { CloudOff, LoaderCircle, TriangleAlert } from "lucide-react";
+import { CloudOff, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -9,7 +9,6 @@ import { EmptyState } from "../../components/EmptyState.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { TryAgainButton } from "../../components/TryAgainButton.tsx";
-import { Button } from "../../components/ui/Button.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { platformNames } from "../../lib/platformNames.ts";
@@ -175,33 +174,14 @@ function Picture({ job, eager }: { job: Import; eager: boolean }) {
   );
 }
 
-// One action in one place (pass-02 §13): while it cooks, a disabled "Cooking…" stands where
-// Review will be, so the place is learned before it can be used.
+// Only a failed or stuck card has buttons (Retry, Dismiss). A ready one's "Ready to review" is
+// its link (ReadyText), and one still cooking has none: its status line says what's happening.
 function Action({ job, focusPasteBox }: { job: Import; focusPasteBox: () => void }) {
-  const { t } = useTranslation();
-  if (job.status === "failed" || job.stalled) {
-    return (
-      <Suspense fallback={<div className="mt-2 h-11 md:mt-0" />}>
-        <ImportActions job={job} focusPasteBox={focusPasteBox} />
-      </Suspense>
-    );
-  }
+  if (job.status !== "failed" && !job.stalled) return null;
   return (
-    <div className="mt-2 flex justify-end md:mt-0">
-      {job.status === "ready" ? (
-        <Button asChild variant="outline">
-          <Link to={`/imports/${job.id}`} aria-describedby={`import-${job.id}`}>
-            {t("imports.review")}
-          </Link>
-        </Button>
-      ) : (
-        // Disabled, so out of the tab order: the status line says what's happening.
-        <Button type="button" variant="outline" disabled aria-describedby={`import-${job.id}`}>
-          <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-          {t("imports.cooking")}
-        </Button>
-      )}
-    </div>
+    <Suspense fallback={<div className="mt-2 h-11 md:mt-0" />}>
+      <ImportActions job={job} focusPasteBox={focusPasteBox} />
+    </Suspense>
   );
 }
 
@@ -264,7 +244,7 @@ function statusText(job: Import): ReactNode {
       if (job.step === "analyzing") return i18next.t("imports.analyzing");
       return i18next.t("imports.working");
     case "ready":
-      return <ReadyText count={countToLookAt(job)} />;
+      return <ReadyText id={job.id} count={countToLookAt(job)} />;
     case "failed":
       return failureReason(job.error);
   }
@@ -277,13 +257,23 @@ function failureReason(error: string | undefined): ReactNode {
 }
 
 // "Ready to review · ◆ 3 things to look at" (design §14): the ◆ is the editor's mark, in its
-// colour; the words say it without either.
-function ReadyText({ count }: { count: number }) {
+// colour; the words say it without either. "Ready to review" is the link to the review page,
+// underlined, its touch area 44 px tall (the after:) around a line of text.
+function ReadyText({ id, count }: { id: string; count: number }) {
   const { t } = useTranslation();
-  if (count === 0) return t("imports.readyToReview");
+  const link = (
+    <Link
+      to={`/imports/${id}`}
+      aria-describedby={`import-${id}`}
+      className="relative underline underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+    >
+      {t("imports.readyToReview")}
+    </Link>
+  );
+  if (count === 0) return link;
   return (
     <>
-      {t("imports.readyToReview")} ·{" "}
+      {link} ·{" "}
       <span className="font-normal text-muted-foreground">
         <span aria-hidden="true" className="text-check-mark">
           ◆
