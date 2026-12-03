@@ -22,6 +22,8 @@ const app = createApp({
   // In production the API serves the client's build too, one origin (design §15.1).
   clientDir:
     config.NODE_ENV === "production" ? join(import.meta.dirname, "../../client/dist") : undefined,
+  // In production, one address: PUBLIC_URL's (design §15.1).
+  canonicalHost: config.NODE_ENV === "production" ? new URL(config.PUBLIC_URL).host : undefined,
 });
 
 const server = app.listen(config.PORT, (error) => {

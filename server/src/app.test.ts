@@ -159,3 +159,30 @@ test("the CSP allows the avatar's Google picture and the chosen photos' blob: co
     "img-src 'self' data: blob: https://*.googleusercontent.com",
   );
 });
+
+test("with a canonical host, another host is sent there, path, query and method kept", async () => {
+  const appOnDomain = createApp({ logger, db, canonicalHost: "pinch.co.il" });
+
+  const page = await request(appOnDomain).get("/recipes?q=soup").set("host", "www.pinch.co.il");
+  expect(page.status).toBe(308);
+  expect(page.headers.location).toBe("https://pinch.co.il/recipes?q=soup");
+
+  const post = await request(appOnDomain)
+    .post("/api/auth/login")
+    .set("host", "pinch-recipes.fly.dev");
+  expect(post.status).toBe(308);
+  expect(post.headers.location).toBe("https://pinch.co.il/api/auth/login");
+});
+
+test("with a canonical host, that host and the health routes are answered as they are", async () => {
+  const appOnDomain = createApp({ logger, db, canonicalHost: "pinch.co.il" });
+
+  expect((await request(appOnDomain).get("/api/nope").set("host", "pinch.co.il")).status).toBe(404);
+  // Fly's checks ask the machine by its own address.
+  expect(
+    (await request(appOnDomain).get("/api/health").set("host", "172.19.0.2:3000")).status,
+  ).toBe(200);
+  expect((await request(appOnDomain).get("/api/ready").set("host", "172.19.0.2:3000")).status).toBe(
+    200,
+  );
+});

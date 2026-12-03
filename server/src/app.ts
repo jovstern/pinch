@@ -24,6 +24,8 @@ import { requireUser } from "./requireUser.ts";
 // shared cache is known to be free (EXTRACTION, design §4.6). google: Google sign-in, when configured
 // (googleFromConfig; tests pass a fake exchange). clientDir: the client's build, which the API
 // serves in production (design §15.1); without it (development and tests) Vite serves the client.
+// canonicalHost: the one host the app answers on (PUBLIC_URL's, in production); any other is
+// sent there.
 type AppDeps = {
   logger: Logger;
   db: Db;
@@ -34,6 +36,7 @@ type AppDeps = {
   extractionVersion?: string;
   google?: Google;
   clientDir?: string;
+  canonicalHost?: string;
 };
 
 // Builds the app without listening, so tests can call it with Supertest (node-api.md).
@@ -47,6 +50,7 @@ export function createApp({
   extractionVersion = EXTRACTION.gemini.version,
   google,
   clientDir,
+  canonicalHost,
 }: AppDeps) {
   const app = express();
   app.set("trust proxy", trustProxy);
@@ -84,6 +88,22 @@ export function createApp({
       customLogLevel: (_req, res, error) => (error || res.statusCode >= 500 ? "error" : "info"),
     }),
   );
+  // One address (design §15.1): www and the *.fly.dev name go to the domain, with the path, as a
+  // session cookie and Google's sign-in belong to one host. 308 keeps the method. Not the health
+  // routes: Fly's checks don't ask by the domain.
+  if (canonicalHost) {
+    app.use((req, res, next) => {
+      if (
+        req.get("host") === canonicalHost ||
+        req.path === "/api/health" ||
+        req.path === "/api/ready"
+      ) {
+        next();
+        return;
+      }
+      res.redirect(308, `https://${canonicalHost}${req.originalUrl}`);
+    });
+  }
   // JSON bodies only, up to express's default 100 kB: far more than any recipe needs.
   app.use(express.json());
 
