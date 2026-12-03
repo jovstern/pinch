@@ -160,8 +160,8 @@ export const en = {
     fetching: "Fetching the video…",
     analyzing: "Reading the recipe…",
     working: "Working on it…",
-    // While the worker has it, the status line takes turns with these (WorkingText): what Pinch
-    // does to any recipe, never what's in this one (no onions it may not have).
+    // While the worker has it, these follow the step, shuffled (WorkingText): what Pinch does to
+    // any recipe, never what's in this one (no onions it may not have).
     workingLines: [
       "Finding the ingredients…",
       "Working out the amounts…",
@@ -169,8 +169,17 @@ export const en = {
       "Putting the steps in order…",
       "Checking the times…",
       "Choosing a name for it…",
-      "Picking its emoji…",
       "Tidying it up…",
+      "Finding the servings…",
+      "Checking the temperatures…",
+      "Sorting the tools…",
+      "Grouping the ingredients…",
+      "Checking the units…",
+      "Spotting the tips…",
+      "Breaking down the prep…",
+      "Formatting the list…",
+      "Double-checking the details…",
+      "Wrapping things up…",
     ],
     readyToReview: "Ready to review",
     thingsToLookAt_one: "1 thing to look at",

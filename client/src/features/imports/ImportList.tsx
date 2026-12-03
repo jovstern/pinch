@@ -270,25 +270,25 @@ function statusText(job: Import): ReactNode {
   }
 }
 
-// While the worker has it, the shimmering line takes turns every 3 s: the real step, a line
-// picked at random (never the one before), the step again… (the user's call, 2026-12-03). A
-// screen reader gets the step only: the extra line is hidden from it, the step kept beside it.
+// While the worker has it, the shimmering line shows the real step, then every 3 s one of the
+// extra lines, shuffled, each once until all have shown, then shuffled again (never the same
+// twice in a row); the step doesn't
+// come back (the user's calls, 2026-12-03). A screen reader gets the step only: the extra line is
+// hidden from it, the step kept beside it.
 function WorkingText({ step }: { step: string }) {
   const { t } = useTranslation();
   const [line, setLine] = useState<string | null>(null);
   useEffect(() => {
-    let shown: string | null = null;
-    let previous: string | null = null;
+    let order: string[] = [];
+    let previous: string | undefined;
     const timer = setInterval(() => {
-      if (shown === null) {
-        const lines = t("imports.workingLines", { returnObjects: true });
-        const others = lines.filter((each) => each !== previous);
-        shown = others[Math.floor(Math.random() * others.length)] ?? null;
-        previous = shown;
-      } else {
-        shown = null;
+      if (order.length === 0) {
+        order = shuffled(t("imports.workingLines", { returnObjects: true }));
+        // A new round doesn't start with the line the last one ended on.
+        if (order.at(-1) === previous) order.unshift(order.pop() as string);
       }
-      setLine(shown);
+      previous = order.pop();
+      setLine(previous ?? null);
     }, 3000);
     return () => {
       clearInterval(timer);
@@ -301,6 +301,16 @@ function WorkingText({ step }: { step: string }) {
       <span className="sr-only">{step}</span>
     </>
   );
+}
+
+// A copy in a random order (Fisher–Yates).
+function shuffled<T>(items: readonly T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+  }
+  return copy;
 }
 
 // Why it failed: the worker's reason, kept in English, said in the page's language (design §16.7).

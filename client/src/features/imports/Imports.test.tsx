@@ -14,6 +14,7 @@ import { MemoryRouter } from "react-router";
 import { pageIsRtl } from "../../i18n.ts";
 import { inHebrew, renderApp, renderInHebrew, toastTitled } from "../../test-utils.tsx";
 import { ImportList } from "./ImportList.tsx";
+import { en } from "../../locales/en.ts";
 import { pollInterval } from "./importQueries.ts";
 import { LazyPasteHelp } from "./LazyPasteHelp.tsx";
 import { PhotosDialog } from "./PhotosDialog.tsx";
@@ -245,33 +246,25 @@ test("while a link is worked on, its status is asked again until it's ready to r
 });
 
 // The shimmer itself is CSS (globals.css), still under reduced motion: here, which lines have it.
-// Only the interval is faked: the queue's poll and Testing Library's waits keep real time. The
-// random pick is pinned to the first line it may choose.
-test("while the worker has it, the line takes turns with an extra one, the step kept for a screen reader", async () => {
+// Only the interval is faked: the queue's poll and Testing Library's waits keep real time.
+test("while the worker has it, the step, then each extra line once, the step kept for a screen reader", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  vi.spyOn(Math, "random").mockReturnValue(0);
   stubApi([[importOf({ status: "processing", attempts: 1, step: "analyzing" })]]);
   renderApp("/");
 
   const status = await screen.findByText("Reading the recipe…");
-  act(() => {
-    vi.advanceTimersByTime(3000);
-  });
-  expect(within(status).getByText("Finding the ingredients…")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
-  expect(within(status).getByText("Reading the recipe…")).toHaveClass("sr-only");
-  act(() => {
-    vi.advanceTimersByTime(3000);
-  });
-  expect(status).toHaveTextContent(/^Reading the recipe…$/);
-  // Never the line just shown: the first of the others.
-  act(() => {
-    vi.advanceTimersByTime(3000);
-  });
-  expect(within(status).getByText("Working out the amounts…")).toBeInTheDocument();
-  vi.restoreAllMocks();
+  const lines = en.imports.workingLines;
+  const shown: string[] = [];
+  for (let tick = 0; tick < lines.length; tick += 1) {
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    const line = within(status).getByText((_text, element) => element?.ariaHidden === "true");
+    shown.push(line.textContent);
+    expect(within(status).getByText("Reading the recipe…")).toHaveClass("sr-only");
+  }
+  // Every line once, and the step never back in their place.
+  expect(shown.toSorted()).toEqual([...lines].sort());
 });
 
 test("a status shimmers while the worker has the import, and not while it waits", async () => {
