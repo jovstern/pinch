@@ -190,8 +190,10 @@ export async function runImport({ imports, cache, extract, logger, job, deadline
           status: "pending",
           nextAttemptAt: new Date(now.getTime() + retryAfter),
           updatedAt: now,
+          // While it waits, the card says the site refused Pinch, not "soon" (design §14).
+          ...(blocked && { error: messages.blocked }),
         },
-        $unset: { leaseUntil: "", step: "" },
+        $unset: { leaseUntil: "", step: "", ...(!blocked && { error: "" }) },
       },
       "import will be tried again",
     );
@@ -230,7 +232,7 @@ function readyUpdate(
     $set: { status: "ready", draft, ...(thumbnail && { thumbnail }), updatedAt: new Date() },
     // Screenshots are kept only until the draft is made (design §4.1): a failed attempt keeps
     // them, for the next try.
-    $unset: { leaseUntil: "", step: "", "input.images": "" },
+    $unset: { leaseUntil: "", step: "", error: "", "input.images": "" },
   };
 }
 

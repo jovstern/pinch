@@ -242,7 +242,7 @@ test("while a link is worked on, its status is asked again until it's ready to r
   const review = screen.getByRole("link", { name: "Ready to review" });
   expect(review).toHaveAttribute("href", "/imports/6650a1b2c3d4e5f600000001");
   // Nothing left cooking.
-  expect(screen.getByRole("heading", { name: "1 ready" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 ready to review" })).toBeInTheDocument();
 });
 
 // The shimmer itself is CSS (globals.css), still under reduced motion: here, which lines have it.
@@ -278,6 +278,21 @@ test("a status shimmers while the worker has the import, and not while it waits"
 
   expect(await screen.findByText("Reading the recipe…")).toHaveClass("shimmer");
   expect(screen.getByText("Waiting to start…")).not.toHaveClass("shimmer");
+});
+
+test("a try the site refused says so while it waits, by the site's name; any other says soon", async () => {
+  stubApi([
+    [
+      importOf({ status: "pending", attempts: 1, error: messages.blocked }),
+      importOf({ id: "6650a1b2c3d4e5f600000002", status: "pending", attempts: 1 }),
+    ],
+  ]);
+  renderApp("/");
+
+  expect(
+    await screen.findByText("Instagram isn't letting Pinch in. Trying again in a few minutes…"),
+  ).not.toHaveClass("shimmer");
+  expect(screen.getByText("That didn't work. Trying again soon…")).toBeInTheDocument();
 });
 
 test("a pasted text shows as such, with its text", async () => {
@@ -316,7 +331,7 @@ test("a ready one is named by its draft's title, and counted in the heading", as
   renderApp("/");
 
   expect(
-    await screen.findByRole("heading", { name: "1 ready · 1 in progress" }),
+    await screen.findByRole("heading", { name: "1 ready to review · 1 in progress" }),
   ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Ready to review" })).toHaveAccessibleDescription(
     "Tomato pasta",
@@ -332,7 +347,7 @@ test("the first two cards' pictures load at once, first; the rest when near the 
   ]);
   renderApp("/");
 
-  await screen.findByRole("heading", { name: "3 ready" });
+  await screen.findByRole("heading", { name: "3 ready to review" });
   const pictures = document.querySelectorAll('img[src^="/api/imports/"]');
   // The server's small tile, not the whole picture (design §5).
   expect(pictures[0]).toHaveAttribute(
@@ -363,7 +378,7 @@ test("the heading counts what's ready, in progress and failed, a stalled one as 
   renderApp("/");
 
   expect(
-    await screen.findByRole("heading", { name: "1 ready · 1 in progress · 2 failed" }),
+    await screen.findByRole("heading", { name: "1 ready to review · 1 in progress · 2 failed" }),
   ).toBeInTheDocument();
 });
 
@@ -1380,7 +1395,7 @@ test("in Hebrew, the queue's heading says one, two and many in their own forms",
   await renderInHebrew("/");
 
   expect(
-    await screen.findByRole("heading", { name: "3 מוכנים · 1 בתהליך · 2 נכשלו" }),
+    await screen.findByRole("heading", { name: "3 מוכנים לבדיקה · 1 בתהליך · 2 נכשלו" }),
   ).toBeInTheDocument();
 });
 
@@ -1396,7 +1411,7 @@ test("in Hebrew, one ready, two in progress and one failed", async () => {
   await renderInHebrew("/");
 
   expect(
-    await screen.findByRole("heading", { name: "1 מוכן · 2 בתהליך · 1 נכשל" }),
+    await screen.findByRole("heading", { name: "1 מוכן לבדיקה · 2 בתהליך · 1 נכשל" }),
   ).toBeInTheDocument();
   expect(screen.getByText("קריאת המתכון…")).toBeInTheDocument();
   expect(screen.getByText("בהמתנה…")).toBeInTheDocument();

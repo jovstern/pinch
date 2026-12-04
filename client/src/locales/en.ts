@@ -141,8 +141,8 @@ export const en = {
     },
     couldntLoad: "We couldn't load the recipes you're pinching",
     // The queue's heading, "2 ready · 1 in progress · 1 failed", each part left out when none.
-    ready_one: "{{count}} ready",
-    ready_other: "{{count}} ready",
+    ready_one: "{{count}} ready to review",
+    ready_other: "{{count}} ready to review",
     inProgress_one: "{{count}} in progress",
     inProgress_other: "{{count}} in progress",
     failed_one: "{{count}} failed",
@@ -157,6 +157,7 @@ export const en = {
     stuck: "Stuck: nothing has worked on this for a while. Dismiss it and send it again later.",
     waiting: "Waiting to start…",
     retryingSoon: "That didn't work. Trying again soon…",
+    retryingBlocked: "{{site}} isn't letting Pinch in. Trying again in a few minutes…",
     fetching: "Fetching the video…",
     analyzing: "Reading the recipe…",
     working: "Working on it…",

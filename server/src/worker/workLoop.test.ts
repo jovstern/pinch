@@ -339,6 +339,8 @@ test("a site refusing Pinch is tried again after 5, then 15 minutes, then says i
   await run(await claim(), refused);
   const afterFirst = await imports.findOne({ _id });
   expect(afterFirst?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 4.9 * 60_000);
+  // Said on the card while it waits (design §14).
+  expect(afterFirst).toMatchObject({ status: "pending", error: messages.blocked });
   expect(await claimNextImport(imports, new Date(Date.now() + 4 * 60_000))).toBeNull();
 
   await run(await claim(new Date(Date.now() + 5 * 60_000 + 1000)), refused);
