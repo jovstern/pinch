@@ -180,7 +180,10 @@ of an attempt clears it.
   and every external call in it (`yt-dlp`, upload, Gemini) has a timeout inside that. In the
   spike one Gemini call hung for 27 minutes. A timeout is a failed attempt and retries as usual.
 - **Retries with backoff.** A failed attempt goes back to `pending` with `nextAttemptAt` = now +
-  10 s, then 60 s. After 3 attempts → `failed` with a readable `error`. A failure no retry can
+  10 s, then 60 s; when the site refused Pinch (Instagram's rate limit, `BlockedError`, §15.6),
+  5 then 15 minutes, as such a block lasts minutes. After 3 attempts → `failed` with a readable
+  `error` (for a refused one, "The site wouldn't let Pinch in just now. Retry later, or upload
+  photos of the recipe."). A failure no retry can
   fix (not a recipe, a video over 5 minutes) fails the import at once, with its own message
   and `noRetry: true` (D23): the list offers only Dismiss, and the API refuses its retry. A
   job whose worker died on its third attempt is failed when it's claimed again, not run a
@@ -1232,6 +1235,20 @@ It records what fails and how (`yt-dlp`'s message), the worker's memory, and add
 twelfth was rightly "not a recipe". Three first attempts were refused (YouTube's "confirm you're
 not a bot" once, Instagram's anonymous rate limit twice), and each retry worked. The user's call:
 nothing changes; B1 waits for real failures in Fly's logs.
+
+**The first real failures (2026-12-04):** for at least 20 minutes Instagram answered every
+request from the worker with HTTP 429, from its first one that morning: the limit is per
+address, and the worker's was Fly's shared one, used by other apps too. Each import's three
+tries, 10 s and then 60 s apart, all met it, and the card blamed the post ("We couldn't turn this into a
+recipe."). Two changes, neither (b), which can't help when even the info is refused:
+- **A static egress IP** (`fly ips allocate-egress -r fra`, $3.60 a month, the user's yes; the
+  organisation moved to Pay As You Go for it): only Pinch's own requests count against the
+  limit. Still a datacenter address.
+- **B1:** a refused `yt-dlp` (`HTTP Error 429`, or "rate-limit reached") throws `BlockedError`,
+  retried after 5 and 15 minutes (§4.3), and failed with its own message, which says it was the
+  site and what to do instead. Retry stays.
+
+(c) only if failures go on after these.
 
 ### 15.7 Cost a month
 

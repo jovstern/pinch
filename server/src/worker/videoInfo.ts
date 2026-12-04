@@ -3,8 +3,33 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { BlockedError } from "./workLoop.ts";
 
-const run = promisify(execFile);
+const execFileAsync = promisify(execFile);
+
+// What yt-dlp says when the site refuses Pinch's address rather than the post: Instagram's
+// anonymous rate limit, as an HTTP 429 or in its own words (§15.6).
+const BLOCKED = /HTTP Error 429|rate-limit reached/i;
+export function isBlocked(error: unknown) {
+  return error instanceof Error && BLOCKED.test(error.message);
+}
+
+// Runs a command; a yt-dlp refused by the site throws BlockedError, which is retried later
+// (workLoop). Its message, with yt-dlp's, goes to the worker's log.
+async function run(
+  command: string,
+  args: string[],
+  options: { signal: AbortSignal; timeout: number; maxBuffer?: number },
+) {
+  try {
+    return await execFileAsync(command, args, options);
+  } catch (error) {
+    if (isBlocked(error)) {
+      throw new BlockedError("the site refused Pinch", { cause: error });
+    }
+    throw error;
+  }
+}
 
 // Its own timeout inside the attempt's deadline (§4.3): a YouTube short takes about 4 s.
 const YTDLP_TIMEOUT_MS = 30_000;
