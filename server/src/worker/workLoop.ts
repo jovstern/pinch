@@ -33,7 +33,7 @@ const ATTEMPT_DEADLINE_MS = LEASE_MS - 30_000;
 
 // Three tries, then the import is failed (§4.2). The wait before the second is 10 s, before
 // the third 60 s; when the site refused Pinch (BlockedError), 5 then 15 minutes, as its block
-// lasts minutes, not seconds (§15.6).
+// lasts minutes, not seconds (§15.6). Each holds a wait for every try but the last.
 const MAX_ATTEMPTS = 3;
 const RETRY_AFTER_MS = [10_000, 60_000];
 const BLOCKED_RETRY_AFTER_MS = [5 * 60_000, 15 * 60_000];
@@ -182,7 +182,8 @@ export async function runImport({ imports, cache, extract, logger, job, deadline
     }
     // Back in the queue; the claim takes it again once nextAttemptAt has passed.
     const now = new Date();
-    const retryAfter = (blocked ? BLOCKED_RETRY_AFTER_MS : RETRY_AFTER_MS)[job.attempts - 1] ?? 0;
+    const retryAfter =
+      (blocked ? BLOCKED_RETRY_AFTER_MS : RETRY_AFTER_MS)[job.attempts - 1] ?? 60_000;
     await save(
       {
         $set: {

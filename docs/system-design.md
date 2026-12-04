@@ -1239,7 +1239,7 @@ nothing changes; B1 waits for real failures in Fly's logs.
 **The first real failures (2026-12-04):** for at least 20 minutes Instagram answered every
 request from the worker with HTTP 429, from its first one that morning: the limit is per
 address, and the worker's was Fly's shared one, used by other apps too. Each import's three
-tries, a minute apart, all met it, and the card blamed the post ("We couldn't turn this into a
+tries, 10 s and then 60 s apart, all met it, and the card blamed the post ("We couldn't turn this into a
 recipe."). Two changes, neither (b), which can't help when even the info is refused:
 - **A static egress IP** (`fly ips allocate-egress -r fra`, $3.60 a month, the user's yes; the
   organisation moved to Pay As You Go for it): only Pinch's own requests count against the
