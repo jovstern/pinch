@@ -1,4 +1,4 @@
-import type { Import } from "@pinch/shared";
+import { messages, type Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
 import { CloudOff, TriangleAlert } from "lucide-react";
@@ -185,7 +185,7 @@ function Action({ job, focusPasteBox }: { job: Import; focusPasteBox: () => void
   );
 }
 
-// "2 ready · 1 in progress · 1 failed" (design §14), leaving out what's none, each by its plural
+// "2 ready to review · 1 in progress · 1 failed" (design §14), leaving out what's none, each by its plural
 // (§16.3). In progress is waiting or being worked on; a stalled one is counted as failed, as its
 // card says it is stuck.
 function queueSummary(imports: Import[]) {
@@ -237,8 +237,13 @@ function statusText(job: Import): ReactNode {
   }
   switch (job.status) {
     case "pending":
-      // Back in the queue after a failed try (§4.3).
-      return job.attempts === 0 ? i18next.t("imports.waiting") : i18next.t("imports.retryingSoon");
+      // Back in the queue after a failed try (§4.3): when the site refused Pinch, minutes away
+      // (§15.6), and said so, by the site's name.
+      if (job.attempts === 0) return i18next.t("imports.waiting");
+      if (job.error === messages.blocked && job.input.type === "link") {
+        return i18next.t("imports.retryingBlocked", { site: platformNames[job.input.platform] });
+      }
+      return i18next.t("imports.retryingSoon");
     case "processing":
       if (job.step === "fetching") return <WorkingText step={i18next.t("imports.fetching")} />;
       if (job.step === "analyzing") return <WorkingText step={i18next.t("imports.analyzing")} />;
