@@ -32,13 +32,23 @@ const IDLE_MS = 1000;
 const ATTEMPT_DEADLINE_MS = LEASE_MS - 30_000;
 
 // Three tries, then the import is failed (§4.2). The wait before the second is 10 s, before
-// the third 60 s.
+// the third 60 s; when the site refused Pinch (BlockedError), 5 then 15 minutes, as its block
+// lasts minutes, not seconds (§15.6).
 const MAX_ATTEMPTS = 3;
+const RETRY_AFTER_MS = [10_000, 60_000];
+const BLOCKED_RETRY_AFTER_MS = [5 * 60_000, 15 * 60_000];
 
 // A failure no retry can fix (not a recipe, too long): the import fails at once, and the
 // message is what the user reads (design §4.2, D23). Any other error is tried again.
 export class NoRetryError extends Error {
   override name = "NoRetryError";
+}
+
+// The site wouldn't let Pinch read the post (Instagram's rate limit on its address, §15.6): the
+// post may be fine. Tried again later than other failures, and, after the last try, the user
+// reads that it was the site, with what to do instead.
+export class BlockedError extends Error {
+  override name = "BlockedError";
 }
 
 // The shared answers (design §4.6, D28), and the model and version this worker makes them with
@@ -162,13 +172,17 @@ export async function runImport({ imports, cache, extract, logger, job, deadline
     }
     // A timeout at the deadline lands here too: a failed attempt like any other (§4.3).
     log.error({ err: error }, "import attempt failed");
+    const blocked = error instanceof BlockedError;
     if (job.attempts === MAX_ATTEMPTS) {
-      await save(failedUpdate(), "import failed after its last try");
+      await save(
+        failedUpdate(blocked ? messages.blocked : messages.couldntTurn),
+        "import failed after its last try",
+      );
       return;
     }
     // Back in the queue; the claim takes it again once nextAttemptAt has passed.
     const now = new Date();
-    const retryAfter = job.attempts === 1 ? 10_000 : 60_000;
+    const retryAfter = (blocked ? BLOCKED_RETRY_AFTER_MS : RETRY_AFTER_MS)[job.attempts - 1] ?? 0;
     await save(
       {
         $set: {

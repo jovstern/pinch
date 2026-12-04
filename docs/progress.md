@@ -279,9 +279,10 @@ which it needs.
       JavaScript runtime), a throwaway Fly app and an Atlas `pinch-spike` database, the 12 M0
       links through the worker on Fly; results in `docs/spike-results.md`. Outcome (a): short
       blocks, each recovered by its retry; the user's call: nothing changes
-- [ ] B1 Not now (S0's outcome (a), the user's call on 2026-12-02): built only if Fly's logs
-      show real failures. The fallback (b): a failed download read from its caption, a
-      YouTube Short by its URL alone, a readable "Paste its text instead"
+- [x] B1 Instagram's 429s (Fly's logs, 2026-12-04, §15.6): a static egress IP, and a refused
+      `yt-dlp` retried after 5 and 15 minutes, failing with "The site wouldn't let Pinch in just
+      now…" (English and Hebrew). The caption fallback (b) is not built: a 429 refuses the
+      info too
 - [x] D1 The production server: the API serves `client/dist` (long cache for `/assets`, a gone
       chunk a 404, `no-cache` for `index.html`, the SPA fallback) when `NODE_ENV=production`, and
       helmet's CSP with the inline script's hash computed at start and `img-src` for the avatar

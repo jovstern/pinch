@@ -51,8 +51,10 @@ export const messages = {
   text: "Paste more of the recipe: a line or two at least.",
   textTooLong: "Keep the text under 10,000 characters.",
   screenshots: "Add 1 to 4 photos: PNG, JPEG or WebP, up to 10\u00A0MB each.",
-  // Why an import failed (server/src/worker): not a recipe and too long can't be retried (D23).
+  // Why an import failed (server/src/worker): not a recipe and too long can't be retried (D23);
+  // blocked is the site refusing Pinch, not the post (§15.6).
   notARecipe: "This doesn't look like a recipe.",
   tooLong: "This video is over 5\u00A0minutes. Pinch reads shorter ones.",
   couldntTurn: "We couldn't turn this into a recipe.",
+  blocked: "The site wouldn't let Pinch in just now. Retry later, or upload photos of the recipe.",
 } as const;

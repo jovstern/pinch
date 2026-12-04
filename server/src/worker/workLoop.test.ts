@@ -12,7 +12,14 @@ import {
 import { createIndexes } from "../db/indexes.ts";
 import { linksCollection, type LinkDocument } from "../db/links.ts";
 import { createTestDb } from "../testDb.ts";
-import { NoRetryError, runImport, workLoop, type Extract, type LinkCache } from "./workLoop.ts";
+import {
+  BlockedError,
+  NoRetryError,
+  runImport,
+  workLoop,
+  type Extract,
+  type LinkCache,
+} from "./workLoop.ts";
 
 const db = createTestDb();
 await createIndexes(db);
@@ -323,6 +330,28 @@ test("a failed attempt is tried again after 10 s, then 60 s, then the import is 
   });
   expect(await imports.findOne({ _id })).not.toHaveProperty("step");
   expect(await claimNextImport(imports, new Date(Date.now() + 3_600_000))).toBeNull();
+});
+
+test("a site refusing Pinch is tried again after 5, then 15 minutes, then says it was the site", async () => {
+  const { _id } = await insertImport();
+  const refused = () => Promise.reject(new BlockedError("the site refused Pinch"));
+
+  await run(await claim(), refused);
+  const afterFirst = await imports.findOne({ _id });
+  expect(afterFirst?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 4.9 * 60_000);
+  expect(await claimNextImport(imports, new Date(Date.now() + 4 * 60_000))).toBeNull();
+
+  await run(await claim(new Date(Date.now() + 5 * 60_000 + 1000)), refused);
+  const afterSecond = await imports.findOne({ _id });
+  expect(afterSecond?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 14.9 * 60_000);
+
+  await run(await claim(new Date(Date.now() + 15 * 60_000 + 1000)), refused);
+  expect(await imports.findOne({ _id })).toMatchObject({
+    status: "failed",
+    attempts: 3,
+    error: messages.blocked,
+    noRetry: false,
+  });
 });
 
 test("a failure no retry can fix fails the import at once, with its message", async () => {
