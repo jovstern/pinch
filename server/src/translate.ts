@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
-import { RecipeDraftSchema, type Language, type RecipeDraft } from "@pinch/shared";
+import { LanguageSchema, RecipeDraftSchema, type Language, type RecipeDraft } from "@pinch/shared";
 import type { Config } from "./config.ts";
+import { HttpError } from "./errors.ts";
 import { GEMINI_MODEL, geminiJsonSchema } from "./worker/geminiExtract.ts";
 
 // Turns a draft into another of the app's languages (design D56): its text, and its units into
@@ -70,4 +71,62 @@ export function translateFromConfig(config: Config): Translate | undefined {
   if (config.EXTRACTOR === "fake") return fakeTranslate;
   if (!config.GEMINI_API_KEY) return undefined;
   return geminiTranslate(new GoogleGenAI({ apiKey: config.GEMINI_API_KEY }));
+}
+
+// A text's versions (design D56): what is shown, the one first made (when it isn't what's
+// shown) and its last translation. A draft's (imports) and a saved recipe's alike.
+export type Versions = { current: RecipeDraft; original?: RecipeDraft; translation?: RecipeDraft };
+
+// A text's translations, each a Gemini call: not counted in the day's imports, as each costs a
+// twentieth of one (the user's call, D56), so bounded per draft or recipe instead.
+export const MAX_TRANSLATIONS = 3;
+const TRANSLATE_TIMEOUT_MS = 60_000;
+
+// What the versions become when the text is asked for in `to`, or undefined when it already is:
+// the original or the kept translation back, with no call, or a new translation of the original.
+// count: uses up one of the MAX_TRANSLATIONS before a call, false past them.
+export async function switchLanguage(
+  { current, original = current, translation }: Versions,
+  to: string,
+  { translate, count }: { translate?: Translate; count: () => Promise<boolean> },
+): Promise<Versions | undefined> {
+  // Without its language, the original couldn't be told apart from a translation, nor offered
+  // back (a draft from before D56, or the model left it out).
+  if (!original.language) {
+    throw new HttpError(409, "language_unknown", "This recipe's language isn't known.");
+  }
+  if (current.language === to) return undefined;
+  // What's shown is kept as the translation: a recipe's edits to it stay.
+  if (original.language === to) return { current: original, translation: current };
+  if (translation?.language === to) return { current: translation, original, translation };
+  // Only into the app's languages: the units and the instructions are written for them.
+  const into = LanguageSchema.safeParse(to);
+  if (!into.success) throw new HttpError(400, "invalid_input", "Translate into English or Hebrew.");
+  if (!translate) throw new HttpError(503, "translate_unavailable", "Translation is off.");
+  // Counted before the call, so a failed one counts too, and two at once can't pass the cap.
+  if (!(await count())) {
+    throw new HttpError(429, "translate_limit", "This recipe can't be translated again.");
+  }
+  // From the original, never a translation of one; checked as an extraction is (§9), without
+  // its tags, which are the original's anyway.
+  const answer: unknown = await translate(
+    original,
+    into.data,
+    AbortSignal.timeout(TRANSLATE_TIMEOUT_MS),
+  );
+  const words = RecipeDraftSchema.parse({ ...(answer as object), tags: [] });
+  // Only the words are the model's: what isn't text is the original's, as approve takes the
+  // nutrition and the emoji from the draft, never the client (D20). Not checked again: a
+  // recipe's tags may be the user's own (D53), which a draft's schema doesn't take.
+  const { nutritionPerServing, emoji, tags, servings, prepMinutes, cookMinutes } = original;
+  const translated: RecipeDraft = {
+    ...words,
+    nutritionPerServing,
+    emoji,
+    tags,
+    servings,
+    prepMinutes,
+    cookMinutes,
+  };
+  return { current: translated, original, translation: translated };
 }

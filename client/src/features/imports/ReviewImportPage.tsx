@@ -22,9 +22,9 @@ import { toFormValues } from "../recipes/recipeFormValues.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
 import { RecipeFormSkeleton } from "../recipes/RecipeFormSkeleton.tsx";
 import { recipeQuery, refetchRecipeLists } from "../recipes/recipeQueries.ts";
+import { TranslateOffer } from "../recipes/TranslateOffer.tsx";
 import { DraftBanner } from "./DraftBanner.tsx";
 import { importListQuery, importQuery, restoreImport } from "./importQueries.ts";
-import { TranslateDraft } from "./TranslateDraft.tsx";
 
 // The draft the worker made, in the recipe form: nothing is saved until the user has checked it
 // and pressed Save (design D1). Save approves it (§4.4), Discard deletes it.
@@ -150,8 +150,8 @@ export function ReviewImportPage() {
         key={job.draft.language}
         intro={(changed) => (
           <DraftBanner input={job.input}>
-            <TranslateDraft
-              draft={draft}
+            <TranslateOffer
+              language={draft.language}
               translatedFrom={job.translatedFrom}
               translate={(to) => {
                 translation.mutate(to);

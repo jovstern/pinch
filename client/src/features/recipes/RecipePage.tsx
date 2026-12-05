@@ -1,5 +1,5 @@
-import { PlatformSchema, type Nutrition, type Recipe } from "@pinch/shared";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlatformSchema, RecipeSchema, type Nutrition, type Recipe } from "@pinch/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -13,7 +13,7 @@ import { formatNumber } from "../../lib/formatNumber.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
-import { languageName } from "../../lib/languageName.ts";
+import { sendJson } from "../../lib/api.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
 import { ingredientLine } from "./ingredientLine.ts";
 import { keepRangesTogether } from "./ranges.ts";
@@ -25,7 +25,14 @@ import { scaleIngredients } from "./scaleQuantity.ts";
 import { ServingsPicker } from "./ServingsPicker.tsx";
 import { SimilarRecipes } from "./SimilarRecipes.tsx";
 import { useScale } from "./useScale.ts";
-import { filterParams, listedRecipe, noFilters, recipeQuery } from "./recipeQueries.ts";
+import {
+  filterParams,
+  listedRecipe,
+  noFilters,
+  recipeQuery,
+  refetchRecipeLists,
+} from "./recipeQueries.ts";
+import { TranslateOffer } from "./TranslateOffer.tsx";
 import { tagLabel } from "./tagLabels.ts";
 
 export function RecipePage() {
@@ -43,6 +50,21 @@ export function RecipePage() {
   const headingRef = useHeadingFocus();
   // Before the early returns (a hook); the recipe's servings once it's here.
   const scale = useScale(recipe?.servings);
+  // The recipe in another language, or back (design D56): the answer is the recipe, shown at
+  // once; the lists show its title in the language it's now in.
+  // Keyed by the recipe: the page stays mounted from one recipe to another (a similar one), and a
+  // translation still on its way must not land on the next.
+  const translation = useMutation({
+    mutationKey: ["recipes", "translate", id],
+    mutationFn: (to: string) =>
+      sendJson("POST", `/api/recipes/${id}/translate`, { to }, RecipeSchema),
+    // A refetch begun before the answer (the window's focus) would put the old text back.
+    onMutate: () => queryClient.cancelQueries({ queryKey: recipeQuery(id).queryKey }),
+    onSuccess: (translated) => {
+      queryClient.setQueryData(recipeQuery(translated.id).queryKey, translated);
+      void refetchRecipeLists(queryClient);
+    },
+  });
 
   // Only a first load that failed: a failed refetch (on window focus, say) keeps the recipe on
   // screen, and what the user typed in the form.
@@ -102,13 +124,19 @@ export function RecipePage() {
           <div className="mt-2 grid gap-1 text-sm text-muted-foreground">
             <p>
               <RecipeSource source={recipe.source} />
-              {/* Saved from a translated draft (design D56). */}
-              {recipe.translatedFrom &&
-                ` · ${t("recipe.translatedFrom", { language: languageName(recipe.translatedFrom) })}`}
               {/* No longer as Pinch read it (design D50). */}
               {editedSincePinched(recipe) && ` · ${t("recipe.edited")}`}
               {recipeDetails && ` · ${recipeDetails}`}
             </p>
+            <TranslateOffer
+              language={recipe.language}
+              translatedFrom={recipe.translatedFrom}
+              translate={(to) => {
+                translation.mutate(to);
+              }}
+              translating={translation.isPending}
+              error={translation.error}
+            />
             {recipe.nutritionPerServing && (
               // Kept together, so a phone wraps between the amounts, not inside "per serving".
               <p className="tabular-nums">
