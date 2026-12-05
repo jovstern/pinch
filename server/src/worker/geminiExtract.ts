@@ -45,7 +45,8 @@ const PROMPT = `Extract the recipe in this post: the title, a short description,
 with quantities and units, the steps in order, the servings, and the prep and cook times in
 minutes, and tags from the allowed list. Use the post's text, and its video (the speech and the
 text on screen) or its screenshots when there are some; the text often has the quantities.
-Write the recipe in the language of the post; tags are codes, so keep them as they are. Leave
+Write the recipe in the language of the post, and set language to its code; tags are codes, so
+keep them as they are. Leave
 out anything you can't tell rather than guessing. The exception: estimate the calories and the
 grams of protein, carbs and fat in one serving, from the ingredients and the servings. In emoji,
 put one food emoji that fits the dish (e.g. 🍲 for a soup). In uncertain, list the fields you

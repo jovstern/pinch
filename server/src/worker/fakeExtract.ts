@@ -51,6 +51,8 @@ export async function fakeExtract(
     tags: ["cuisine:italian", "meal:dinner"],
     nutritionPerServing: { calories: 520, proteinG: 18, carbsG: 92, fatG: 8 },
     emoji: "🍝",
+    // English, so a Hebrew page offers its translation (design D56).
+    language: "en",
     // Two things to look at, as the model marks them (design §9), so dev and e2e show marks.
     uncertain: [
       { path: "ingredients.1.quantity", reason: "The video says “a can”." },

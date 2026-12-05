@@ -11,6 +11,7 @@ import { errorHandler, HttpError, notFound } from "./errors.ts";
 import type { SendEmail } from "./email.ts";
 import { EXTRACTION } from "./extraction.ts";
 import type { Google } from "./google.ts";
+import type { Translate } from "./translate.ts";
 import { authRouter } from "./routes/auth.ts";
 import { googleRouter } from "./routes/google.ts";
 import { importsRouter } from "./routes/imports.ts";
@@ -28,6 +29,7 @@ import { requireUser } from "./requireUser.ts";
 // canonicalHost: the one host the app answers on (PUBLIC_URL's, in production); any other is
 // sent there. sendEmail: the password reset's (sendEmailFromConfig; tests pass a fake that keeps
 // what was sent), none when it can't be sent; publicUrl: where its link goes (PUBLIC_URL).
+// translate: a draft into another language (translateFromConfig, D56), none without Gemini's key.
 type AppDeps = {
   logger: Logger;
   db: Db;
@@ -41,6 +43,7 @@ type AppDeps = {
   canonicalHost?: string;
   sendEmail?: SendEmail;
   publicUrl?: string;
+  translate?: Translate;
 };
 
 // Builds the app without listening, so tests can call it with Supertest (node-api.md).
@@ -57,6 +60,7 @@ export function createApp({
   canonicalHost,
   sendEmail,
   publicUrl = "http://localhost:5173",
+  translate,
 }: AppDeps) {
   const app = express();
   app.set("trust proxy", trustProxy);
@@ -141,7 +145,7 @@ export function createApp({
   app.use(
     "/api/imports",
     requireUser(db, secureCookies),
-    importsRouter(db, { globalCap: globalDailyImports, extractionVersion, now }),
+    importsRouter(db, { globalCap: globalDailyImports, extractionVersion, now, translate }),
   );
 
   // An unknown /api/… is the JSON 404, never the client's page.

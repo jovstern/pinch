@@ -1,4 +1,4 @@
-import { ImportSchema, type Import } from "@pinch/shared";
+import { ImportSchema, type Import, type RecipeDraft } from "@pinch/shared";
 import type { Binary, Collection, Db, ObjectId } from "mongodb";
 import { NOT_DELETED } from "./softDelete.ts";
 import type { StoredThumbnail } from "./thumbnail.ts";
@@ -9,7 +9,7 @@ import type { StoredThumbnail } from "./thumbnail.ts";
 // toImport works it out each time.
 export type ImportDocument = Omit<
   Import,
-  "id" | "input" | "stalled" | "thumbnail" | "createdAt" | "updatedAt"
+  "id" | "input" | "stalled" | "thumbnail" | "translatedFrom" | "createdAt" | "updatedAt"
 > & {
   _id: ObjectId;
   // Only a screenshots input has images (the type lets any have them: a separate union member
@@ -31,6 +31,10 @@ export type ImportDocument = Omit<
   // Set by DELETE (a discard, a dismiss, or Pinch it's Undo), unset by restore: kept a while for
   // Undo, and never claimed or saved by the worker meanwhile (D27).
   deletedAt?: Date;
+  // A translated draft's original, as the worker made it, kept to go back to; and how many
+  // translations the draft has had, at most MAX_TRANSLATIONS (design D56).
+  original?: RecipeDraft;
+  translations?: number;
 };
 
 export function importsCollection(db: Db) {
@@ -43,6 +47,7 @@ export function toImport(job: ImportDocument): Import {
     ...job,
     id: job._id.toHexString(),
     stalled: isStalled(job, new Date()),
+    translatedFrom: job.original?.language,
     createdAt: job.createdAt.toISOString(),
     updatedAt: job.updatedAt.toISOString(),
   });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LanguageSchema } from "./auth.ts";
 import { messages } from "./messages.ts";
 import { RecipeDraftSchema, ThumbnailSchema } from "./recipe.ts";
 
@@ -83,11 +84,17 @@ export const ImportSchema = z.object({
   noRetry: z.boolean().optional(),
   // The recipe the worker made, for the user to review (design D1).
   draft: RecipeDraftSchema.optional(),
+  // Set when the draft is a translation (POST /api/imports/:id/translate, design D56): the
+  // language of the draft as it was made, which translating back to restores.
+  translatedFrom: z.string().optional(),
   // The draft's picture, served by GET /api/imports/:id/thumbnail (design §5).
   thumbnail: ThumbnailSchema.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+
+// POST /api/imports/:id/translate (design D56): into one of the app's languages.
+export const TranslateInputSchema = z.strictObject({ to: LanguageSchema });
 
 // GET /api/imports: my imports, newest first. Done ones are deleted, so the list stays short.
 export const ImportListSchema = z.object({ items: z.array(ImportSchema) });
