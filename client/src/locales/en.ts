@@ -330,6 +330,7 @@ export const en = {
     // After the source of a recipe Pinch read, once it was changed (D50); on its card too.
     edited: "Edited",
     fromText: "From pasted text",
+    translatedFrom: "Translated from {{language}}",
     fromScreenshots: "From photos",
     opensInNewTab: "(opens in a new tab)",
     // "Serves 4 · Prep 10 min · Cook 25 min" (the numbers through Intl, §16.3).

@@ -22,6 +22,7 @@ import { RecipeSkeleton } from "./RecipeSkeleton.tsx";
 import { RecipeSource } from "./RecipeSource.tsx";
 import { scaleIngredients } from "./scaleQuantity.ts";
 import { ServingsPicker } from "./ServingsPicker.tsx";
+import { languageName } from "../../lib/languageName.ts";
 import { SimilarRecipes } from "./SimilarRecipes.tsx";
 import { useScale } from "./useScale.ts";
 import { filterParams, listedRecipe, noFilters, recipeQuery } from "./recipeQueries.ts";
@@ -101,6 +102,9 @@ export function RecipePage() {
           <div className="mt-2 grid gap-1 text-sm text-muted-foreground">
             <p>
               <RecipeSource source={recipe.source} />
+              {/* Saved from a translated draft (design D56). */}
+              {recipe.translatedFrom &&
+                ` · ${t("recipe.translatedFrom", { language: languageName(recipe.translatedFrom) })}`}
               {/* No longer as Pinch read it (design D50). */}
               {editedSincePinched(recipe) && ` · ${t("recipe.edited")}`}
               {recipeDetails && ` · ${recipeDetails}`}

@@ -216,6 +216,8 @@ export function importsRouter(
       // The worker's, as the nutrition: never from the body (§5).
       thumbnail: job.thumbnail,
       source: sourceOf(job),
+      // The draft is a translation when its original is kept beside it (D56).
+      ...(job.original?.language && { translatedFrom: job.original.language }),
       sourceImportId: job._id,
       createdAt: savedAt,
       updatedAt: savedAt,

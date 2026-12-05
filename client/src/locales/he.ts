@@ -273,6 +273,7 @@ export const he: Translation<typeof en> = {
     writtenByYou: "נכתב ידנית",
     edited: "נערך",
     fromText: "מטקסט מודבק",
+    translatedFrom: "תורגם מ{{language}}",
     fromScreenshots: "מתמונות",
     opensInNewTab: "(נפתח בכרטיסייה חדשה)",
     serves_one: "מנה אחת",

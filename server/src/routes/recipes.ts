@@ -133,6 +133,7 @@ export function recipesRouter(db: Db) {
       emoji: existing.emoji,
       thumbnail: existing.thumbnail,
       source: existing.source,
+      ...(existing.translatedFrom && { translatedFrom: existing.translatedFrom }),
       sourceImportId: existing.sourceImportId,
       createdAt: existing.createdAt,
       updatedAt: unchanged ? existing.updatedAt : new Date(),

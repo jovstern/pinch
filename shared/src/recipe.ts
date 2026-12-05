@@ -175,6 +175,8 @@ export const RecipeSchema = RecipeInputSchema.extend({
   emoji: EmojiSchema,
   thumbnail: ThumbnailSchema.optional(),
   source: SourceSchema,
+  // Saved from a translated draft (design D56): the language the post's recipe was in.
+  translatedFrom: z.string().optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
