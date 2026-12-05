@@ -9,7 +9,14 @@ import type { StoredThumbnail } from "./thumbnail.ts";
 // toImport works it out each time.
 export type ImportDocument = Omit<
   Import,
-  "id" | "input" | "stalled" | "thumbnail" | "translatedFrom" | "createdAt" | "updatedAt"
+  | "id"
+  | "input"
+  | "stalled"
+  | "thumbnail"
+  | "pictures"
+  | "translatedFrom"
+  | "createdAt"
+  | "updatedAt"
 > & {
   _id: ObjectId;
   // Only a screenshots input has images (the type lets any have them: a separate union member
@@ -19,6 +26,9 @@ export type ImportDocument = Omit<
   // The draft's picture, made by the worker; the recipe takes it on approve (§5). Named as on
   // a recipe, so one projection leaves the image out of both (WITHOUT_MEDIA).
   thumbnail?: StoredThumbnail;
+  // Other pictures the user may choose instead of the cover (D58): frames of the video at the
+  // moments the model named, or the other photos sent. Served apart, as the cover.
+  pictures?: StoredThumbnail[];
   ownerId: ObjectId;
   // A link's post (§4.6): finds the same link pasted again; approve copies it to the recipe.
   // Stored, not sent.

@@ -85,6 +85,23 @@ export function parseVideoInfo(json: string): VideoInfo {
   };
 }
 
+// A YouTube video's stream, for its frames (design D58): video only, at most 720p, which ffmpeg
+// seeks in without downloading the video. yt-dlp prints its URL; it works for a few hours.
+export async function videoStreamUrl(url: string, signal: AbortSignal): Promise<string> {
+  const { stdout } = await run(
+    "yt-dlp",
+    [
+      ...["--no-warnings", "--ignore-config", "--no-playlist", "--playlist-items", "1"],
+      ...["-f", "bv*[height<=720]/bv*/b", "--get-url", "--", url],
+    ],
+    { signal, timeout: YTDLP_TIMEOUT_MS },
+  );
+  const stream = stdout.trim().split("\n")[0] ?? "";
+  // Only a web address: ffmpeg would read anything else as a local file or a protocol of its own.
+  if (!/^https:\/\//.test(stream)) throw new Error("yt-dlp gave no stream");
+  return stream;
+}
+
 // A download's own timeout inside the attempt's deadline (§4.3): the spike's reels (3–11 MB)
 // took a few seconds each.
 const DOWNLOAD_TIMEOUT_MS = 60_000;

@@ -88,6 +88,9 @@ export const ImportSchema = z.object({
   translatedFrom: z.string().optional(),
   // The draft's picture, served by GET /api/imports/:id/thumbnail (design §5).
   thumbnail: ThumbnailSchema.optional(),
+  // Other pictures to choose from instead (design D58), each served by
+  // GET /api/imports/:id/pictures/:n; approve takes the one chosen.
+  pictures: z.array(ThumbnailSchema).optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

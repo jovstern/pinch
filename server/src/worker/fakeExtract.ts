@@ -13,7 +13,7 @@ import type { Attempt } from "./workLoop.ts";
 export async function fakeExtract(
   input: ImportDocument["input"],
   signal: AbortSignal,
-  { setStep, setThumbnail }: Attempt,
+  { setStep, setThumbnail, setPictures }: Attempt,
 ): Promise<RecipeDraft> {
   // Screenshots: the first is the picture, as the real one does.
   if (input.type === "images" && input.images?.[0]) {
@@ -28,6 +28,13 @@ export async function fakeExtract(
       create: { width: 1080, height: 1920, channels: 3, background: "#c8471b" },
     });
     await setThumbnail(await shrink(await tile.png().toBuffer()));
+    // Three frames to choose from instead (D58), each its own colour, so a page can tell them.
+    const frames = ["#2f6b3a", "#1f5fbf", "#b0306a"].map((background) =>
+      sharp({ create: { width: 1080, height: 1350, channels: 3, background } })
+        .png()
+        .toBuffer(),
+    );
+    await setPictures(await Promise.all((await Promise.all(frames)).map((png) => shrink(png))));
   }
   await setStep("analyzing");
   await setTimeout(1500, undefined, { signal });

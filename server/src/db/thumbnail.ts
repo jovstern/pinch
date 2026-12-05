@@ -13,5 +13,8 @@ export type StoredThumbnail = Thumbnail & { webp: Binary; small?: Binary };
 export const WITHOUT_MEDIA = {
   "thumbnail.webp": 0,
   "thumbnail.small": 0,
+  // A draft's other pictures (D58): their sizes stay, as the cover's.
+  "pictures.webp": 0,
+  "pictures.small": 0,
   "input.images": 0,
 } as const;

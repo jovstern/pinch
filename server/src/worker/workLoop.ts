@@ -8,11 +8,12 @@ import { NOT_DELETED } from "../db/softDelete.ts";
 import type { StoredThumbnail } from "../db/thumbnail.ts";
 
 // What an extractor may do as it goes: say each step as it starts it, save the post's picture
-// when it has one (design §5), and log what's worth knowing (each line carries the import's id
-// and attempt).
+// when it has one (design §5) and other pictures to choose from (D58), and log what's worth
+// knowing (each line carries the import's id and attempt).
 export type Attempt = {
   setStep: (step: ImportStep) => Promise<void>;
   setThumbnail: (thumbnail: StoredThumbnail) => Promise<void>;
+  setPictures: (pictures: StoredThumbnail[]) => Promise<void>;
   log: Logger;
 };
 
@@ -139,6 +140,11 @@ export async function runImport({ imports, cache, extract, logger, job, deadline
     thumbnail = made;
     await imports.updateOne(ours, { $set: { thumbnail: made, updatedAt: new Date() } });
   }
+  // The other pictures (D58), as the cover: kept whatever the end. Not in the shared cache: a
+  // draft copied from it offers the cover alone.
+  async function setPictures(made: StoredThumbnail[]) {
+    await imports.updateOne(ours, { $set: { pictures: made, updatedAt: new Date() } });
+  }
 
   // Its worker died on the last try (claimed again after its lease ran out): no more tries.
   if (job.attempts > MAX_ATTEMPTS) {
@@ -163,7 +169,7 @@ export async function runImport({ imports, cache, extract, logger, job, deadline
   try {
     // Checked like a POST body: what the extractor makes is never trusted as it is (§9).
     draft = RecipeDraftSchema.parse(
-      await extract(job.input, deadline, { setStep, setThumbnail, log }),
+      await extract(job.input, deadline, { setStep, setThumbnail, setPictures, log }),
     );
   } catch (error) {
     if (error instanceof NoRetryError) {
