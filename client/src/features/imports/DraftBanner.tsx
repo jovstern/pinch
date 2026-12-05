@@ -1,12 +1,13 @@
 import type { Import } from "@pinch/shared";
 import { ExternalLink, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { platformNames } from "../../lib/platformNames.ts";
 
 // At the top of a draft (design §14, shadcn's Alert): where Pinch read it, and the way back to
 // the post to compare. The things to look at are counted under it, and marked on their fields
-// (RecipeForm).
-export function DraftBanner({ input }: { input: Import["input"] }) {
+// (RecipeForm). children: the offer to translate it (TranslateDraft).
+export function DraftBanner({ input, children }: { input: Import["input"]; children?: ReactNode }) {
   const { t } = useTranslation();
   // Whole sentences, as Hebrew joins "from" to the word after it (מ‑Instagram, מהטקסט).
   const readFrom =
@@ -21,6 +22,7 @@ export function DraftBanner({ input }: { input: Import["input"] }) {
       <div className="min-w-0">
         <p className="font-semibold">{readFrom}</p>
         <p className="text-sm text-muted-foreground">{t("editor.checkThenSave")}</p>
+        {children}
         {/* A new tab: going to the post here would lose what was typed. */}
         {input.type === "link" && (
           <a

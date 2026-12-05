@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { LanguageSchema } from "./auth.ts";
 import { messages } from "./messages.ts";
 import { RecipeDraftSchema, ThumbnailSchema } from "./recipe.ts";
 
@@ -93,8 +92,9 @@ export const ImportSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-// POST /api/imports/:id/translate (design D56): into one of the app's languages.
-export const TranslateInputSchema = z.strictObject({ to: LanguageSchema });
+// POST /api/imports/:id/translate (design D56): a language's code. Into one of the app's
+// languages (LanguageSchema), or back to the original's, which may be any (Show original).
+export const TranslateInputSchema = z.strictObject({ to: z.string().regex(/^[a-z]{2}$/) });
 
 // GET /api/imports: my imports, newest first. Done ones are deleted, so the list stays short.
 export const ImportListSchema = z.object({ items: z.array(ImportSchema) });

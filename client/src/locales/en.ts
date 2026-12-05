@@ -403,6 +403,16 @@ export const en = {
     readFromScreenshots: "Pinch read this from your photos",
     checkThenSave: "Check it, then save.",
     watchVideo: "Watch the video",
+    // A draft in another language (design D56); the language's name comes from Intl.
+    inLanguage: "This recipe is in {{language}}.",
+    translate: "Translate to English",
+    translating: "Translating…",
+    translatedFrom: "Translated from {{language}}, its units converted.",
+    showOriginal: "Show the original",
+    couldntTranslate: "Couldn't translate it. Try again.",
+    translateLimit: "This recipe can't be translated again.",
+    replacesChanges: "This replaces the changes you made.",
+    replaceThem: "Replace them",
     // A draft's things to look at (design §14), counted under the banner and noted under each
     // field; the reasons are the model's, in the recipe's language (§16.7).
     lookAt_one: "1 thing to look at, marked below",

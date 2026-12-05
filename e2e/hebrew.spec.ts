@@ -68,6 +68,32 @@ test.describe("signed in, in Hebrew", () => {
     expect((await scan(page)).violations).toEqual([]);
   });
 
+  // D56: the fake draft is English, so a Hebrew page offers it in Hebrew; the fake translator
+  // names the language in the title. Back to the original makes no call.
+  test("an English draft is translated into Hebrew on its review, and the original is a click away", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page
+      .getByLabel("לשמור מתכון מסרטון")
+      .fill("https://www.instagram.com/reel/e2e-he-translate/");
+    await page.getByRole("button", { name: "Pinch it" }).click();
+    const item = page.getByRole("listitem").filter({ hasText: "e2e-he-translate" });
+    await item.getByRole("link", { name: "מוכן לבדיקה" }).click({ timeout: 15_000 });
+
+    const title = page.getByLabel("שם המתכון");
+    await expect(title).toHaveValue("Tomato pasta (from instagram)");
+    await expect(page.getByText(/המתכון כתוב באנגלית\./)).toBeVisible();
+    await page.getByRole("button", { name: "לתרגם לעברית" }).click();
+
+    await expect(title).toHaveValue("Tomato pasta (from instagram) (he)");
+    await expect(page.getByText(/תורגם מאנגלית, והמידות הומרו\./)).toBeVisible();
+    expect((await scan(page)).violations).toEqual([]);
+
+    await page.getByRole("button", { name: "להציג את המקור" }).click();
+    await expect(title).toHaveValue("Tomato pasta (from instagram)");
+  });
+
   test("the editor, its Unit's list open, has no accessibility violations", async ({ page }) => {
     await page.goto("/recipes/new");
     await page.getByRole("combobox", { name: "יחידה" }).click();

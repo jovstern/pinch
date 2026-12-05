@@ -192,6 +192,17 @@ test("a translator's answer is checked, and a bad one leaves the draft as it was
   expect(stored).not.toHaveProperty("original");
 });
 
+test("an original in a language the app hasn't is shown again, but nothing is translated into one", async () => {
+  const spanish = { ...english, title: "Pasta con tomate", language: "es" };
+  const id = await insertDraft({ draft: spanish });
+  await translateTo(id, "he");
+
+  const res = await translateTo(id, "es");
+
+  expect(ImportSchema.parse(res.body).draft).toEqual(spanish);
+  expect((await translateTo(id, "fr")).status).toBe(400);
+});
+
 test("translate refuses a draft not ready, a missing one, and a language the app hasn't", async () => {
   const pending = await insertDraft({ status: "pending", draft: undefined });
   expect((await translateTo(pending, "he")).status).toBe(409);
