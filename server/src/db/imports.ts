@@ -31,9 +31,11 @@ export type ImportDocument = Omit<
   // Set by DELETE (a discard, a dismiss, or Pinch it's Undo), unset by restore: kept a while for
   // Undo, and never claimed or saved by the worker meanwhile (D27).
   deletedAt?: Date;
-  // A translated draft's original, as the worker made it, kept to go back to; and how many
-  // translations the draft has had, at most MAX_TRANSLATIONS (design D56).
+  // A translated draft's original, as the worker made it, kept to go back to; its last
+  // translation, kept to switch to again; and how many Gemini calls they took, at most
+  // MAX_TRANSLATIONS (design D56).
   original?: RecipeDraft;
+  translation?: RecipeDraft;
   translations?: number;
 };
 

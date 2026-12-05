@@ -135,6 +135,7 @@ export const RecipeDraftSchema = RecipeInputSchema.extend({
   language: z
     .string()
     .optional()
+    .catch(undefined)
     .describe("The language the recipe is written in, as its ISO 639-1 code: en, he, …"),
 }).overwrite((draft) => {
   // catch leaves a key as undefined: gone, so the database doesn't store it as null.

@@ -34,12 +34,15 @@ const AnswerSchema = z.object({ ...IsRecipeSchema.shape, ...RecipeDraftSchema.sh
 // drift apart (§9). The input side: what the model writes, before the schema trims it and turns
 // "" into "not set". Without maxItems: Gemini refuses a schema that has it (400 "invalid
 // argument", tried when coding); Zod still checks those limits on the answer.
-const responseJsonSchema = z.toJSONSchema(AnswerSchema, {
-  io: "input",
-  override: ({ jsonSchema }) => {
-    delete jsonSchema.maxItems;
-  },
-});
+export function geminiJsonSchema(schema: z.ZodType) {
+  return z.toJSONSchema(schema, {
+    io: "input",
+    override: ({ jsonSchema }) => {
+      delete jsonSchema.maxItems;
+    },
+  });
+}
+const responseJsonSchema = geminiJsonSchema(AnswerSchema);
 
 const PROMPT = `Extract the recipe in this post: the title, a short description, the ingredients
 with quantities and units, the steps in order, the servings, and the prep and cook times in

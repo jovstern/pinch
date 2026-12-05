@@ -106,7 +106,7 @@ test("a draft already in the language asked for is left as it is", async () => {
   expect(asked).toEqual([]);
 });
 
-test("each translation is made from the original, and a draft has three at most", async () => {
+test("switching between the original and its translation calls the translator once", async () => {
   const id = await insertDraft();
   for (let round = 0; round < 3; round++) {
     expect((await translateTo(id, "he")).status).toBe(200);
@@ -115,18 +115,76 @@ test("each translation is made from the original, and a draft has three at most"
 
   const res = await translateTo(id, "he");
 
+  expect(ImportSchema.parse(res.body).draft?.title).toBe("פסטה ברוטב עגבניות");
+  expect(asked).toEqual([{ draft: english, to: "he" }]);
+});
+
+test("a draft that has had three translations is refused another", async () => {
+  const id = await insertDraft({ translations: 3 });
+
+  const res = await translateTo(id, "he");
+
   expect(res.status).toBe(429);
   expect(res.body).toMatchObject({ error: { code: "translate_limit" } });
-  expect(asked.map(({ draft }) => draft)).toEqual([english, english, english]);
+  expect(asked).toEqual([]);
+});
+
+test("only the words are the translator's: the nutrition, emoji, tags, servings and times stay", async () => {
+  const kept: Partial<RecipeDraft> = {
+    nutritionPerServing: { calories: 500, proteinG: 10, carbsG: 80, fatG: 12 },
+    emoji: "🍝",
+    tags: ["meal:dinner"],
+    servings: 2,
+    cookMinutes: 20,
+  };
+  const id = await insertDraft({ draft: { ...english, ...kept } });
+  const previous = answer;
+  answer = (draft, to) => ({
+    ...draft,
+    nutritionPerServing: { calories: 1, proteinG: 1, carbsG: 1, fatG: 1 },
+    emoji: "🍕",
+    tags: [],
+    servings: 9,
+    cookMinutes: 99,
+    language: to,
+  });
+  try {
+    await translateTo(id, "he");
+  } finally {
+    answer = previous;
+  }
+
+  expect((await imports.findOne({ _id: new ObjectId(id) }))?.draft).toMatchObject(kept);
+});
+
+test("a draft whose language isn't known isn't translated", async () => {
+  const id = await insertDraft({ draft: { ...english, language: undefined } });
+
+  const res = await translateTo(id, "he");
+
+  expect(res.status).toBe(409);
+  expect(res.body).toMatchObject({ error: { code: "language_unknown" } });
+  expect(asked).toEqual([]);
+});
+
+test("the original and the translation stay on the server", async () => {
+  const id = await insertDraft();
+
+  const res = await translateTo(id, "he");
+
+  expect(res.body).not.toHaveProperty("original");
+  expect(res.body).not.toHaveProperty("translation");
+  expect(res.body).not.toHaveProperty("translations");
 });
 
 test("a translator's answer is checked, and a bad one leaves the draft as it was", async () => {
   const id = await insertDraft();
+  const previous = answer;
   answer = () => ({ title: "" });
   try {
     expect((await translateTo(id, "he")).status).toBe(500);
   } finally {
-    answer = (draft, to) => ({ ...draft, language: to });
+    answer = previous;
   }
 
   const stored = await imports.findOne({ _id: new ObjectId(id) });

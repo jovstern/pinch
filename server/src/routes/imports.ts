@@ -252,8 +252,8 @@ export function importsRouter(
   });
 
   // A ready draft in another of the app's languages, its units converted (D56): replaces the
-  // draft, the one the worker made kept beside it. Into the original's language, it's back, with
-  // no call. Synchronous: a translation takes a few seconds (T0).
+  // draft, the one the worker made kept beside it, and the translation too: switching between
+  // them never calls again. Synchronous: a translation takes a few seconds (T0).
   router.post("/:id/translate", async (req, res) => {
     const { to } = parseInput(TranslateInputSchema, req.body);
     const filter = { _id: parseId(req.params.id), ownerId: req.userId, ...NOT_DELETED };
@@ -263,12 +263,19 @@ export function importsRouter(
       throw new HttpError(409, "import_not_ready", "This import has no draft yet.");
     }
     const original = found.original ?? found.draft;
+    // Without its language (a draft from before D56, or the model left it out), the original
+    // couldn't be told apart from a translation, nor offered back.
+    if (!original.language) {
+      throw new HttpError(409, "language_unknown", "This draft's language isn't known.");
+    }
     let update: UpdateFilter<ImportDocument>;
-    if (original.language === to) {
-      update = { $set: { draft: original }, $unset: { original: "" } };
-    } else if (found.draft.language === to) {
+    if (found.draft.language === to) {
       res.json(toImport(found));
       return;
+    } else if (original.language === to) {
+      update = { $set: { draft: original }, $unset: { original: "" } };
+    } else if (found.translation?.language === to) {
+      update = { $set: { draft: found.translation, original } };
     } else {
       if (!translate) throw new HttpError(503, "translate_unavailable", "Translation is off.");
       // Counted before the call, so a failed one counts too, and two at once can't pass the cap.
@@ -280,10 +287,22 @@ export function importsRouter(
         throw new HttpError(429, "translate_limit", "This draft can't be translated again.");
       }
       // From the original, never a translation of one; checked as an extraction is (§9).
-      const translated = RecipeDraftSchema.parse(
+      const answer = RecipeDraftSchema.parse(
         await translate(original, to, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
       );
-      update = { $set: { draft: translated, original } };
+      // Only the words are the model's: what isn't text is the original's, as approve takes the
+      // nutrition and the emoji from the draft, never the client (D20).
+      const { nutritionPerServing, emoji, tags, servings, prepMinutes, cookMinutes } = original;
+      const translated = RecipeDraftSchema.parse({
+        ...answer,
+        nutritionPerServing,
+        emoji,
+        tags,
+        servings,
+        prepMinutes,
+        cookMinutes,
+      });
+      update = { $set: { draft: translated, original, translation: translated } };
     }
     const job = await imports.findOneAndUpdate(
       { ...filter, status: "ready" },
