@@ -70,7 +70,7 @@ test.describe("signed in, in Hebrew", () => {
 
   // D56: the fake draft is English, so a Hebrew page offers it in Hebrew; the fake translator
   // names the language in the title. Back to the original makes no call.
-  test("an English draft is translated into Hebrew on its review, and the original is a click away", async ({
+  test("an English draft is translated into Hebrew on its review, the original a click away, and the saved recipe says so", async ({
     page,
   }) => {
     await page.goto("/");
@@ -92,6 +92,15 @@ test.describe("signed in, in Hebrew", () => {
 
     await page.getByRole("button", { name: "להציג את המקור" }).click();
     await expect(title).toHaveValue("Tomato pasta (from instagram)");
+
+    // The translation again (kept, no call), saved: the recipe says it was translated.
+    await page.getByRole("button", { name: "לתרגם לעברית" }).click();
+    await expect(title).toHaveValue("Tomato pasta (from instagram) (he)");
+    await page.getByRole("button", { name: "לשמור במתכונים שלי" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram) (he)" }),
+    ).toBeVisible();
+    await expect(page.getByText(/תורגם מאנגלית/)).toBeVisible();
   });
 
   test("the editor, its Unit's list open, has no accessibility violations", async ({ page }) => {

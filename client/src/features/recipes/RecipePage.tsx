@@ -13,6 +13,7 @@ import { formatNumber } from "../../lib/formatNumber.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
+import { languageName } from "../../lib/languageName.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
 import { ingredientLine } from "./ingredientLine.ts";
 import { keepRangesTogether } from "./ranges.ts";
@@ -101,6 +102,9 @@ export function RecipePage() {
           <div className="mt-2 grid gap-1 text-sm text-muted-foreground">
             <p>
               <RecipeSource source={recipe.source} />
+              {/* Saved from a translated draft (design D56). */}
+              {recipe.translatedFrom &&
+                ` · ${t("recipe.translatedFrom", { language: languageName(recipe.translatedFrom) })}`}
               {/* No longer as Pinch read it (design D50). */}
               {editedSincePinched(recipe) && ` · ${t("recipe.edited")}`}
               {recipeDetails && ` · ${recipeDetails}`}

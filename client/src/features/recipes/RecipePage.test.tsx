@@ -75,6 +75,37 @@ test("shows the recipe: its details, nutrition, tags, ingredients and steps", as
   expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
 });
 
+// Saved from a translated draft (design D56): its subtitle says from what, by the language's name.
+function stubTranslated() {
+  const translated: Recipe = {
+    ...omelette,
+    source: { type: "youtube", url: "https://www.youtube.com/shorts/abc" },
+    translatedFrom: "he",
+  };
+  stubFetch(
+    vi.fn((path: string) => {
+      if (path.endsWith("/similar")) return Promise.resolve(Response.json({ items: [] }));
+      return Promise.resolve(Response.json(translated));
+    }),
+  );
+}
+
+test("a recipe saved from a translation says from which language", async () => {
+  stubTranslated();
+  renderApp(`/recipes/${omelette.id}`);
+
+  expect(await screen.findByText(/Prep 5 min/)).toHaveTextContent(
+    "YouTube (opens in a new tab) · Translated from Hebrew · Serves 1 · Prep 5 min",
+  );
+});
+
+test("in Hebrew, a recipe saved from a translation says so in Hebrew", async () => {
+  stubTranslated();
+  await renderInHebrew(`/recipes/${omelette.id}`);
+
+  expect(await screen.findByText(/תורגם מעברית/)).toBeInTheDocument();
+});
+
 test("a recipe that doesn't exist shows the not-found page", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
   renderApp("/recipes/6650a1b2c3d4e5f600000099");

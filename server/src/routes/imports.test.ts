@@ -350,6 +350,27 @@ test("POST /api/imports/:id/approve saves the edited draft as a recipe and delet
   expect(stored?.emoji).toBe("🍝");
 });
 
+test("a recipe approved from a translated draft says from which language, and editing keeps it", async () => {
+  // As POST translate leaves it (D56): the draft the translation, the original beside it.
+  const translated = await insertDone({
+    draft: { ...draft, language: "he" },
+    original: { ...draft, title: "Pasta", language: "en" },
+  });
+  const plain = await insertDone({ draft: { ...draft, language: "en" } });
+
+  const recipe = RecipeSchema.parse(
+    (await api.post(`/api/imports/${translated}/approve`).send(draft)).body,
+  );
+  const other = RecipeSchema.parse(
+    (await api.post(`/api/imports/${plain}/approve`).send(draft)).body,
+  );
+
+  expect(recipe.translatedFrom).toBe("en");
+  expect(other).not.toHaveProperty("translatedFrom");
+  const edited = await api.put(`/api/recipes/${recipe.id}`).send({ ...draft, title: "Pasta!" });
+  expect(RecipeSchema.parse(edited.body).translatedFrom).toBe("en");
+});
+
 test("a draft's picture is served apart, kept out of the list, and goes with it to the recipe", async () => {
   const webp = Buffer.from("a webp");
   const thumbnail = { webp: new Binary(webp), width: 400, height: 500 };

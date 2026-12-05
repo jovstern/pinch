@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { pageLanguage } from "../../i18n.ts";
 import { ApiError } from "../../lib/api.ts";
+import { languageName as nameOf } from "../../lib/languageName.ts";
 
 type Props = {
   draft: RecipeDraft;
@@ -32,9 +33,6 @@ export function TranslateDraft(props: Props) {
     if (focusOnMount) button.current?.focus();
   }, [focusOnMount]);
   const page = pageLanguage();
-  // The language's name in the page's language, for any code ("Spanish", "ספרדית").
-  const nameOf = (code: string) =>
-    new Intl.DisplayNames([page], { type: "language" }).of(code) ?? code;
 
   let sentence: string;
   let action: string;

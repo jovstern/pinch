@@ -33,6 +33,8 @@ export type RecipeDocument = RecipeInput & {
   // linkKey: the post its link points to (§4.6), from the import; stored, not sent: the client
   // has no use for it.
   source: Recipe["source"] & { linkKey?: string };
+  // Saved from a translated draft: the original's language (D56), from the import.
+  translatedFrom?: string;
   // The import it was approved from: unique, so approving twice can't make two (design §4.4).
   sourceImportId?: ObjectId;
   createdAt: Date;

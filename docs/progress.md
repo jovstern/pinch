@@ -306,8 +306,10 @@ which it needs.
 - [x] T2 Translating a draft, the review: the offer in the draft's banner when it isn't in the
       page's language, Translate (Translating…), Show the original, "Translated from English, its
       units converted."; English and Hebrew, e2e with axe. The route takes the original's code back
-- [ ] T3 The saved recipe says it was translated (from the import's original), and, optionally,
-      Translate on a saved recipe
+- [x] T3a The saved recipe says it was translated: approve copies the original's language
+      (`translatedFrom`), an edit keeps it, the page's subtitle says "Translated from English";
+      the Hebrew e2e saves a translation
+- [ ] T3b Optional: Translate on a saved recipe
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
