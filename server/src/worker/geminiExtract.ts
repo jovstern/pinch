@@ -9,7 +9,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { makeThumbnail, shrink } from "./thumbnail.ts";
-import { grabFrames, pictureMoments } from "./frames.ts";
+import { grabFrames, pictureMoments, secondsOf } from "./frames.ts";
 import { downloadVideo, measureSeconds, readVideoInfo, videoStreamUrl } from "./videoInfo.ts";
 import { NoRetryError, type Attempt, type Extract } from "./workLoop.ts";
 
@@ -28,14 +28,17 @@ const MAX_VIDEO_SECONDS = 5 * 60;
 // Read here; the worker checks the rest, the draft.
 const IsRecipeSchema = z.object({ isRecipe: z.boolean() });
 
-// The moments of a video that would make the recipe's picture (D58), best first. Read here, not
-// part of the draft: the worker turns them into pictures. A hint: a list that isn't one is none.
+// The moments of a video that would make the recipe's picture (D58), best first: 8 asked for, so
+// that 5 are left once those past the end or too close together are dropped (the user's call,
+// 2026-12-05: six to choose from with the cover). As M:SS, the way the model reads a video's
+// time: asked for seconds, it once wrote 2:48 as 2.48. Read here, not part of the draft: the
+// worker turns them into pictures. A hint: a list that isn't one is none.
 const MomentsSchema = z.object({
   pictureMoments: z
-    .array(z.number())
+    .array(z.string())
     .optional()
     .catch(undefined)
-    .describe("Up to 5 moments of the video, in seconds from its start, best first"),
+    .describe("8 moments of the video as M:SS from its start (e.g. 1:05), best first"),
 });
 
 // isRecipe first, so the model decides it before writing a recipe (§9).
@@ -73,8 +76,8 @@ at: at most ${String(MAX_UNCERTAIN)}, each with a short reason in the recipe's l
 video doesn't say how much"). A field's path is "title", "servings", "prepMinutes",
 "cookMinutes", "steps.N", or "ingredients.N.quantity", "ingredients.N.unit" or
 "ingredients.N.name", where N counts from 0. Leave it empty when you're sure of everything. For a
-video, in pictureMoments list up to 5 moments (seconds from its start, best first) that would
-make the best picture of the finished dish for a recipe card: the dish itself, plated or in its
+video, in pictureMoments list 8 different moments (as M:SS from its start, best first) that
+would make the best picture of the finished dish for a recipe card: the dish itself, plated or in its
 pan, in focus, well lit, filling the frame, no hands over it and as little text on screen as
 possible, in different looks (the whole dish, a close-up, a portion); none for screenshots or
 text. If the post is not a recipe, set isRecipe to false.`;
@@ -157,7 +160,7 @@ export function geminiExtract(ai: GoogleGenAI): Extract {
 
 // The model's moments, from its answer (D58).
 function momentsOf(answer: unknown) {
-  return MomentsSchema.parse(answer).pictureMoments ?? [];
+  return (MomentsSchema.parse(answer).pictureMoments ?? []).map(secondsOf);
 }
 
 // Frames of the video at those moments, saved on the import as pictures to choose from (D58).

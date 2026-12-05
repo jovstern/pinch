@@ -22,6 +22,14 @@ const FRAME_TIMEOUT_MS = 15_000;
 // A frame as a PNG on stdout: a few MB at most for a 1080p frame.
 const FRAME_MAX_OUTPUT = 30_000_000;
 
+// A moment as the model writes it, M:SS (or H:MM:SS, or bare seconds), in seconds; NaN when it
+// isn't one, which pictureMoments then leaves out.
+export function secondsOf(moment: string) {
+  const parts = moment.trim().split(":");
+  if (parts.length > 3 || parts.some((part) => !/^\d+(\.\d+)?$/.test(part))) return Number.NaN;
+  return parts.reduce((seconds, part) => seconds * 60 + Number(part), 0);
+}
+
 // The moments worth a picture (design D58): none past the video's end (the check: Gemini named 107 s
 // of a 91 s video), none within MIN_GAP_SECONDS of a better one before it, the first
 // MAX_PICTURES. The model lists them best first.

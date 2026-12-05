@@ -6,7 +6,7 @@ import {
   type RecipeInput,
 } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
@@ -23,15 +23,22 @@ import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
 import { RecipeFormSkeleton } from "../recipes/RecipeFormSkeleton.tsx";
 import { recipeQuery, refetchRecipeLists } from "../recipes/recipeQueries.ts";
 import { TranslateOffer } from "../recipes/TranslateOffer.tsx";
+import { PicturePicker } from "./PicturePicker.tsx";
 import { DraftBanner } from "./DraftBanner.tsx";
 import { importListQuery, importQuery, restoreImport } from "./importQueries.ts";
 
 // The draft the worker made, in the recipe form: nothing is saved until the user has checked it
-// and pressed Save (design D1). Save approves it (§4.4), Discard deletes it.
+// and pressed Save (design D1). Save approves it (§4.4), Discard deletes it. Keyed by the draft:
+// another one opened from here (its ready toast) is a new page, not this one's form, picture
+// chosen and translation carried over to it.
 export function ReviewImportPage() {
-  const { t } = useTranslation();
   // The route is "imports/:id", so the id is always there.
   const { id = "" } = useParams();
+  return <ReviewImport key={id} id={id} />;
+}
+
+function ReviewImport({ id }: { id: string }) {
+  const { t } = useTranslation();
   const query = useQuery(importQuery(id));
   const { status, isLoadingError, data: job, error, isFetching } = query;
   const tryAgain = useTryAgain(query);
@@ -44,9 +51,11 @@ export function ReviewImportPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
+  // The other picture chosen instead of the cover (D58), by its place; Save sends it.
+  const [picture, setPicture] = useState<number>();
   const approval = useMutation({
     mutationFn: (input: RecipeInput) =>
-      sendJson("POST", `/api/imports/${id}/approve`, input, RecipeSchema),
+      sendJson("POST", `/api/imports/${id}/approve`, { ...input, picture }, RecipeSchema),
     onSuccess: (recipe) => {
       // As for a new recipe (NewRecipePage); and the import is gone from the list. Only the
       // list: this import would now answer 404 (as DeleteRecipeDialog).
@@ -168,10 +177,11 @@ export function ReviewImportPage() {
         defaultValues={toFormValues(job.draft)}
         uncertain={job.draft.uncertain}
         source={sourceOf(job.input)}
+        // None at all (pasted text): no picture's place.
         picture={
-          job.thumbnail && (
-            <Thumbnail src={`/api/imports/${job.id}/thumbnail`} size={job.thumbnail} shape="full" />
-          )
+          job.thumbnail !== undefined || (job.pictures?.length ?? 0) > 0 ? (
+            <ReviewPicture job={job} chosen={picture} choose={setPicture} />
+          ) : undefined
         }
         submitLabel={t("editor.saveToMyRecipes")}
         leave={{
@@ -184,6 +194,42 @@ export function ReviewImportPage() {
         save={approval.mutateAsync}
       />
     </>
+  );
+}
+
+// The draft's picture: the cover, or the other one chosen, and under it the others (D58).
+function ReviewPicture({
+  job,
+  chosen,
+  choose,
+}: {
+  job: Import;
+  chosen?: number;
+  choose: (picture: number | undefined) => void;
+}) {
+  const pictures = job.pictures ?? [];
+  const shown = chosen === undefined ? undefined : pictures[chosen];
+  return (
+    <div className="grid gap-3">
+      {shown ? (
+        <Thumbnail
+          src={`/api/imports/${job.id}/pictures/${String(chosen)}`}
+          size={shown}
+          shape="full"
+        />
+      ) : (
+        job.thumbnail && (
+          <Thumbnail src={`/api/imports/${job.id}/thumbnail`} size={job.thumbnail} shape="full" />
+        )
+      )}
+      <PicturePicker
+        id={job.id}
+        cover={job.thumbnail}
+        pictures={pictures}
+        chosen={chosen}
+        choose={choose}
+      />
+    </div>
   );
 }
 
