@@ -66,6 +66,8 @@ export function ReviewImportPage() {
   const translation = useMutation({
     mutationFn: (to: string) =>
       sendJson("POST", `/api/imports/${id}/translate`, { to }, ImportSchema),
+    // A refetch begun before the answer (the window's focus) would put the old draft back.
+    onMutate: () => queryClient.cancelQueries({ queryKey: importQuery(id).queryKey }),
     onSuccess: (translated) => {
       queryClient.setQueryData(importQuery(id).queryKey, translated);
     },
@@ -119,6 +121,8 @@ export function ReviewImportPage() {
   }
   // A draft is there exactly when the import is ready, and checking it tells TypeScript it's there.
   if (job.draft === undefined) return noDraft;
+  // Kept here: the intro below is a function, where TypeScript no longer knows it's there.
+  const { draft } = job;
 
   return (
     <>
@@ -144,19 +148,23 @@ export function ReviewImportPage() {
       <LazyRecipeForm
         // A form takes its values once: a translation, or the original back, is a new one.
         key={job.draft.language}
-        intro={
+        intro={(changed) => (
           <DraftBanner input={job.input}>
             <TranslateDraft
-              draft={job.draft}
+              draft={draft}
               translatedFrom={job.translatedFrom}
               translate={(to) => {
                 translation.mutate(to);
               }}
               translating={translation.isPending}
               error={translation.error}
+              changed={changed}
+              // The form, and this offer in it, are new after a translation: the focus goes
+              // back to the offer, now its way back, which says what happened.
+              focusOnMount={translation.isSuccess}
             />
           </DraftBanner>
-        }
+        )}
         defaultValues={toFormValues(job.draft)}
         uncertain={job.draft.uncertain}
         source={sourceOf(job.input)}

@@ -336,6 +336,8 @@ export const he: Translation<typeof en> = {
     showOriginal: "להציג את המקור",
     couldntTranslate: "התרגום נכשל. אפשר לנסות שוב.",
     translateLimit: "אי אפשר לתרגם את המתכון הזה שוב.",
+    replacesChanges: "השינויים בטופס יוחלפו.",
+    replaceThem: "להחליף אותם",
     lookAt_one: "דבר אחד לבדוק, מסומן למטה",
     lookAt_other: "{{count}} דברים לבדוק, מסומנים למטה",
     goToFirst: "לעבור לראשון",

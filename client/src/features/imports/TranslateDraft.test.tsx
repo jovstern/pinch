@@ -76,17 +76,42 @@ test("a draft in another language is offered in the page's, and the original is 
   expect(screen.getByRole("button", { name: "Translate to English" })).toBeInTheDocument();
 });
 
-test("a draft in the page's language, or of a language unknown, isn't offered one", async () => {
+test("a draft in the page's language isn't offered one", async () => {
   stubApi(importOf(english));
   renderApp(`/imports/${importOf(english).id}`);
   await screen.findByDisplayValue("Tomato pasta");
   expect(screen.queryByRole("button", { name: /Translate/ })).not.toBeInTheDocument();
-  vi.unstubAllGlobals();
+});
 
+test("a draft whose language isn't known isn't offered one", async () => {
   stubApi(importOf({ ...hebrew, language: undefined }));
   renderApp(`/imports/${importOf(hebrew).id}`);
-  await screen.findAllByDisplayValue("פסטה ברוטב עגבניות");
+  await screen.findByDisplayValue("פסטה ברוטב עגבניות");
   expect(screen.queryByRole("button", { name: /Translate/ })).not.toBeInTheDocument();
+});
+
+test("after a translation the focus is on the way back, which says what happened", async () => {
+  stubApi(importOf(hebrew), { en: () => Response.json(importOf(english, "he")) });
+  renderApp(`/imports/${importOf(hebrew).id}`);
+  await userEvent.click(await screen.findByRole("button", { name: "Translate to English" }));
+
+  const back = await screen.findByRole("button", { name: "Show the original" });
+  expect(back).toHaveFocus();
+  expect(back).toHaveAccessibleDescription("Translated from Hebrew, its units converted.");
+});
+
+test("with changes in the form, Translate asks first, and the second press replaces them", async () => {
+  const fetch = stubApi(importOf(hebrew), { en: () => Response.json(importOf(english, "he")) });
+  renderApp(`/imports/${importOf(hebrew).id}`);
+  await userEvent.type(await screen.findByDisplayValue("פסטה ברוטב עגבניות"), "!");
+
+  await userEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+  const replace = screen.getByRole("button", { name: "Replace them" });
+  expect(replace).toHaveAccessibleDescription("This replaces the changes you made.");
+  expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/translate$/), expect.anything());
+
+  await userEvent.click(replace);
+  expect(await screen.findByDisplayValue("Tomato pasta")).toBeInTheDocument();
 });
 
 test("a failed translation says so, and past the limit, that it can't be translated again", async () => {

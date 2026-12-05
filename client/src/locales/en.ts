@@ -411,6 +411,8 @@ export const en = {
     showOriginal: "Show the original",
     couldntTranslate: "Couldn't translate it. Try again.",
     translateLimit: "This recipe can't be translated again.",
+    replacesChanges: "This replaces the changes you made.",
+    replaceThem: "Replace them",
     // A draft's things to look at (design §14), counted under the banner and noted under each
     // field; the reasons are the model's, in the recipe's language (§16.7).
     lookAt_one: "1 thing to look at, marked below",

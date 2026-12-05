@@ -1,4 +1,5 @@
 import type { RecipeDraft } from "@pinch/shared";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { pageLanguage } from "../../i18n.ts";
 import { ApiError } from "../../lib/api.ts";
@@ -10,14 +11,26 @@ type Props = {
   translate: (to: string) => void;
   translating: boolean;
   error: Error | null;
+  // Whether the form has changes, which the answer would replace.
+  changed: boolean;
+  // Mounted again by a translation (the form is keyed by the draft's language): take the focus.
+  focusOnMount: boolean;
 };
 
 // In the draft's banner (design D56): a draft in another language than the page's is offered in
 // the page's, its units converted; a translated one says so, with the way back. Nothing for a
-// draft whose language isn't known (from before D56): the API can't translate it. A translation
-// replaces what's in the form, so it's offered here, at the top, before anything is typed.
-export function TranslateDraft({ draft, translatedFrom, translate, translating, error }: Props) {
+// draft whose language isn't known (from before D56): the API can't translate it. The answer
+// fills the form again, so with changes the first press asks, and the second replaces them.
+export function TranslateDraft(props: Props) {
+  const { draft, translatedFrom, translate, translating, error, changed, focusOnMount } = props;
   const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const sentenceId = useId();
+  // An effect: the focus is the DOM's. Its sentence, which describes it, says what happened.
+  useEffect(() => {
+    if (focusOnMount) button.current?.focus();
+  }, [focusOnMount]);
   const page = pageLanguage();
   // The language's name in the page's language, for any code ("Spanish", "ספרדית").
   const nameOf = (code: string) =>
@@ -37,21 +50,31 @@ export function TranslateDraft({ draft, translatedFrom, translate, translating, 
   } else {
     return null;
   }
+  const confirming = asking && changed;
 
   return (
     <div className="text-sm">
       <p className="flex flex-wrap items-center gap-x-2">
-        {sentence}
-        {/* Pending keeps its look, with aria-busy, as every button's (design §14). */}
+        <span id={sentenceId}>{confirming ? t("editor.replacesChanges") : sentence}</span>
+        {/* Pending keeps its look, with aria-busy, as every button's (design §14); as Go to
+            first's, a link's look. */}
         <button
+          ref={button}
           type="button"
           aria-busy={translating || undefined}
+          aria-describedby={sentenceId}
           onClick={() => {
-            if (!translating) translate(to);
+            if (translating) return;
+            if (changed && !confirming) {
+              setAsking(true);
+              return;
+            }
+            setAsking(false);
+            translate(to);
           }}
-          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold text-accent-strong underline underline-offset-4"
         >
-          {action}
+          {confirming ? t("editor.replaceThem") : action}
         </button>
       </p>
       {error && (

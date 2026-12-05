@@ -53,8 +53,9 @@ type RecipeFormProps = {
   // Shown, not edited: the API keeps a recipe's source and picture (D20), and has no upload.
   source: Recipe["source"];
   picture?: ReactNode;
-  // At the top of the left column: a draft's banner (Review).
-  intro?: ReactNode;
+  // At the top of the left column: a draft's banner (Review). A function is given whether the
+  // form has changes, so what it offers can ask before replacing them (TranslateDraft).
+  intro?: ReactNode | ((changed: boolean) => ReactNode);
   // A draft's things to look at (design §14): only Review has them.
   uncertain?: UncertainField[];
   submitLabel: string;
@@ -222,7 +223,7 @@ export function RecipeForm({
         {picture && <div className="lg:hidden">{picture}</div>}
         {intro && (
           <div className="grid gap-2">
-            {intro}
+            {typeof intro === "function" ? intro(changed) : intro}
             {lookAtCount > 0 && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm">
                 <span>
