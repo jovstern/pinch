@@ -147,6 +147,8 @@ export const en = {
     inProgress_other: "{{count}} in progress",
     failed_one: "{{count}} failed",
     failed_other: "{{count}} failed",
+    forTomorrow_one: "{{count}} for tomorrow",
+    forTomorrow_other: "{{count}} for tomorrow",
     // A card's title until its draft has one: what it was made from.
     platformLink: "{{platform}} link",
     pastedText: "Pasted text",

@@ -90,6 +90,37 @@ test("a pasted link is sent trimmed, the box empties, and the link shows as wait
   expect(box).toHaveValue("");
 });
 
+// Past the day's cap (design D57): kept for tomorrow, said quietly, not as a failure.
+const held = importOf({ status: "failed", error: messages.heldForTomorrow, noRetry: false });
+
+test("a link sent past the day's cap is kept for tomorrow: its toast, a quiet card and its count", async () => {
+  stubApi([[], [held]], () => Response.json(held, { status: 202 }));
+  renderApp("/");
+
+  const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
+  await userEvent.type(box, reel);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  expect(await screen.findByText(toastTitled("Saved for tomorrow"))).toBeInTheDocument();
+  expect(box).toHaveValue("");
+  const card = await screen.findByText(messages.heldForTomorrow);
+  expect(card).toHaveClass("text-muted-foreground");
+  expect(screen.getByRole("heading", { name: "1 for tomorrow" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: /Retry/ })).toBeInTheDocument();
+  // Not "Couldn't read that video": nothing went wrong.
+  expect(screen.queryByText(toastTitled("Couldn't read that video"))).not.toBeInTheDocument();
+});
+
+test("in Hebrew, an import kept for tomorrow says so in Hebrew", async () => {
+  stubApi([[held]]);
+  await renderInHebrew("/");
+
+  expect(
+    await screen.findByText("נשמר למחר: המכסה של היום נוצלה. אפשר לנסות שוב מחר."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 למחר" })).toBeInTheDocument();
+});
+
 test("a pasted text, anything with a space or a new line in it, is sent as text", async () => {
   const fetch = stubApi([[]]);
   renderApp("/");

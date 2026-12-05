@@ -1,4 +1,4 @@
-import type { Import } from "@pinch/shared";
+import { isHeld, type Import } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -76,7 +76,8 @@ export function useImportToasts() {
           count > 0 ? thingsToLookAt(count) : undefined,
         );
       }
-      if (job.status === "failed") {
+      // Kept for tomorrow (D57): its own toast said so when it was sent.
+      if (job.status === "failed" && !isHeld(job)) {
         // No Retry when no retry can fix it (D23).
         const again = job.noRetry
           ? undefined

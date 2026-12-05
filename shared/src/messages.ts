@@ -56,5 +56,7 @@ export const messages = {
   notARecipe: "This doesn't look like a recipe.",
   tooLong: "This video is over 5\u00A0minutes. Pinch reads shorter ones.",
   couldntTurn: "We couldn't turn this into a recipe.",
+  // Sent past the day's cap, the user's or everyone's: kept, not refused, for Retry tomorrow.
+  heldForTomorrow: "Saved for tomorrow: today's limit is reached. Retry it then.",
   blocked: "The site wouldn't let Pinch in just now. Retry later, or upload photos of the recipe.",
 } as const;

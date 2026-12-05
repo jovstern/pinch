@@ -85,18 +85,26 @@ export function importsRouter(
     // before is copied by the worker, with no Gemini call, so it's free against both caps (§4.6,
     // D28). Should its answer land just after this, the import costs one call uncounted.
     const free = key !== undefined && (await isCached(links, key, extractionVersion));
-    if (!free) await countOrRefuse(req.userId);
+    // Past a cap, kept for tomorrow rather than refused (D57): the user needn't find it again.
+    const held = !free && !(await counted(req.userId));
     const job = newImport(
       req.userId,
       sent.type === "link" ? { type: "link", url: sent.url, platform: platformOf(sent.url) } : sent,
       key,
+      held,
     );
     await imports.insertOne(job);
     // A failed import of the same link is done with: pinching again asked for it again, and its
     // Retry would make a second recipe of the post (§4.6). Kept a while, as any deleted (D27).
     if (key) {
       await imports.updateMany(
-        { ownerId: req.userId, linkKey: key, status: "failed", ...NOT_DELETED },
+        {
+          _id: { $ne: job._id },
+          ownerId: req.userId,
+          linkKey: key,
+          status: "failed",
+          ...NOT_DELETED,
+        },
         { $set: { deletedAt: new Date() } },
       );
     }
@@ -116,22 +124,39 @@ export function importsRouter(
     } catch {
       throw invalidScreenshots();
     }
-    await countOrRefuse(req.userId);
-    const job = newImport(req.userId, { type: "images", count: images.length, images });
+    const held = !(await counted(req.userId));
+    const job = newImport(
+      req.userId,
+      { type: "images", count: images.length, images },
+      undefined,
+      held,
+    );
     await imports.insertOne(job);
     res.status(202).location(`/api/imports/${job._id.toHexString()}`).json(toImport(job));
   });
 
-  // Counts one more import, the user's (D22) and everyone's (D30), or refuses it with 429. The
-  // user's first: one past their own cap stops there, so it can't use up everyone's. One the global
-  // cap refuses still counts as one of the user's: nothing is un-counted (as D22), and both start
-  // again at midnight UTC anyway.
-  async function countOrRefuse(ownerId: ObjectId) {
+  // Counts one more import, the user's (D22) and everyone's (D30), or says which cap it's past.
+  // The user's first: one past their own cap stops there, so it can't use up everyone's. One the
+  // global cap refuses still counts as one of the user's: nothing is un-counted (as D22), and both
+  // start again at midnight UTC anyway.
+  async function capReached(ownerId: ObjectId) {
     const today = now();
-    if (!(await countImport(usage, ownerId, DAILY_IMPORT_CAP, today))) throw dailyLimit();
+    if (!(await countImport(usage, ownerId, DAILY_IMPORT_CAP, today))) return dailyLimit();
     if (!(await countImport(usage, "all", globalCap, today))) {
-      throw new HttpError(429, "global_limit", globalLimitMessage);
+      return new HttpError(429, "global_limit", globalLimitMessage);
     }
+    return undefined;
+  }
+
+  // Counted: true; false past a cap, for an import to be kept for tomorrow (D57).
+  async function counted(ownerId: ObjectId) {
+    return (await capReached(ownerId)) === undefined;
+  }
+
+  // Retry is asked now: past a cap, it's refused with the cap's 429.
+  async function countOrRefuse(ownerId: ObjectId) {
+    const reached = await capReached(ownerId);
+    if (reached) throw reached;
   }
 
   // What the user already has from this post (§4.6): a recipe first, as that's where it ends up;
@@ -387,16 +412,20 @@ function importNotFound() {
 }
 
 // A new import of the user's, waiting for the worker (§4.2); a link's with its post (§4.6).
+// held: sent past a cap, so kept failed for Retry tomorrow, never claimed by the worker (D57).
 function newImport(
   ownerId: ObjectId,
   input: ImportDocument["input"],
   linkKey?: string,
+  held = false,
 ): ImportDocument {
   const now = new Date();
   return {
     _id: new ObjectId(),
     ownerId,
-    status: "pending",
+    ...(held
+      ? { status: "failed", error: messages.heldForTomorrow, noRetry: false }
+      : { status: "pending" }),
     input,
     linkKey,
     attempts: 0,

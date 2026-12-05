@@ -1,7 +1,7 @@
-import { messages, type Import } from "@pinch/shared";
+import { isHeld, messages, type Import } from "@pinch/shared";
 import { useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
-import { CloudOff, TriangleAlert } from "lucide-react";
+import { Clock, CloudOff, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -155,6 +155,14 @@ function Picture({ job, eager }: { job: Import; eager: boolean }) {
       />
     );
   }
+  // Kept for tomorrow (D57): nothing went wrong, so not the alert.
+  if (isHeld(job)) {
+    return (
+      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+        <Clock aria-hidden="true" className="size-5" />
+      </div>
+    );
+  }
   if (job.status === "failed" || job.stalled) {
     // The alert, not colour alone.
     return (
@@ -185,17 +193,22 @@ function Action({ job, focusPasteBox }: { job: Import; focusPasteBox: () => void
   );
 }
 
-// "2 ready to review · 1 in progress · 1 failed" (design §14), leaving out what's none, each by its plural
-// (§16.3). In progress is waiting or being worked on; a stalled one is counted as failed, as its
-// card says it is stuck.
+// "2 ready to review · 1 in progress · 1 failed · 1 for tomorrow" (design §14), leaving out
+// what's none, each by its plural (§16.3). In progress is waiting or being worked on; a stalled
+// one is counted as failed, as its card says it is stuck; one kept past the day's cap (D57) is
+// for tomorrow, not failed.
 function queueSummary(imports: Import[]) {
-  const failed = imports.filter((job) => job.status === "failed" || job.stalled).length;
+  const held = imports.filter(isHeld).length;
+  const failed = imports.filter(
+    (job) => (job.status === "failed" && !isHeld(job)) || job.stalled,
+  ).length;
   const ready = imports.filter((job) => job.status === "ready").length;
-  const inProgress = imports.length - failed - ready;
+  const inProgress = imports.length - failed - ready - held;
   return [
     ready > 0 && i18next.t("imports.ready", { count: ready }),
     inProgress > 0 && i18next.t("imports.inProgress", { count: inProgress }),
     failed > 0 && i18next.t("imports.failed", { count: failed }),
+    held > 0 && i18next.t("imports.forTomorrow", { count: held }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -206,6 +219,7 @@ function queueSummary(imports: Import[]) {
 // in the queue, or to try again, nothing is working on it yet, so it stays still. w-fit: the
 // band sweeps the words, not the card's whole width.
 function statusColor(job: Import) {
+  if (isHeld(job)) return "text-muted-foreground";
   if (job.stalled || job.status === "failed") return "text-destructive";
   if (job.status === "processing") return "w-fit shimmer";
   return job.status === "ready" ? "font-semibold text-primary" : "text-muted-foreground";

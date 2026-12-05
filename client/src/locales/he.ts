@@ -118,6 +118,8 @@ export const he: Translation<typeof en> = {
     inProgress_other: "{{count}} בתהליך",
     failed_one: "1 נכשל",
     failed_other: "{{count}} נכשלו",
+    forTomorrow_one: "1 למחר",
+    forTomorrow_other: "{{count}} למחר",
     platformLink: "קישור מ\u2011{{platform}}",
     pastedText: "טקסט מודבק",
     screenshots: "תמונות",
@@ -498,6 +500,7 @@ export const he: Translation<typeof en> = {
     notARecipe: "זה לא נראה כמו מתכון.",
     tooLong: "הסרטון ארוך מ\u20115\u00A0דקות. Pinch קורא סרטונים של עד 5\u00A0דקות.",
     couldntTurn: "Pinch לא הצליח להפוך את זה למתכון.",
+    heldForTomorrow: "נשמר למחר: המכסה של היום נוצלה. אפשר לנסות שוב מחר.",
     blocked:
       "האתר לא נתן ל\u2011Pinch להיכנס כרגע. אפשר לנסות שוב מאוחר יותר, או להעלות תמונות של המתכון.",
   },

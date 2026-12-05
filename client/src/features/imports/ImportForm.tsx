@@ -3,6 +3,7 @@ import {
   ImportInputSchema,
   ImportSchema,
   type DuplicateLink,
+  type Import,
 } from "@pinch/shared";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ import {
   dismissAllToasts,
   toastAlreadyPinching,
   toastAlreadySaved,
-  toastPinching,
+  toastPinchingOrHeld,
   toastReady,
 } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
@@ -40,8 +41,8 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
   const photosRef = useRef<{ send: () => void }>(null);
   const sendingPhotos = useSendingPhotos();
   // The import just sent: the send is checked as the form's last validator, which can only say
-  // whether it worked, so its id waits here for onSubmit's toast, whose Undo cancels it.
-  const sentId = useRef("");
+  // whether it worked, so it waits here for onSubmit's toast, whose Undo cancels it.
+  const sent = useRef<Import>(undefined);
   // Or what the user already has from that link (a 409, design §4.6): a toast points to it.
   const existing = useRef<DuplicateLink["existing"]>(undefined);
   const id = useId();
@@ -61,7 +62,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
         existing.current = undefined;
         try {
           const input = ImportInputSchema.parse(importInput(value.pasted));
-          sentId.current = (await sendJson("POST", "/api/imports", input, ImportSchema)).id;
+          sent.current = await sendJson("POST", "/api/imports", input, ImportSchema);
           return null;
         } catch (error) {
           if (error instanceof ApiError) {
@@ -90,8 +91,8 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
         return;
       }
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
-      const id = sentId.current;
-      toastPinching(id, () => cancelImport(queryClient, id));
+      const job = sent.current;
+      if (job) toastPinchingOrHeld(job, () => cancelImport(queryClient, job.id));
     },
   });
 

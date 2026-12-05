@@ -1,4 +1,5 @@
-import { LoaderCircle } from "lucide-react";
+import { isHeld, type Import } from "@pinch/shared";
+import { Clock, LoaderCircle } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { ExternalToast } from "sonner";
 import { ApiError } from "./api.ts";
@@ -137,6 +138,22 @@ export function toastPinching(id: string, undo: () => Promise<void>) {
     description: "Usually under a minute",
     icon: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
     duration: normal,
+    action: undoAction(undo),
+  });
+}
+
+// Sent: "Pinching it", or, past the day's cap, kept for tomorrow (design D57), neutral, as a
+// limit isn't something that went wrong. Its Undo deletes it either way.
+export function toastPinchingOrHeld(job: Import, undo: () => Promise<void>) {
+  if (!isHeld(job)) {
+    toastPinching(job.id, undo);
+    return;
+  }
+  showToast("message", "Saved for tomorrow", {
+    id: job.id,
+    description: "Today's limit is reached. Retry it from the queue tomorrow.",
+    icon: <Clock className="size-4" />,
+    duration: long,
     action: undoAction(undo),
   });
 }

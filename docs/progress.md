@@ -310,6 +310,9 @@ which it needs.
       (`translatedFrom`), an edit keeps it, the page's subtitle says "Translated from English";
       the Hebrew e2e saves a translation
 - [ ] T3b Optional: Translate on a saved recipe
+- [x] H1 Past a day's cap, an import is kept for tomorrow (D57): saved failed with
+      `heldForTomorrow`, Retry pinches it the next day; "Saved for tomorrow" toast, a quiet
+      card, "1 for tomorrow" in the queue's count
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
