@@ -4,6 +4,7 @@ import {
   globalLimitMessage,
   ImportInputSchema,
   linkKey,
+  MAX_PICTURES,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
   messages,
@@ -16,6 +17,7 @@ import {
 } from "@pinch/shared";
 import express, { type RequestHandler } from "express";
 import multer from "multer";
+import { z } from "zod";
 import { ObjectId, type Binary, type Db, type UpdateFilter } from "mongodb";
 import {
   findImportOfLink,
@@ -216,6 +218,20 @@ export function importsRouter(
     sendThumbnail(req, res, job.thumbnail);
   });
 
+  // One of the draft's other pictures (D58), by its place in the list, served as the cover is.
+  router.get("/:id/pictures/:n", async (req, res) => {
+    const { n } = parseInput(PictureParamsSchema, req.params);
+    const job = await imports.findOne(
+      { _id: parseId(req.params.id), ownerId: req.userId, ...NOT_DELETED },
+      // _id too: a $slice alone returns every other field, the cover and the draft with it.
+      { projection: { _id: 1, pictures: { $slice: [n, 1] } } },
+    );
+    const picture = job?.pictures?.[0];
+    // No such picture: as good as no import, for an <img>.
+    if (!picture) throw importNotFound();
+    sendThumbnail(req, res, picture);
+  });
+
   // Saves the reviewed draft, as the user edited it, as a recipe, then deletes the import
   // (§4.1). Safe to repeat without a transaction (§4.4, D9): the recipe keeps the import's id
   // under a unique index, so after a crash between the two writes, approving again finds the
@@ -223,6 +239,9 @@ export function importsRouter(
   // gone, so approving again is a 404: the client keeps the button disabled while it saves.
   router.post("/:id/approve", async (req, res) => {
     const input = parseInput(RecipeInputSchema, req.body);
+    // The picture chosen instead of the cover (D58), by its place: one of the worker's, never
+    // one sent.
+    const { picture } = parseInput(ApprovePictureSchema, req.body);
     const job = await imports.findOne({
       _id: parseId(req.params.id),
       ownerId: req.userId,
@@ -242,8 +261,8 @@ export function importsRouter(
       nutritionPerServing: job.draft?.nutritionPerServing,
       // The model's too, as the nutrition (D25).
       emoji: job.draft?.emoji,
-      // The worker's, as the nutrition: never from the body (§5).
-      thumbnail: job.thumbnail,
+      // The worker's, as the nutrition: never from the body (§5); the one chosen, or the cover.
+      thumbnail: (picture !== undefined && job.pictures?.[picture]) || job.thumbnail,
       source: sourceOf(job),
       // Its language, and when the draft is a translation, its original kept beside it, with
       // the translation and the calls it took, to switch between on the recipe's page (D56).
@@ -393,6 +412,14 @@ function linkPinchedBefore(existing: DuplicateLink["existing"]) {
 function dailyLimit() {
   return new HttpError(429, "daily_limit", dailyLimitMessage);
 }
+
+// The draft's pictures are counted from 0 (D58); there are at most MAX_PICTURES.
+const PictureSchema = z
+  .int()
+  .min(0)
+  .max(MAX_PICTURES - 1);
+const PictureParamsSchema = z.object({ n: z.coerce.number().pipe(PictureSchema) });
+const ApprovePictureSchema = z.object({ picture: PictureSchema.optional() });
 
 function importNotFound() {
   return new HttpError(404, "import_not_found", "This import doesn't exist.");

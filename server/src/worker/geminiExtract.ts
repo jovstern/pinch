@@ -9,7 +9,8 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { makeThumbnail, shrink } from "./thumbnail.ts";
-import { downloadVideo, measureSeconds, readVideoInfo } from "./videoInfo.ts";
+import { grabFrames, pictureMoments } from "./frames.ts";
+import { downloadVideo, measureSeconds, readVideoInfo, videoStreamUrl } from "./videoInfo.ts";
 import { NoRetryError, type Attempt, type Extract } from "./workLoop.ts";
 
 // The current Gemini Flash model, the one the spike was run with (design §9, M0).
@@ -27,8 +28,22 @@ const MAX_VIDEO_SECONDS = 5 * 60;
 // Read here; the worker checks the rest, the draft.
 const IsRecipeSchema = z.object({ isRecipe: z.boolean() });
 
+// The moments of a video that would make the recipe's picture (D58), best first. Read here, not
+// part of the draft: the worker turns them into pictures. A hint: a list that isn't one is none.
+const MomentsSchema = z.object({
+  pictureMoments: z
+    .array(z.number())
+    .optional()
+    .catch(undefined)
+    .describe("Up to 5 moments of the video, in seconds from its start, best first"),
+});
+
 // isRecipe first, so the model decides it before writing a recipe (§9).
-const AnswerSchema = z.object({ ...IsRecipeSchema.shape, ...RecipeDraftSchema.shape });
+const AnswerSchema = z.object({
+  ...IsRecipeSchema.shape,
+  ...RecipeDraftSchema.shape,
+  ...MomentsSchema.shape,
+});
 
 // The answer's shape, made from the schema the draft is then checked with, so the two can't
 // drift apart (§9). The input side: what the model writes, before the schema trims it and turns
@@ -57,8 +72,12 @@ were unsure of or couldn't find in the post, for the user to look
 at: at most ${String(MAX_UNCERTAIN)}, each with a short reason in the recipe's language (e.g. "the
 video doesn't say how much"). A field's path is "title", "servings", "prepMinutes",
 "cookMinutes", "steps.N", or "ingredients.N.quantity", "ingredients.N.unit" or
-"ingredients.N.name", where N counts from 0. Leave it empty when you're sure of everything. If
-the post is not a recipe, set isRecipe to false.`;
+"ingredients.N.name", where N counts from 0. Leave it empty when you're sure of everything. For a
+video, in pictureMoments list up to 5 moments (seconds from its start, best first) that would
+make the best picture of the finished dish for a recipe card: the dish itself, plated or in its
+pan, in focus, well lit, filling the frame, no hands over it and as little text on screen as
+possible, in different looks (the whole dish, a close-up, a portion); none for screenshots or
+text. If the post is not a recipe, set isRecipe to false.`;
 
 // What makes an answer: the model, the prompt and the shape asked for. Answers are kept in the
 // shared links cache by it (design §4.6, D28), so a change to any of the three stops old ones
@@ -72,7 +91,7 @@ export const GEMINI_VERSION = createHash("sha256")
 // draft back, which it checks with Zod as it would any other.
 export function geminiExtract(ai: GoogleGenAI): Extract {
   return async (input, signal, attempt) => {
-    const { setStep, setThumbnail, log } = attempt;
+    const { setStep, setThumbnail, setPictures, log } = attempt;
     // Pasted text: there's no video, so only the text (§4.1).
     if (input.type === "text") {
       await setStep("analyzing");
@@ -85,9 +104,15 @@ export function geminiExtract(ai: GoogleGenAI): Extract {
       const images = input.images;
       if (!images) throw new Error("The screenshots are gone.");
       // As for a post's picture, it never fails the import.
-      const [first] = images;
+      const [first, ...others] = images;
       const thumbnail = first && (await shrink(Buffer.from(first.buffer)).catch(() => undefined));
       if (thumbnail) await setThumbnail(thumbnail);
+      // The other photos, to choose instead (D58), made small as the first.
+      const pictures = await Promise.all(
+        others.map((image) => shrink(Buffer.from(image.buffer)).catch(() => undefined)),
+      );
+      const made = pictures.filter((picture) => picture !== undefined);
+      if (made.length > 0) await setPictures(made);
       return askGemini(
         ai,
         log,
@@ -114,20 +139,48 @@ export function geminiExtract(ai: GoogleGenAI): Extract {
     await keepThumbnail(thumbnailUrl, signal, setThumbnail);
     // Gemini watches a public YouTube video from its link (§4.1), with its caption (D15).
     await setStep("analyzing");
-    return askGemini(ai, log, [{ fileData: { fileUri: input.url } }, postText(caption)], signal);
+    const answer = await askGemini(
+      ai,
+      log,
+      [{ fileData: { fileUri: input.url } }, postText(caption)],
+      signal,
+    );
+    // Its frames from its stream, not downloaded (D58); without a stream, none.
+    const moments = pictureMoments(momentsOf(answer), seconds);
+    if (moments.length > 0) {
+      const stream = await videoStreamUrl(input.url, signal).catch(() => undefined);
+      if (stream) await keepPictures(stream, moments, signal, attempt);
+    }
+    return answer;
   };
+}
+
+// The model's moments, from its answer (D58).
+function momentsOf(answer: unknown) {
+  return MomentsSchema.parse(answer).pictureMoments ?? [];
+}
+
+// Frames of the video at those moments, saved on the import as pictures to choose from (D58).
+// Never fails the import: a frame that can't be had is left out, and none is no pictures.
+async function keepPictures(
+  source: string,
+  moments: number[],
+  signal: AbortSignal,
+  { setPictures, log }: Attempt,
+) {
+  if (moments.length === 0) return;
+  const started = Date.now();
+  const pictures = await grabFrames(source, moments, signal);
+  log.info({ ms: Date.now() - started, asked: moments.length, made: pictures.length }, "pictures");
+  if (pictures.length > 0) await setPictures(pictures);
 }
 
 // Instagram and Facebook: Gemini can't open their links, so the video is downloaded, uploaded to
 // the Gemini Files API and asked about there (§4.1). A post with no video to have (a photo
 // post, or a video too big to fetch) is read from its caption alone. Media lives only for this
 // attempt: the uploaded file and the folder are deleted in finally, whatever happened.
-async function fromDownload(
-  ai: GoogleGenAI,
-  url: string,
-  signal: AbortSignal,
-  { setStep, setThumbnail, log }: Attempt,
-) {
+async function fromDownload(ai: GoogleGenAI, url: string, signal: AbortSignal, attempt: Attempt) {
+  const { setStep, setThumbnail, log } = attempt;
   const dir = await mkdtemp(join(tmpdir(), "pinch-"));
   let uploaded: string | undefined;
   try {
@@ -153,12 +206,15 @@ async function fromDownload(
     uploaded = file.name;
     const ready = await waitUntilActive(ai, file, signal);
     log.info({ ms: Date.now() - uploading }, "video uploaded and ready");
-    return await askGemini(
+    const answer = await askGemini(
       ai,
       log,
       [{ fileData: { fileUri: ready.uri, mimeType: ready.mimeType } }, postText(caption)],
       signal,
     );
+    // Its frames from the file downloaded, before finally deletes it (D58).
+    await keepPictures(path, pictureMoments(momentsOf(answer), seconds), signal, attempt);
+    return answer;
   } finally {
     // Not logged: Extract has no logger, a failed delete mustn't hide what happened, and
     // Gemini deletes files after 48 h anyway. Before rm, which then can't skip it.

@@ -19,6 +19,10 @@ export const globalLimitMessage = "Pinch has read all it can for today. Try agai
 // Screenshots of a post, sent when neither its link nor its text will do (design §1): a few
 // pictures of the recipe, sent as a form (POST /api/imports/screenshots), not JSON.
 export const MAX_SCREENSHOTS = 4;
+
+// The most other pictures a draft offers to choose from (design D58): a video's frames, or the
+// photos after the first.
+export const MAX_PICTURES = 5;
 export const MAX_SCREENSHOT_BYTES = 10_000_000;
 export const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -88,6 +92,9 @@ export const ImportSchema = z.object({
   translatedFrom: z.string().optional(),
   // The draft's picture, served by GET /api/imports/:id/thumbnail (design §5).
   thumbnail: ThumbnailSchema.optional(),
+  // Other pictures to choose from instead (design D58), each served by
+  // GET /api/imports/:id/pictures/:n; approve takes the one chosen.
+  pictures: z.array(ThumbnailSchema).optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

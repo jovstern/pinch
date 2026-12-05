@@ -399,6 +399,51 @@ test("a draft's picture is served apart, kept out of the list, and goes with it 
   expect(kept.body).toEqual(webp);
 });
 
+// The draft's other pictures (D58): sizes in the list, each served apart, the one chosen saved.
+test("a draft's other pictures are served by their place, and approve keeps the one chosen", async () => {
+  const cover = { webp: new Binary(Buffer.from("cover")), width: 400, height: 500 };
+  const pictures = ["one", "two"].map((name) => ({
+    webp: new Binary(Buffer.from(name)),
+    width: 400,
+    height: 300,
+  }));
+  const id = await insertDone({ draft, thumbnail: cover, pictures });
+
+  const listed = ImportListSchema.parse((await api.get("/api/imports")).body);
+  expect(listed.items.find((item) => item.id === id)?.pictures).toEqual([
+    { width: 400, height: 300 },
+    { width: 400, height: 300 },
+  ]);
+  expect((await api.get(`/api/imports/${id}/pictures/1`)).body).toEqual(Buffer.from("two"));
+  expect((await api.get(`/api/imports/${id}/pictures/2`)).status).toBe(404);
+  expect((await api.get(`/api/imports/${id}/pictures/x`)).status).toBe(400);
+
+  const recipe = RecipeSchema.parse(
+    (await api.post(`/api/imports/${id}/approve`).send({ ...draft, picture: 1 })).body,
+  );
+  expect(recipe.thumbnail).toEqual({ width: 400, height: 300 });
+  expect((await api.get(`/api/recipes/${recipe.id}/thumbnail`)).body).toEqual(Buffer.from("two"));
+});
+
+test("approve without a picture, or with one the draft hasn't, keeps the cover", async () => {
+  const cover = { webp: new Binary(Buffer.from("cover")), width: 400, height: 500 };
+  const pictures = [{ webp: new Binary(Buffer.from("one")), width: 400, height: 300 }];
+  const plain = await insertDone({ draft, thumbnail: cover, pictures });
+  const past = await insertDone({ draft, thumbnail: cover, pictures });
+
+  for (const [id, body] of [
+    [plain, draft],
+    [past, { ...draft, picture: 4 }],
+  ] as const) {
+    const recipe = RecipeSchema.parse(
+      (await api.post(`/api/imports/${id}/approve`).send(body)).body,
+    );
+    expect((await api.get(`/api/recipes/${recipe.id}/thumbnail`)).body).toEqual(
+      Buffer.from("cover"),
+    );
+  }
+});
+
 test("?size=small sends the queue's tile, or the picture when it was made before tiles", async () => {
   const webp = Buffer.from("a webp");
   const small = Buffer.from("a small webp");

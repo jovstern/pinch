@@ -316,6 +316,11 @@ which it needs.
 - [x] H1 Past a day's cap, an import is kept for tomorrow (D57): saved failed with
       `heldForTomorrow`, Retry pinches it the next day; "Saved for tomorrow" toast, a quiet
       card, "1 for tomorrow" in the queue's count
+- [x] I1 Other pictures, the worker (D58): Gemini's `pictureMoments` in the same call, kept
+      inside the video and apart, frames by ffmpeg (the download, or YouTube's stream), the other
+      photos for screenshots; `pictures` on the import, `GET /api/imports/:id/pictures/:n`,
+      approve's `picture`; the fake's three
+- [ ] I2 Other pictures, the review: small, under the picture, to choose from; Save sends it
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

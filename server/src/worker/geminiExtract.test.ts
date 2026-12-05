@@ -7,14 +7,20 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ImportDocument } from "../db/imports.ts";
+import { grabFrames } from "./frames.ts";
 import { GEMINI_MODEL, geminiExtract } from "./geminiExtract.ts";
 import { makeThumbnail } from "./thumbnail.ts";
-import { downloadVideo, measureSeconds, readVideoInfo } from "./videoInfo.ts";
+import { downloadVideo, measureSeconds, readVideoInfo, videoStreamUrl } from "./videoInfo.ts";
 import { NoRetryError } from "./workLoop.ts";
 
 // yt-dlp is replaced too, and the picture's fetch: no test reads a real post. The rest of
 // thumbnail.ts (shrink) is the real one.
 vi.mock("./videoInfo.ts");
+// ffmpeg's frames too (D58); which moments are kept is the real pictureMoments.
+vi.mock("./frames.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./frames.ts")>()),
+  grabFrames: vi.fn(),
+}));
 vi.mock("./thumbnail.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./thumbnail.ts")>()),
   makeThumbnail: vi.fn(),
@@ -27,13 +33,20 @@ const noDeadline = new AbortController().signal;
 const noStep = () => Promise.resolve();
 const noThumbnail = () => Promise.resolve();
 // An attempt that keeps nothing and logs nothing; a test replaces what it checks.
-const quiet = { setStep: noStep, setThumbnail: noThumbnail, log: pino({ level: "silent" }) };
+const quiet = {
+  setStep: noStep,
+  setThumbnail: noThumbnail,
+  setPictures: noThumbnail,
+  log: pino({ level: "silent" }),
+};
 const thumbnail = { webp: new Binary(Buffer.from("webp")), width: 400, height: 500 };
 
 beforeEach(() => {
   // restoreAllMocks doesn't reset an automocked module's own: each test starts with none.
   vi.mocked(makeThumbnail).mockReset();
   vi.mocked(downloadVideo).mockReset();
+  vi.mocked(grabFrames).mockReset();
+  vi.mocked(videoStreamUrl).mockReset();
   vi.mocked(readVideoInfo).mockResolvedValue({ seconds: 60, caption: "2 eggs, 1 can tomatoes" });
 });
 
@@ -409,4 +422,78 @@ test("a draft's tags are only the lists'", () => {
 
   expect(RecipeDraftSchema.safeParse({ ...draft, tags: ["meal:breakfast"] }).success).toBe(true);
   expect(RecipeDraftSchema.safeParse({ ...draft, tags: ["custom:mine"] }).success).toBe(false);
+});
+
+// The other pictures (D58): frames at the moments the model names, best first.
+const frame = { webp: new Binary(Buffer.from("frame")), width: 400, height: 500 };
+
+test("a YouTube video's frames are grabbed from its stream at the moments kept, and saved", async () => {
+  // 60 s long: 200 s is past its end, 10.5 s too close to 10 s.
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(
+    answer(JSON.stringify({ ...recipe, pictureMoments: [10, 10.5, 200, 30] })),
+  );
+  vi.mocked(videoStreamUrl).mockResolvedValue("https://stream.example/video");
+  vi.mocked(grabFrames).mockResolvedValue([frame, frame]);
+  const setPictures = vi.fn(() => Promise.resolve());
+
+  // The moments aren't the draft's: the worker's Zod check drops them.
+  const answered = await extract(youtube, noDeadline, { ...quiet, setPictures });
+  expect(RecipeDraftSchema.parse(answered)).not.toHaveProperty("pictureMoments");
+
+  expect(grabFrames).toHaveBeenCalledWith("https://stream.example/video", [10, 30], noDeadline);
+  expect(setPictures).toHaveBeenCalledWith([frame, frame]);
+});
+
+test("without a stream, or with no moments, there are no pictures, and the draft is made", async () => {
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(
+    answer(JSON.stringify({ ...recipe, pictureMoments: [10] })),
+  );
+  vi.mocked(videoStreamUrl).mockRejectedValue(new Error("HTTP Error 429"));
+  const setPictures = vi.fn(() => Promise.resolve());
+
+  expect(await extract(youtube, noDeadline, { ...quiet, setPictures })).toMatchObject(recipe);
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(answer(JSON.stringify(recipe)));
+  await extract(youtube, noDeadline, { ...quiet, setPictures });
+
+  expect(grabFrames).not.toHaveBeenCalled();
+  expect(setPictures).not.toHaveBeenCalled();
+});
+
+test("a downloaded reel's frames are grabbed from the file, before it's deleted", async () => {
+  const folder = downloadsReel(40);
+  filesApi();
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(
+    answer(JSON.stringify({ ...recipe, pictureMoments: [5, 39] })),
+  );
+  vi.mocked(grabFrames).mockImplementation((source) => {
+    expect(existsSync(source)).toBe(true);
+    return Promise.resolve([frame]);
+  });
+  const setPictures = vi.fn(() => Promise.resolve());
+
+  await extract(reel, noDeadline, { ...quiet, setPictures });
+
+  expect(grabFrames).toHaveBeenCalledWith(join(folder.path, "video.mp4"), [5, 39], noDeadline);
+  expect(setPictures).toHaveBeenCalledWith([frame]);
+});
+
+test("screenshots offer the photos after the first as pictures to choose from", async () => {
+  const image = await sharp({
+    create: { width: 800, height: 1600, channels: 3, background: "#fff" },
+  })
+    .jpeg()
+    .toBuffer();
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(answer(JSON.stringify(recipe)));
+  const setPictures = vi.fn(() => Promise.resolve());
+
+  await extract(
+    { type: "images", count: 3, images: [new Binary(image), new Binary(image), new Binary(image)] },
+    noDeadline,
+    { ...quiet, setPictures },
+  );
+
+  expect(setPictures).toHaveBeenCalledWith([
+    expect.objectContaining({ width: 250, height: 500 }),
+    expect.objectContaining({ width: 250, height: 500 }),
+  ]);
 });
