@@ -376,6 +376,7 @@ Import {
   linkKey?,                        // a link's post (§4.6, L1)
   attempts, nextAttemptAt, leaseUntil?, error?, noRetry?,
   draft?: RecipeDraft, thumbnail?: { webp: Binary, small?: Binary, width, height },   // named as on a recipe
+  pictures?: [{ webp: Binary, width, height }],   // other pictures to choose from (D58), served by place
   createdAt, updatedAt, expiresAt,  // TTL
   deletedAt?                       // as a recipe's (D27)
 }

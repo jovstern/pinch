@@ -32,6 +32,7 @@ export {
   ImportStepSchema,
   isHeld,
   MAX_SCREENSHOT_BYTES,
+  MAX_PICTURES,
   MAX_SCREENSHOTS,
   PlatformSchema,
   SCREENSHOT_TYPES,

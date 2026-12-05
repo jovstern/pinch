@@ -4,6 +4,7 @@ import {
   globalLimitMessage,
   ImportInputSchema,
   linkKey,
+  MAX_PICTURES,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
   messages,
@@ -222,7 +223,8 @@ export function importsRouter(
     const { n } = parseInput(PictureParamsSchema, req.params);
     const job = await imports.findOne(
       { _id: parseId(req.params.id), ownerId: req.userId, ...NOT_DELETED },
-      { projection: { pictures: { $slice: [n, 1] } } },
+      // _id too: a $slice alone returns every other field, the cover and the draft with it.
+      { projection: { _id: 1, pictures: { $slice: [n, 1] } } },
     );
     const picture = job?.pictures?.[0];
     // No such picture: as good as no import, for an <img>.
@@ -411,9 +413,13 @@ function dailyLimit() {
   return new HttpError(429, "daily_limit", dailyLimitMessage);
 }
 
-// The draft's pictures are counted from 0 (D58); there are at most MAX_PICTURES (frames.ts).
-const PictureParamsSchema = z.object({ n: z.coerce.number().int().min(0).max(9) });
-const ApprovePictureSchema = z.object({ picture: z.int().min(0).max(9).optional() });
+// The draft's pictures are counted from 0 (D58); there are at most MAX_PICTURES.
+const PictureSchema = z
+  .int()
+  .min(0)
+  .max(MAX_PICTURES - 1);
+const PictureParamsSchema = z.object({ n: z.coerce.number().pipe(PictureSchema) });
+const ApprovePictureSchema = z.object({ picture: PictureSchema.optional() });
 
 function importNotFound() {
   return new HttpError(404, "import_not_found", "This import doesn't exist.");

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { VIDEO_FORMATS } from "./frames.ts";
 import { BlockedError } from "./workLoop.ts";
 
 const execFileAsync = promisify(execFile);
@@ -158,7 +159,7 @@ export async function downloadVideo(
 export async function measureSeconds(path: string, signal: AbortSignal): Promise<number> {
   const { stdout } = await run(
     "ffprobe",
-    ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+    ["-v", "error", ...VIDEO_FORMATS, "-show_entries", "format=duration", "-of", "csv=p=0", path],
     { signal, timeout: FFPROBE_TIMEOUT_MS },
   );
   const seconds = Number(stdout.trim());

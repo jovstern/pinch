@@ -1,14 +1,21 @@
+import { MAX_PICTURES } from "@pinch/shared";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { shrink } from "./thumbnail.ts";
 
+// Its own runner, not videoInfo's: a frame comes back as bytes (encoding "buffer"), where every
+// other tool's output is text.
 const run = promisify(execFile);
 
-// The most pictures a draft offers besides its cover, and how close two moments may be before
-// they're the same picture (the check, 2026-12-05: Gemini once gave 4.30, 4.34 and 4.38 s).
-export const MAX_PICTURES = 5;
+// How close two moments may be before they're the same picture (the check, 2026-12-05: Gemini
+// once gave 4.30, 4.34 and 4.38 s).
 const MIN_GAP_SECONDS = 2;
+
+// Only the containers a post's video comes in (the downloads' mp4, YouTube's mp4 or webm): never
+// a playlist or a list of files, whose entries ffmpeg would open in turn, so a file passed off
+// as a video can't show a local file in a picture.
+export const VIDEO_FORMATS = ["-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm"];
 
 // One frame: a seek, then a frame decoded. A local file takes ~0.2 s, a YouTube stream ~1 s (the check).
 const FRAME_TIMEOUT_MS = 15_000;
@@ -45,7 +52,7 @@ export async function grabFrames(
         // -ss before -i: a fast seek; one frame, as a PNG, on stdout. "--" isn't taken by ffmpeg,
         // so the source comes after -i, where it's read as an input only.
         [
-          ...["-v", "error", "-ss", String(moment), "-i", source],
+          ...["-v", "error", ...VIDEO_FORMATS, "-ss", String(moment), "-i", source],
           ...["-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "pipe:1"],
         ],
         { signal, timeout: FRAME_TIMEOUT_MS, maxBuffer: FRAME_MAX_OUTPUT, encoding: "buffer" },
