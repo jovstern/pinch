@@ -34,6 +34,7 @@ export {
   MAX_SCREENSHOTS,
   PlatformSchema,
   SCREENSHOT_TYPES,
+  TranslateInputSchema,
   type DuplicateLink,
   type Import,
   type ImportInput,

@@ -7,6 +7,7 @@ import { connectToMongo } from "./db/client.ts";
 import { sendEmailFromConfig } from "./email.ts";
 import { EXTRACTION } from "./extraction.ts";
 import { googleFromConfig } from "./google.ts";
+import { translateFromConfig } from "./translate.ts";
 
 const config = loadConfig(process.env);
 const logger = pino({ level: config.LOG_LEVEL });
@@ -28,6 +29,8 @@ const app = createApp({
   // The password reset's email: Resend, with its key (design §8.3).
   sendEmail: sendEmailFromConfig(config, logger),
   publicUrl: config.PUBLIC_URL,
+  // A draft into another language (design D56): Gemini, or the fake with EXTRACTOR=fake.
+  translate: translateFromConfig(config),
 });
 
 const server = app.listen(config.PORT, (error) => {

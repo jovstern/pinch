@@ -300,6 +300,11 @@ which it needs.
       fake in tests), the email in the account's language (design §16.7). Needs Resend and the domain verified
 - [ ] P2 Password reset, the pages: "Forgot password?" on Log in, `/forgot`, `/reset`; e2e of a
       reset (the test writes its own token's hash, so no email is read)
+- [x] T1 Translating a draft (D56), the server: the extraction's `language`;
+      `POST /api/imports/:id/translate` (Gemini, text only, the language's units; the original
+      kept, back with no call; 3 a draft, not in the daily cap); the fake translator for e2e
+- [ ] T2 Translating a draft, the review: the offer when the draft isn't in the page's language,
+      Translate (Translating…), Show original, "Translated from English"; English and Hebrew, e2e
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

@@ -9,13 +9,14 @@ import {
   messages,
   RecipeDraftSchema,
   RecipeInputSchema,
+  TranslateInputSchema,
   type DuplicateLink,
   type ImportList,
   type Platform,
 } from "@pinch/shared";
 import express, { type RequestHandler } from "express";
 import multer from "multer";
-import { ObjectId, type Binary, type Db } from "mongodb";
+import { ObjectId, type Binary, type Db, type UpdateFilter } from "mongodb";
 import {
   findImportOfLink,
   IMPORT_LIFETIME_MS,
@@ -37,6 +38,7 @@ import { WITHOUT_MEDIA } from "../db/thumbnail.ts";
 import { countImport, usageCollection } from "../db/usage.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import { readScreenshot } from "../screenshots.ts";
+import type { Translate } from "../translate.ts";
 import { sendThumbnail } from "./thumbnail.ts";
 
 // Imports turn a link, or a post's text, into a draft recipe (design §4). The API only records
@@ -44,10 +46,25 @@ import { sendThumbnail } from "./thumbnail.ts";
 // leaves out the deleted ones, kept a while for Undo (D27). globalCap: everyone's imports a day
 // (GLOBAL_DAILY_IMPORTS, D30). extractionVersion: the worker's, for the shared cache (§4.6). now:
 // the clock the daily caps count days by, and only them (tests pin it); the dates an import or
-// recipe is stamped with are the real time.
-type ImportsDeps = { globalCap: number; extractionVersion: string; now: () => Date };
+// recipe is stamped with are the real time. translate: a draft into another language (D56),
+// none when Gemini has no key.
+type ImportsDeps = {
+  globalCap: number;
+  extractionVersion: string;
+  now: () => Date;
+  translate?: Translate;
+};
 
-export function importsRouter(db: Db, { globalCap, extractionVersion, now }: ImportsDeps) {
+// A draft's translations, each a Gemini call: not counted in the day's imports, as each costs a
+// twentieth of one (the user's call, D56), so bounded here instead. Going back to the original
+// is free.
+const MAX_TRANSLATIONS = 3;
+const TRANSLATE_TIMEOUT_MS = 60_000;
+
+export function importsRouter(
+  db: Db,
+  { globalCap, extractionVersion, now, translate }: ImportsDeps,
+) {
   const imports = importsCollection(db);
   const links = linksCollection(db);
   const recipes = recipesCollection(db);
@@ -232,6 +249,69 @@ export function importsRouter(db: Db, { globalCap, extractionVersion, now }: Imp
     // Changed since it was read (retried in another tab, or deleted).
     if (!job) throw importNotFailed();
     res.status(202).json(toImport(job));
+  });
+
+  // A ready draft in another of the app's languages, its units converted (D56): replaces the
+  // draft, the one the worker made kept beside it, and the translation too: switching between
+  // them never calls again. Synchronous: a translation takes a few seconds (T0).
+  router.post("/:id/translate", async (req, res) => {
+    const { to } = parseInput(TranslateInputSchema, req.body);
+    const filter = { _id: parseId(req.params.id), ownerId: req.userId, ...NOT_DELETED };
+    const found = await imports.findOne(filter, { projection: WITHOUT_MEDIA });
+    if (!found) throw importNotFound();
+    if (found.status !== "ready" || !found.draft) {
+      throw new HttpError(409, "import_not_ready", "This import has no draft yet.");
+    }
+    const original = found.original ?? found.draft;
+    // Without its language (a draft from before D56, or the model left it out), the original
+    // couldn't be told apart from a translation, nor offered back.
+    if (!original.language) {
+      throw new HttpError(409, "language_unknown", "This draft's language isn't known.");
+    }
+    let update: UpdateFilter<ImportDocument>;
+    if (found.draft.language === to) {
+      res.json(toImport(found));
+      return;
+    } else if (original.language === to) {
+      update = { $set: { draft: original }, $unset: { original: "" } };
+    } else if (found.translation?.language === to) {
+      update = { $set: { draft: found.translation, original } };
+    } else {
+      if (!translate) throw new HttpError(503, "translate_unavailable", "Translation is off.");
+      // Counted before the call, so a failed one counts too, and two at once can't pass the cap.
+      const counted = await imports.updateOne(
+        { ...filter, translations: { $not: { $gte: MAX_TRANSLATIONS } } },
+        { $inc: { translations: 1 } },
+      );
+      if (counted.matchedCount === 0) {
+        throw new HttpError(429, "translate_limit", "This draft can't be translated again.");
+      }
+      // From the original, never a translation of one; checked as an extraction is (§9).
+      const answer = RecipeDraftSchema.parse(
+        await translate(original, to, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
+      );
+      // Only the words are the model's: what isn't text is the original's, as approve takes the
+      // nutrition and the emoji from the draft, never the client (D20).
+      const { nutritionPerServing, emoji, tags, servings, prepMinutes, cookMinutes } = original;
+      const translated = RecipeDraftSchema.parse({
+        ...answer,
+        nutritionPerServing,
+        emoji,
+        tags,
+        servings,
+        prepMinutes,
+        cookMinutes,
+      });
+      update = { $set: { draft: translated, original, translation: translated } };
+    }
+    const job = await imports.findOneAndUpdate(
+      { ...filter, status: "ready" },
+      { ...update, $set: { ...update.$set, updatedAt: new Date() } },
+      { returnDocument: "after", projection: WITHOUT_MEDIA },
+    );
+    // Approved or discarded meanwhile.
+    if (!job) throw importNotFound();
+    res.json(toImport(job));
   });
 
   // Discard a draft, dismiss a failure, or undo Pinch it (§4.2): kept a while, to undo (D27).

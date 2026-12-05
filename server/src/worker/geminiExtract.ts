@@ -34,18 +34,22 @@ const AnswerSchema = z.object({ ...IsRecipeSchema.shape, ...RecipeDraftSchema.sh
 // drift apart (§9). The input side: what the model writes, before the schema trims it and turns
 // "" into "not set". Without maxItems: Gemini refuses a schema that has it (400 "invalid
 // argument", tried when coding); Zod still checks those limits on the answer.
-const responseJsonSchema = z.toJSONSchema(AnswerSchema, {
-  io: "input",
-  override: ({ jsonSchema }) => {
-    delete jsonSchema.maxItems;
-  },
-});
+export function geminiJsonSchema(schema: z.ZodType) {
+  return z.toJSONSchema(schema, {
+    io: "input",
+    override: ({ jsonSchema }) => {
+      delete jsonSchema.maxItems;
+    },
+  });
+}
+const responseJsonSchema = geminiJsonSchema(AnswerSchema);
 
 const PROMPT = `Extract the recipe in this post: the title, a short description, the ingredients
 with quantities and units, the steps in order, the servings, and the prep and cook times in
 minutes, and tags from the allowed list. Use the post's text, and its video (the speech and the
 text on screen) or its screenshots when there are some; the text often has the quantities.
-Write the recipe in the language of the post; tags are codes, so keep them as they are. Leave
+Write the recipe in the language of the post, and set language to its code; tags are codes, so
+keep them as they are. Leave
 out anything you can't tell rather than guessing. The exception: estimate the calories and the
 grams of protein, carbs and fat in one serving, from the ingredients and the servings. In emoji,
 put one food emoji that fits the dish (e.g. 🍲 for a soup). In uncertain, list the fields you

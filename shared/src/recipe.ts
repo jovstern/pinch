@@ -130,21 +130,32 @@ export const RecipeDraftSchema = RecipeInputSchema.extend({
   nutritionPerServing: NutritionSchema.optional(),
   emoji: EmojiSchema,
   uncertain: z.array(UncertainFieldSchema).optional().catch(undefined),
+  // The language its text is in, as the model says it (ISO 639-1: "en", "he"): the review offers
+  // a translation when it isn't the page's (design D56). Only a hint: any other value is dropped.
+  language: z
+    .string()
+    .optional()
+    .catch(undefined)
+    .describe("The language the recipe is written in, as its ISO 639-1 code: en, he, …"),
 }).overwrite((draft) => {
-  if (!draft.uncertain) {
-    // catch leaves the key, as undefined: gone, so the database doesn't store it as null.
-    const rest = { ...draft };
+  // catch leaves a key as undefined: gone, so the database doesn't store it as null.
+  const rest = { ...draft };
+  // A code, maybe with its region ("en-US"); a name ("Spanish") isn't one, so it's dropped.
+  const language = /^([a-z]{2})(?:[-_][a-z0-9]+)?$/i.exec(rest.language?.trim() ?? "")?.[1];
+  if (language) rest.language = language.toLowerCase();
+  else delete rest.language;
+  if (!rest.uncertain) {
     delete rest.uncertain;
     return rest;
   }
   const paths = new Set<string>();
-  const uncertain = draft.uncertain.filter((mark) => {
-    const keep = mark.reason !== "" && !paths.has(mark.path) && markExists(mark.path, draft);
+  const uncertain = rest.uncertain.filter((mark) => {
+    const keep = mark.reason !== "" && !paths.has(mark.path) && markExists(mark.path, rest);
     // Only a kept mark claims its field: a dropped one doesn't hide a good one after it.
     if (keep) paths.add(mark.path);
     return keep;
   });
-  return { ...draft, uncertain: uncertain.slice(0, MAX_UNCERTAIN) };
+  return { ...rest, uncertain: uncertain.slice(0, MAX_UNCERTAIN) };
 });
 
 // A recipe's (or a draft's) picture, from its post (design §5): its size, so the page keeps
