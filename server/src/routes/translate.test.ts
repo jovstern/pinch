@@ -1,4 +1,10 @@
-import { ImportSchema, RecipeDraftSchema, type Language, type RecipeDraft } from "@pinch/shared";
+import {
+  ImportSchema,
+  RecipeDraftSchema,
+  RecipeSchema,
+  type Language,
+  type RecipeDraft,
+} from "@pinch/shared";
 import { ObjectId } from "mongodb";
 import { pino } from "pino";
 import request from "supertest";
@@ -6,6 +12,7 @@ import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../app.ts";
 import { IMPORT_LIFETIME_MS, importsCollection, type ImportDocument } from "../db/imports.ts";
 import { createIndexes } from "../db/indexes.ts";
+import { recipesCollection, type RecipeDocument } from "../db/recipes.ts";
 import { usageCollection } from "../db/usage.ts";
 import { createTestDb } from "../testDb.ts";
 import { createTestUser } from "../testUser.ts";
@@ -42,6 +49,7 @@ const english: RecipeDraft = {
 beforeEach(async () => {
   asked = [];
   await imports.deleteMany({});
+  await recipesCollection(db).deleteMany({});
 });
 
 async function insertDraft(fields: Partial<ImportDocument> = {}) {
@@ -221,4 +229,126 @@ test("without a translator (Gemini has no key), translate says it's off", async 
     .send({ to: "he" });
 
   expect(res.status).toBe(503);
+});
+
+// A saved recipe (D56): the same versions as a draft's, kept on the recipe.
+const recipes = recipesCollection(db);
+
+async function insertRecipe(fields: Partial<RecipeDocument> = {}) {
+  const at = new Date("2026-11-01T10:00:00.000Z");
+  const recipe: RecipeDocument = {
+    _id: new ObjectId(),
+    ownerId: userId,
+    title: "Tomato pasta",
+    description: "Quick.",
+    ingredients: [{ name: "spaghetti", quantity: "1/2", unit: "cup" }],
+    steps: ["Bake at 350°F."],
+    tags: [],
+    source: { type: "manual" },
+    createdAt: at,
+    updatedAt: at,
+    ...fields,
+  };
+  await recipes.insertOne(recipe);
+  return recipe._id.toHexString();
+}
+
+function translateRecipe(id: string, to: string) {
+  return api.post(`/api/recipes/${id}/translate`).send({ to });
+}
+
+test("a saved recipe is translated, keeps its original, and switches back and forth with one call", async () => {
+  // From before D56: no language stored, so its letters say English.
+  const id = await insertRecipe();
+
+  const translated = RecipeSchema.parse((await translateRecipe(id, "he")).body);
+  expect(translated).toMatchObject({
+    title: "פסטה ברוטב עגבניות",
+    language: "he",
+    translatedFrom: "en",
+  });
+  // Not an edit: its date stays, so it isn't marked Edited (D50).
+  expect(translated.updatedAt).toBe("2026-11-01T10:00:00.000Z");
+
+  const back = RecipeSchema.parse((await translateRecipe(id, "en")).body);
+  expect(back).toMatchObject({ title: "Tomato pasta", description: "Quick.", language: "en" });
+  expect(back).not.toHaveProperty("translatedFrom");
+  expect((await translateRecipe(id, "he")).body).toMatchObject({ title: "פסטה ברוטב עגבניות" });
+  expect(asked).toHaveLength(1);
+  expect(await recipes.findOne({ _id: new ObjectId(id) })).toMatchObject({ translations: 1 });
+});
+
+test("an edit to a recipe's translation is what comes back after its original", async () => {
+  const id = await insertRecipe();
+  await translateRecipe(id, "he");
+  const edited = {
+    title: "פסטה של סבתא",
+    ingredients: [{ name: "ספגטי" }],
+    steps: ["מבשלים."],
+    tags: [],
+  };
+  expect((await api.put(`/api/recipes/${id}`).send(edited)).status).toBe(200);
+
+  await translateRecipe(id, "en");
+  const again = RecipeSchema.parse((await translateRecipe(id, "he")).body);
+
+  expect(again.title).toBe("פסטה של סבתא");
+  expect(again.translatedFrom).toBe("en");
+  expect(asked).toHaveLength(1);
+});
+
+test("a recipe approved from a translated draft switches to its original with no call", async () => {
+  const importId = await insertDraft();
+  await translateTo(importId, "he");
+  const draft = ImportSchema.parse((await api.get(`/api/imports/${importId}`)).body).draft;
+  const saved = RecipeSchema.parse(
+    (await api.post(`/api/imports/${importId}/approve`).send({ ...draft, language: undefined }))
+      .body,
+  );
+
+  const back = RecipeSchema.parse((await translateRecipe(saved.id, "en")).body);
+
+  expect(back).toMatchObject({ title: "Tomato pasta", language: "en" });
+  expect(asked).toHaveLength(1);
+});
+
+test("a Hebrew recipe from before is taken as Hebrew, and another user's isn't found", async () => {
+  const id = await insertRecipe({ title: "שקשוקה" });
+  expect((await translateRecipe(id, "he")).status).toBe(200);
+  expect(asked).toEqual([]);
+
+  const theirs = await insertRecipe({ ownerId: new ObjectId() });
+  expect((await translateRecipe(theirs, "he")).status).toBe(404);
+});
+
+test("a recipe with the user's own tag is translated, and switching keeps its tags as they are", async () => {
+  const id = await insertRecipe({ tags: ["meal:dinner", "custom:grandma's"] });
+
+  const translated = await translateRecipe(id, "he");
+
+  expect(translated.status).toBe(200);
+  expect(RecipeSchema.parse(translated.body).tags).toEqual(["meal:dinner", "custom:grandma's"]);
+  // A tag taken off while the translation shows stays off on the original.
+  const { title, ingredients, steps } = RecipeSchema.parse(translated.body);
+  await api.put(`/api/recipes/${id}`).send({ title, ingredients, steps, tags: ["meal:dinner"] });
+  const back = RecipeSchema.parse((await translateRecipe(id, "en")).body);
+  expect(back.tags).toEqual(["meal:dinner"]);
+});
+
+test("an edit to the original drops the translation made before it, so the next one is new", async () => {
+  const id = await insertRecipe();
+  await translateRecipe(id, "he");
+  await translateRecipe(id, "en");
+  const fixed = {
+    title: "Tomato pasta",
+    ingredients: [{ name: "penne" }],
+    steps: ["Boil it."],
+    tags: [],
+  };
+  expect((await api.put(`/api/recipes/${id}`).send(fixed)).status).toBe(200);
+
+  await translateRecipe(id, "he");
+
+  expect(asked).toHaveLength(2);
+  expect(asked[1]?.draft.ingredients).toEqual([{ name: "penne" }]);
 });

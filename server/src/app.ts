@@ -141,7 +141,7 @@ export function createApp({
   if (google) app.use("/api/auth/google", googleRouter(db, { google, secureCookies, now }));
   app.use("/api/auth", authRouter(db, { secureCookies, now, sendEmail, publicUrl }));
   // Health and auth above are open; a user's recipes and imports need a session (§8.3).
-  app.use("/api/recipes", requireUser(db, secureCookies), recipesRouter(db));
+  app.use("/api/recipes", requireUser(db, secureCookies), recipesRouter(db, { translate }));
   app.use(
     "/api/imports",
     requireUser(db, secureCookies),

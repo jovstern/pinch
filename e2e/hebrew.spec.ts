@@ -101,6 +101,17 @@ test.describe("signed in, in Hebrew", () => {
       page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram) (he)" }),
     ).toBeVisible();
     await expect(page.getByText(/תורגם מאנגלית/)).toBeVisible();
+
+    // The saved recipe keeps its original: back to it, and to the translation, with no call.
+    await page.getByRole("button", { name: "להציג את המקור" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram)" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "לתרגם לעברית" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram) (he)" }),
+    ).toBeVisible();
+    expect((await scan(page)).violations).toEqual([]);
   });
 
   test("the editor, its Unit's list open, has no accessibility violations", async ({ page }) => {

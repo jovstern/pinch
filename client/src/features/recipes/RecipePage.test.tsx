@@ -75,35 +75,87 @@ test("shows the recipe: its details, nutrition, tags, ingredients and steps", as
   expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
 });
 
-// Saved from a translated draft (design D56): its subtitle says from what, by the language's name.
-function stubTranslated() {
-  const translated: Recipe = {
-    ...omelette,
-    source: { type: "youtube", url: "https://www.youtube.com/shorts/abc" },
-    translatedFrom: "he",
-  };
+// A recipe in another language than the page's (design D56): its offer, and the answers of
+// POST translate for each language asked, which the page then shows.
+function stubTranslatable(recipe: Recipe, answers: Record<string, Recipe>) {
+  let answered: Recipe | undefined;
+  const fetch = vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith("/similar")) return Promise.resolve(Response.json({ items: [] }));
+    if (path.endsWith("/translate")) {
+      const { to } = JSON.parse(init?.body as string) as { to: string };
+      answered = answers[to];
+      return Promise.resolve(Response.json(answered));
+    }
+    if (path === "/api/recipes") {
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    }
+    return Promise.resolve(Response.json(answered ?? recipe));
+  });
+  stubFetch(fetch);
+  return fetch;
+}
+
+const hebrewOmelette: Recipe = {
+  ...omelette,
+  // As the API sends one written by hand: its language by its letters.
+  language: "he",
+  title: "חביתה",
+  ingredients: [{ name: "ביצים", quantity: "2" }],
+  steps: ["טורפים את הביצים."],
+};
+
+test("a saved recipe in another language is translated, and its original is a click away", async () => {
+  const translated: Recipe = { ...omelette, language: "en", translatedFrom: "he" };
+  const fetch = stubTranslatable(hebrewOmelette, {
+    en: translated,
+    he: { ...hebrewOmelette, language: "he" },
+  });
+  renderApp(`/recipes/${omelette.id}`);
+
+  expect(await screen.findByText(/This recipe is in Hebrew\./)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Omelette" })).toBeInTheDocument();
+  expect(screen.getByText(/Translated from Hebrew, its units converted\./)).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledWith(
+    `/api/recipes/${omelette.id}/translate`,
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ to: "en" }) }),
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Show the original" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "חביתה" })).toBeInTheDocument();
+});
+
+test("while Gemini translates, the button says so in the working status's sweep", async () => {
   stubFetch(
     vi.fn((path: string) => {
       if (path.endsWith("/similar")) return Promise.resolve(Response.json({ items: [] }));
-      return Promise.resolve(Response.json(translated));
+      // Never answers: the translation is still on its way.
+      if (path.endsWith("/translate")) return new Promise<Response>(() => undefined);
+      return Promise.resolve(Response.json(hebrewOmelette));
     }),
   );
-}
-
-test("a recipe saved from a translation says from which language", async () => {
-  stubTranslated();
   renderApp(`/recipes/${omelette.id}`);
+  await userEvent.click(await screen.findByRole("button", { name: "Translate to English" }));
 
-  expect(await screen.findByText(/Prep 5 min/)).toHaveTextContent(
-    "YouTube (opens in a new tab) · Translated from Hebrew · Serves 1 · Prep 5 min",
-  );
+  const button = screen.getByRole("button", { name: "Translating to English…" });
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(within(button).getByText("Translating to English…")).toHaveClass("shimmer");
 });
 
-test("in Hebrew, a recipe saved from a translation says so in Hebrew", async () => {
-  stubTranslated();
+test("a recipe in the page's language isn't offered one", async () => {
+  stubApi();
+  renderApp(`/recipes/${omelette.id}`);
+  await screen.findByRole("heading", { level: 1, name: "Omelette" });
+  expect(screen.queryByRole("button", { name: /Translate/ })).not.toBeInTheDocument();
+});
+
+test("in Hebrew, a recipe saved from a translation says so in Hebrew, with the way back", async () => {
+  stubTranslatable({ ...hebrewOmelette, language: "he", translatedFrom: "en" }, {});
   await renderInHebrew(`/recipes/${omelette.id}`);
 
-  expect(await screen.findByText(/תורגם מעברית/)).toBeInTheDocument();
+  expect(await screen.findByText(/תורגם מאנגלית, והמידות הומרו\./)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "להציג את המקור" })).toBeInTheDocument();
 });
 
 test("a recipe that doesn't exist shows the not-found page", async () => {

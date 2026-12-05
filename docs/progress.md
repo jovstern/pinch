@@ -309,7 +309,10 @@ which it needs.
 - [x] T3a The saved recipe says it was translated: approve copies the original's language
       (`translatedFrom`), an edit keeps it, the page's subtitle says "Translated from English";
       the Hebrew e2e saves a translation
-- [ ] T3b Optional: Translate on a saved recipe
+- [x] T3b A saved recipe keeps its original and translation (from the import), its page offers
+      Translate and Show the original (`POST /api/recipes/:id/translate`, one `switchLanguage`
+      for drafts and recipes); "Translating to English…" in the sweep; `writtenIn` (the text
+      index's `language`)
 - [x] H1 Past a day's cap, an import is kept for tomorrow (D57): saved failed with
       `heldForTomorrow`, Retry pinches it the next day; "Saved for tomorrow" toast, a quiet
       card, "1 for tomorrow" in the queue's count
