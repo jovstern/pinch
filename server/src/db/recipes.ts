@@ -70,7 +70,8 @@ export function toRecipe(recipe: RecipeDocument): Recipe {
   return RecipeSchema.parse({
     ...recipe,
     id: recipe._id.toHexString(),
-    language: recipe.writtenIn,
+    // The server's guess for one with none stored, so the page and the route agree.
+    language: recipeLanguage(recipe),
     createdAt: recipe.createdAt.toISOString(),
     updatedAt: recipe.updatedAt.toISOString(),
   });

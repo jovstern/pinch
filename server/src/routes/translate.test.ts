@@ -320,3 +320,35 @@ test("a Hebrew recipe from before is taken as Hebrew, and another user's isn't f
   const theirs = await insertRecipe({ ownerId: new ObjectId() });
   expect((await translateRecipe(theirs, "he")).status).toBe(404);
 });
+
+test("a recipe with the user's own tag is translated, and switching keeps its tags as they are", async () => {
+  const id = await insertRecipe({ tags: ["meal:dinner", "custom:grandma's"] });
+
+  const translated = await translateRecipe(id, "he");
+
+  expect(translated.status).toBe(200);
+  expect(RecipeSchema.parse(translated.body).tags).toEqual(["meal:dinner", "custom:grandma's"]);
+  // A tag taken off while the translation shows stays off on the original.
+  const { title, ingredients, steps } = RecipeSchema.parse(translated.body);
+  await api.put(`/api/recipes/${id}`).send({ title, ingredients, steps, tags: ["meal:dinner"] });
+  const back = RecipeSchema.parse((await translateRecipe(id, "en")).body);
+  expect(back.tags).toEqual(["meal:dinner"]);
+});
+
+test("an edit to the original drops the translation made before it, so the next one is new", async () => {
+  const id = await insertRecipe();
+  await translateRecipe(id, "he");
+  await translateRecipe(id, "en");
+  const fixed = {
+    title: "Tomato pasta",
+    ingredients: [{ name: "penne" }],
+    steps: ["Boil it."],
+    tags: [],
+  };
+  expect((await api.put(`/api/recipes/${id}`).send(fixed)).status).toBe(200);
+
+  await translateRecipe(id, "he");
+
+  expect(asked).toHaveLength(2);
+  expect(asked[1]?.draft.ingredients).toEqual([{ name: "penne" }]);
+});

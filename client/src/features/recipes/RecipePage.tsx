@@ -52,13 +52,16 @@ export function RecipePage() {
   const scale = useScale(recipe?.servings);
   // The recipe in another language, or back (design D56): the answer is the recipe, shown at
   // once; the lists show its title in the language it's now in.
+  // Keyed by the recipe: the page stays mounted from one recipe to another (a similar one), and a
+  // translation still on its way must not land on the next.
   const translation = useMutation({
+    mutationKey: ["recipes", "translate", id],
     mutationFn: (to: string) =>
       sendJson("POST", `/api/recipes/${id}/translate`, { to }, RecipeSchema),
     // A refetch begun before the answer (the window's focus) would put the old text back.
     onMutate: () => queryClient.cancelQueries({ queryKey: recipeQuery(id).queryKey }),
     onSuccess: (translated) => {
-      queryClient.setQueryData(recipeQuery(id).queryKey, translated);
+      queryClient.setQueryData(recipeQuery(translated.id).queryKey, translated);
       void refetchRecipeLists(queryClient);
     },
   });
@@ -125,10 +128,8 @@ export function RecipePage() {
               {editedSincePinched(recipe) && ` · ${t("recipe.edited")}`}
               {recipeDetails && ` · ${recipeDetails}`}
             </p>
-            {/* Its language unknown (from before D56, or written by hand): by its title's
-                letters, as the API takes it. */}
             <TranslateOffer
-              language={recipe.language ?? contentLang(recipe.title)}
+              language={recipe.language}
               translatedFrom={recipe.translatedFrom}
               translate={(to) => {
                 translation.mutate(to);

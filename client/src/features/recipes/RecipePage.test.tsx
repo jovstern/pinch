@@ -97,6 +97,8 @@ function stubTranslatable(recipe: Recipe, answers: Record<string, Recipe>) {
 
 const hebrewOmelette: Recipe = {
   ...omelette,
+  // As the API sends one written by hand: its language by its letters.
+  language: "he",
   title: "חביתה",
   ingredients: [{ name: "ביצים", quantity: "2" }],
   steps: ["טורפים את הביצים."],
@@ -110,7 +112,6 @@ test("a saved recipe in another language is translated, and its original is a cl
   });
   renderApp(`/recipes/${omelette.id}`);
 
-  // Written by hand, no language stored: its letters say Hebrew.
   expect(await screen.findByText(/This recipe is in Hebrew\./)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Translate to English" }));
 

@@ -142,7 +142,10 @@ export function recipesRouter(db: Db, { translate }: { translate?: Translate } =
       ...(existing.writtenIn && { writtenIn: existing.writtenIn }),
       ...(existing.translatedFrom && { translatedFrom: existing.translatedFrom }),
       ...(existing.original && { original: existing.original }),
-      ...(existing.translation && { translation: existing.translation }),
+      // A translation made before an edit to the original would bring the old text back: gone,
+      // so the next Translate makes a new one. An edit to the translation is kept as it.
+      ...(existing.translation &&
+        (unchanged || existing.original) && { translation: existing.translation }),
       ...(existing.translations && { translations: existing.translations }),
       sourceImportId: existing.sourceImportId,
       createdAt: existing.createdAt,
@@ -189,12 +192,14 @@ export function recipesRouter(db: Db, { translate }: { translate?: Translate } =
       return;
     }
     // What's shown becomes the version asked for; a field it hasn't is cleared, as PUT does.
-    const shown = RecipeInputSchema.parse(next.current);
+    // The tags are the recipe's as they are now, whatever the version: they're no language's.
+    const shown = RecipeInputSchema.parse({ ...next.current, tags: found.tags });
     const cleared = (["description", "servings", "prepMinutes", "cookMinutes"] as const).filter(
       (field) => shown[field] === undefined,
     );
+    // Only over the recipe as it was read: an edit saved during the call isn't overwritten.
     const recipe = await recipes.findOneAndUpdate(
-      filter,
+      { ...filter, title: found.title, updatedAt: found.updatedAt },
       {
         $set: {
           ...shown,
@@ -215,8 +220,10 @@ export function recipesRouter(db: Db, { translate }: { translate?: Translate } =
       },
       { returnDocument: "after", projection: WITHOUT_MEDIA },
     );
-    // Deleted meanwhile.
-    if (!recipe) throw recipeNotFound();
+    // Deleted or edited meanwhile.
+    if (!recipe) {
+      throw new HttpError(409, "recipe_changed", "The recipe changed meanwhile. Try again.");
+    }
     res.json(toRecipe(recipe));
   });
 

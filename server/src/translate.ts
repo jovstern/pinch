@@ -107,21 +107,26 @@ export async function switchLanguage(
   if (!(await count())) {
     throw new HttpError(429, "translate_limit", "This recipe can't be translated again.");
   }
-  // From the original, never a translation of one; checked as an extraction is (§9).
-  const answer = RecipeDraftSchema.parse(
-    await translate(original, into.data, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
+  // From the original, never a translation of one; checked as an extraction is (§9), without
+  // its tags, which are the original's anyway.
+  const answer: unknown = await translate(
+    original,
+    into.data,
+    AbortSignal.timeout(TRANSLATE_TIMEOUT_MS),
   );
+  const words = RecipeDraftSchema.parse({ ...(answer as object), tags: [] });
   // Only the words are the model's: what isn't text is the original's, as approve takes the
-  // nutrition and the emoji from the draft, never the client (D20).
+  // nutrition and the emoji from the draft, never the client (D20). Not checked again: a
+  // recipe's tags may be the user's own (D53), which a draft's schema doesn't take.
   const { nutritionPerServing, emoji, tags, servings, prepMinutes, cookMinutes } = original;
-  const translated = RecipeDraftSchema.parse({
-    ...answer,
+  const translated: RecipeDraft = {
+    ...words,
     nutritionPerServing,
     emoji,
     tags,
     servings,
     prepMinutes,
     cookMinutes,
-  });
+  };
   return { current: translated, original, translation: translated };
 }

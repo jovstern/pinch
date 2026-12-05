@@ -47,6 +47,8 @@ test("POST /api/recipes creates a recipe and answers 201 with its location", asy
   expect(response.body).toEqual({
     ...omelette,
     id,
+    // None stored: by its title's letters (D56).
+    language: "en",
     // Its face, from its title (D25).
     emoji: "🍳",
     source: { type: "manual" },
@@ -672,6 +674,7 @@ test("PUT /api/recipes/:id replaces what the user can edit and clears what they 
   const after = RecipeSchema.parse(response.body);
   expect(response.body).toEqual({
     ...edited,
+    language: "en",
     // Left out, so cleared (PUT replaces).
     tags: [],
     id: before.id,

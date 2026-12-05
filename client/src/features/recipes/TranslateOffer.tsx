@@ -52,9 +52,12 @@ export function TranslateOffer(props: Props) {
     return null;
   }
   const confirming = asking && changed;
+  // Gemini works only on the way to the page's language; going back is the kept text.
+  const sweeping = translating && to === page;
 
   return (
-    <div className="text-sm">
+    // On paper, only that it was translated (D49): an offer can't be pressed there.
+    <div className={cn("text-sm", !translatedFrom && "print:hidden")}>
       <p className="flex flex-wrap items-center gap-x-2">
         <span id={sentenceId}>{confirming ? t("editor.replacesChanges") : sentence}</span>
         {/* As Go to first's, a link's look; with aria-busy while Gemini works, its words the
@@ -76,10 +79,10 @@ export function TranslateOffer(props: Props) {
           className={cn(
             "inline-flex min-h-11 items-center font-semibold text-accent-strong print:hidden",
             // A parent's underline can't be taken off its child: none on the sweep.
-            !translating && "underline underline-offset-4",
+            !sweeping && "underline underline-offset-4",
           )}
         >
-          {translating ? (
+          {sweeping ? (
             <span className="shimmer">{t("editor.translating")}</span>
           ) : confirming ? (
             t("editor.replaceThem")
