@@ -3,6 +3,7 @@ import {
   type ListSource,
   type Nutrition,
   type Recipe,
+  type RecipeDraft,
   type RecipeInput,
   type RecipeSort,
 } from "@pinch/shared";
@@ -33,8 +34,18 @@ export type RecipeDocument = RecipeInput & {
   // linkKey: the post its link points to (§4.6), from the import; stored, not sent: the client
   // has no use for it.
   source: Recipe["source"] & { linkKey?: string };
-  // Saved from a translated draft: the original's language (D56), from the import.
+  // The language it's in, from the draft (D56), sent as language; a recipe from before, or
+  // written by hand, has none, and is taken by its letters (recipeLanguage). Not named
+  // language: the text index reads that field as the language to search in, and refuses "he"
+  // (MongoDB's error 17262). Saved from a translated draft:
+  // translatedFrom, the original's language, and the original and the translation themselves,
+  // kept to switch between with no call, and how many calls they took (at most
+  // MAX_TRANSLATIONS): stored, not sent.
+  writtenIn?: string;
   translatedFrom?: string;
+  original?: RecipeDraft;
+  translation?: RecipeDraft;
+  translations?: number;
   // The import it was approved from: unique, so approving twice can't make two (design §4.4).
   sourceImportId?: ObjectId;
   createdAt: Date;
@@ -49,10 +60,17 @@ export function recipesCollection(db: Db) {
 
 // The API's shape: the id and dates become strings. Parsing with the schema also drops what
 // it doesn't name (_id, ownerId), so a stored field never leaks by accident.
+// A recipe's language when it has none stored (from before D56, or written by hand): Hebrew by
+// its title's letters, else English, the app's two. A guess, as the client's contentLang.
+export function recipeLanguage(recipe: RecipeDocument) {
+  return recipe.writtenIn ?? (/\p{Script=Hebrew}/u.test(recipe.title) ? "he" : "en");
+}
+
 export function toRecipe(recipe: RecipeDocument): Recipe {
   return RecipeSchema.parse({
     ...recipe,
     id: recipe._id.toHexString(),
+    language: recipe.writtenIn,
     createdAt: recipe.createdAt.toISOString(),
     updatedAt: recipe.updatedAt.toISOString(),
   });

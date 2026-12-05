@@ -1,29 +1,32 @@
-import type { RecipeDraft } from "@pinch/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { pageLanguage } from "../../i18n.ts";
 import { ApiError } from "../../lib/api.ts";
+import { cn } from "../../lib/cn.ts";
 import { languageName as nameOf } from "../../lib/languageName.ts";
 
 type Props = {
-  draft: RecipeDraft;
-  // The original's language when the draft is a translation (the API's translatedFrom).
+  // The language the text is in, when it's known.
+  language?: string;
+  // The original's language when the text is a translation (the API's translatedFrom).
   translatedFrom?: string;
   translate: (to: string) => void;
   translating: boolean;
   error: Error | null;
-  // Whether the form has changes, which the answer would replace.
-  changed: boolean;
-  // Mounted again by a translation (the form is keyed by the draft's language): take the focus.
-  focusOnMount: boolean;
+  // Whether a form has changes, which the answer would replace (a draft's review).
+  changed?: boolean;
+  // Mounted again by a translation (a draft's form is keyed by its language): take the focus.
+  focusOnMount?: boolean;
 };
 
-// In the draft's banner (design D56): a draft in another language than the page's is offered in
-// the page's, its units converted; a translated one says so, with the way back. Nothing for a
-// draft whose language isn't known (from before D56): the API can't translate it. The answer
-// fills the form again, so with changes the first press asks, and the second replaces them.
-export function TranslateDraft(props: Props) {
-  const { draft, translatedFrom, translate, translating, error, changed, focusOnMount } = props;
+// A draft's or a recipe's offer (design D56): a text in another language than the page's is
+// offered in the page's, its units converted; a translated one says so, with the way back.
+// Nothing for a draft whose language isn't known (from before D56): the API can't translate it.
+// On a review the answer fills the form again, so with changes the first press asks, and the
+// second replaces them. While Gemini works, the button says so with the working status's sweep.
+export function TranslateOffer(props: Props) {
+  const { language, translatedFrom, translate, translating, error } = props;
+  const { changed = false, focusOnMount = false } = props;
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -41,9 +44,9 @@ export function TranslateDraft(props: Props) {
     sentence = t("editor.translatedFrom", { language: nameOf(translatedFrom) });
     action = t("editor.showOriginal");
     to = translatedFrom;
-  } else if (draft.language && draft.language !== page) {
-    sentence = t("editor.inLanguage", { language: nameOf(draft.language) });
-    action = translating ? t("editor.translating") : t("editor.translate");
+  } else if (language && language !== page) {
+    sentence = t("editor.inLanguage", { language: nameOf(language) });
+    action = t("editor.translate");
     to = page;
   } else {
     return null;
@@ -54,8 +57,8 @@ export function TranslateDraft(props: Props) {
     <div className="text-sm">
       <p className="flex flex-wrap items-center gap-x-2">
         <span id={sentenceId}>{confirming ? t("editor.replacesChanges") : sentence}</span>
-        {/* Pending keeps its look, with aria-busy, as every button's (design §14); as Go to
-            first's, a link's look. */}
+        {/* As Go to first's, a link's look; with aria-busy while Gemini works, its words the
+            working status's, in its sweep (globals.css). Not on paper (D49). */}
         <button
           ref={button}
           type="button"
@@ -70,9 +73,19 @@ export function TranslateDraft(props: Props) {
             setAsking(false);
             translate(to);
           }}
-          className="inline-flex min-h-11 items-center font-semibold text-accent-strong underline underline-offset-4"
+          className={cn(
+            "inline-flex min-h-11 items-center font-semibold text-accent-strong print:hidden",
+            // A parent's underline can't be taken off its child: none on the sweep.
+            !translating && "underline underline-offset-4",
+          )}
         >
-          {confirming ? t("editor.replaceThem") : action}
+          {translating ? (
+            <span className="shimmer">{t("editor.translating")}</span>
+          ) : confirming ? (
+            t("editor.replaceThem")
+          ) : (
+            action
+          )}
         </button>
       </p>
       {error && (

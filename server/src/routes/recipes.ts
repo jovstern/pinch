@@ -1,6 +1,7 @@
 import {
   ListSourceSchema,
   RecipeInputSchema,
+  TranslateInputSchema,
   RecipeSortSchema,
   RecipeTagSchema,
   TimeLimitSchema,
@@ -16,6 +17,7 @@ import {
   findRecipes,
   findSimilarRecipes,
   PAGE_SIZE,
+  recipeLanguage,
   recipesCollection,
   toRecipe,
   type ListedRecipe,
@@ -26,11 +28,13 @@ import { NOT_DELETED } from "../db/softDelete.ts";
 import { WITHOUT_MEDIA } from "../db/thumbnail.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import { titleEmoji } from "../titleEmoji.ts";
+import { MAX_TRANSLATIONS, switchLanguage, type Translate } from "../translate.ts";
 import { sendThumbnail } from "./thumbnail.ts";
 
 // Every query filters by ownerId: a user only ever sees their own recipes (design §1, §8.3).
 // And every read leaves out the deleted ones, kept a while for Undo (D27).
-export function recipesRouter(db: Db) {
+// translate: a recipe into another language (D56), none when Gemini has no key.
+export function recipesRouter(db: Db, { translate }: { translate?: Translate } = {}) {
   const recipes = recipesCollection(db);
   const router = express.Router();
 
@@ -133,7 +137,13 @@ export function recipesRouter(db: Db) {
       emoji: existing.emoji,
       thumbnail: existing.thumbnail,
       source: existing.source,
+      // Its language and its versions (D56): an edit changes what's shown, the translation if
+      // it's one, and the original stays as it was made.
+      ...(existing.writtenIn && { writtenIn: existing.writtenIn }),
       ...(existing.translatedFrom && { translatedFrom: existing.translatedFrom }),
+      ...(existing.original && { original: existing.original }),
+      ...(existing.translation && { translation: existing.translation }),
+      ...(existing.translations && { translations: existing.translations }),
       sourceImportId: existing.sourceImportId,
       createdAt: existing.createdAt,
       updatedAt: unchanged ? existing.updatedAt : new Date(),
@@ -141,6 +151,72 @@ export function recipesRouter(db: Db) {
     // Deleted between the read and the write: not found, like any missing recipe.
     const { matchedCount } = await recipes.replaceOne(filter, recipe);
     if (matchedCount === 0) throw recipeNotFound();
+    res.json(toRecipe(recipe));
+  });
+
+  // The recipe in another of the app's languages, its units converted, or back (D56): as a
+  // draft's translation (POST /api/imports/:id/translate), with the same versions, kept on the
+  // recipe. Not an edit: its date stays, so it isn't marked Edited (D50).
+  router.post("/:id/translate", async (req, res) => {
+    const { to } = parseInput(TranslateInputSchema, req.body);
+    const filter = { _id: parseId(req.params.id), ownerId: req.userId, ...NOT_DELETED };
+    const found = await recipes.findOne(filter, { projection: WITHOUT_MEDIA });
+    if (!found) throw recipeNotFound();
+    const { title, description, ingredients, steps, servings, prepMinutes, cookMinutes, tags } =
+      found;
+    const current = {
+      ...{ title, description, ingredients, steps, servings, prepMinutes, cookMinutes, tags },
+      nutritionPerServing: found.nutritionPerServing,
+      emoji: found.emoji,
+      language: recipeLanguage(found),
+    };
+    const next = await switchLanguage(
+      { current, original: found.original, translation: found.translation },
+      to,
+      {
+        translate,
+        count: async () => {
+          const { matchedCount } = await recipes.updateOne(
+            { ...filter, translations: { $not: { $gte: MAX_TRANSLATIONS } } },
+            { $inc: { translations: 1 } },
+          );
+          return matchedCount === 1;
+        },
+      },
+    );
+    if (!next) {
+      res.json(toRecipe(found));
+      return;
+    }
+    // What's shown becomes the version asked for; a field it hasn't is cleared, as PUT does.
+    const shown = RecipeInputSchema.parse(next.current);
+    const cleared = (["description", "servings", "prepMinutes", "cookMinutes"] as const).filter(
+      (field) => shown[field] === undefined,
+    );
+    const recipe = await recipes.findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          ...shown,
+          writtenIn: next.current.language,
+          ...(next.original && {
+            original: next.original,
+            translatedFrom: next.original.language,
+          }),
+          ...(next.translation && { translation: next.translation }),
+        },
+        // Only when there's something: an empty $unset is refused by older MongoDB.
+        ...((cleared.length > 0 || !next.original) && {
+          $unset: {
+            ...Object.fromEntries(cleared.map((field) => [field, ""])),
+            ...(!next.original && { original: "", translatedFrom: "" }),
+          },
+        }),
+      },
+      { returnDocument: "after", projection: WITHOUT_MEDIA },
+    );
+    // Deleted meanwhile.
+    if (!recipe) throw recipeNotFound();
     res.json(toRecipe(recipe));
   });
 

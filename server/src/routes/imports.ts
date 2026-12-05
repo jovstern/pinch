@@ -3,7 +3,6 @@ import {
   dailyLimitMessage,
   globalLimitMessage,
   ImportInputSchema,
-  LanguageSchema,
   linkKey,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
@@ -39,7 +38,7 @@ import { WITHOUT_MEDIA } from "../db/thumbnail.ts";
 import { countImport, usageCollection } from "../db/usage.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import { readScreenshot } from "../screenshots.ts";
-import type { Translate } from "../translate.ts";
+import { MAX_TRANSLATIONS, switchLanguage, type Translate } from "../translate.ts";
 import { sendThumbnail } from "./thumbnail.ts";
 
 // Imports turn a link, or a post's text, into a draft recipe (design §4). The API only records
@@ -55,12 +54,6 @@ type ImportsDeps = {
   now: () => Date;
   translate?: Translate;
 };
-
-// A draft's translations, each a Gemini call: not counted in the day's imports, as each costs a
-// twentieth of one (the user's call, D56), so bounded here instead. Going back to the original
-// is free.
-const MAX_TRANSLATIONS = 3;
-const TRANSLATE_TIMEOUT_MS = 60_000;
 
 export function importsRouter(
   db: Db,
@@ -216,8 +209,12 @@ export function importsRouter(
       // The worker's, as the nutrition: never from the body (§5).
       thumbnail: job.thumbnail,
       source: sourceOf(job),
-      // The draft is a translation when its original is kept beside it (D56).
-      ...(job.original?.language && { translatedFrom: job.original.language }),
+      // Its language, and when the draft is a translation, its original kept beside it, with
+      // the translation and the calls it took, to switch between on the recipe's page (D56).
+      ...(job.draft?.language && { writtenIn: job.draft.language }),
+      ...(job.original && { original: job.original, translatedFrom: job.original.language }),
+      ...(job.translation && { translation: job.translation }),
+      ...(job.translations && { translations: job.translations }),
       sourceImportId: job._id,
       createdAt: savedAt,
       updatedAt: savedAt,
@@ -265,53 +262,32 @@ export function importsRouter(
     if (found.status !== "ready" || !found.draft) {
       throw new HttpError(409, "import_not_ready", "This import has no draft yet.");
     }
-    const original = found.original ?? found.draft;
-    // Without its language (a draft from before D56, or the model left it out), the original
-    // couldn't be told apart from a translation, nor offered back.
-    if (!original.language) {
-      throw new HttpError(409, "language_unknown", "This draft's language isn't known.");
-    }
-    let update: UpdateFilter<ImportDocument>;
-    if (found.draft.language === to) {
+    const next = await switchLanguage(
+      { current: found.draft, original: found.original, translation: found.translation },
+      to,
+      {
+        translate,
+        count: async () => {
+          const { matchedCount } = await imports.updateOne(
+            { ...filter, translations: { $not: { $gte: MAX_TRANSLATIONS } } },
+            { $inc: { translations: 1 } },
+          );
+          return matchedCount === 1;
+        },
+      },
+    );
+    if (!next) {
       res.json(toImport(found));
       return;
-    } else if (original.language === to) {
-      update = { $set: { draft: original }, $unset: { original: "" } };
-    } else if (found.translation?.language === to) {
-      update = { $set: { draft: found.translation, original } };
-    } else {
-      // Only into the app's languages: the units and the instructions are written for them.
-      const into = LanguageSchema.safeParse(to);
-      if (!into.success) {
-        throw new HttpError(400, "invalid_input", "Translate into English or Hebrew.");
-      }
-      if (!translate) throw new HttpError(503, "translate_unavailable", "Translation is off.");
-      // Counted before the call, so a failed one counts too, and two at once can't pass the cap.
-      const counted = await imports.updateOne(
-        { ...filter, translations: { $not: { $gte: MAX_TRANSLATIONS } } },
-        { $inc: { translations: 1 } },
-      );
-      if (counted.matchedCount === 0) {
-        throw new HttpError(429, "translate_limit", "This draft can't be translated again.");
-      }
-      // From the original, never a translation of one; checked as an extraction is (§9).
-      const answer = RecipeDraftSchema.parse(
-        await translate(original, into.data, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
-      );
-      // Only the words are the model's: what isn't text is the original's, as approve takes the
-      // nutrition and the emoji from the draft, never the client (D20).
-      const { nutritionPerServing, emoji, tags, servings, prepMinutes, cookMinutes } = original;
-      const translated = RecipeDraftSchema.parse({
-        ...answer,
-        nutritionPerServing,
-        emoji,
-        tags,
-        servings,
-        prepMinutes,
-        cookMinutes,
-      });
-      update = { $set: { draft: translated, original, translation: translated } };
     }
+    const update: UpdateFilter<ImportDocument> = {
+      $set: {
+        draft: next.current,
+        ...(next.original && { original: next.original }),
+        ...(next.translation && { translation: next.translation }),
+      },
+      ...(!next.original && { $unset: { original: "" } }),
+    };
     const job = await imports.findOneAndUpdate(
       { ...filter, status: "ready" },
       { ...update, $set: { ...update.$set, updatedAt: new Date() } },
