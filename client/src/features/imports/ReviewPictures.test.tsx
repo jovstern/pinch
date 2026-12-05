@@ -54,10 +54,10 @@ function stubApi(job: Import) {
   return fetch;
 }
 
-// The picture shown above the row (the first of the two the form draws, phone and desktop).
+// The picture shown above the row: the draft's images that aren't the row's buttons (the first
+// of the two the form draws, phone and desktop).
 function shownPicture() {
-  const pictures = document.querySelectorAll<HTMLImageElement>("img[fetchpriority='high']");
-  return pictures[0]?.getAttribute("src");
+  return document.querySelector("img[src^='/api/imports/']:not(button img)")?.getAttribute("src");
 }
 
 test("the cover is the picture until another is pressed; Save sends the one chosen", async () => {
@@ -72,9 +72,10 @@ test("the cover is the picture until another is pressed; Save sends the one chos
   );
   expect(shownPicture()).toBe(`/api/imports/${importOf({}).id}/thumbnail`);
 
-  await userEvent.click(row.getByRole("button", { name: "Picture 2" }));
+  // The third in the row: the second frame.
+  await userEvent.click(row.getByRole("button", { name: "Picture 3" }));
 
-  expect(row.getByRole("button", { name: "Picture 2" })).toHaveAttribute("aria-pressed", "true");
+  expect(row.getByRole("button", { name: "Picture 3" })).toHaveAttribute("aria-pressed", "true");
   expect(row.getByRole("button", { name: "The post's picture" })).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -117,5 +118,35 @@ test("in Hebrew, the row and its pictures are named in Hebrew", async () => {
   const [group] = await screen.findAllByRole("group", { name: "תמונות נוספות" });
   const row = within(group as HTMLElement);
   expect(row.getByRole("button", { name: "התמונה של הפוסט" })).toBeInTheDocument();
-  expect(row.getByRole("button", { name: "תמונה 2" })).toBeInTheDocument();
+  expect(row.getByRole("button", { name: "תמונה 3" })).toBeInTheDocument();
+});
+
+test("a translation keeps the picture chosen", async () => {
+  const english = importOf({
+    thumbnail: cover,
+    pictures: frames,
+    draft: { ...draft, language: "en" },
+  });
+  const hebrew = importOf({
+    thumbnail: cover,
+    pictures: frames,
+    draft: { ...draft, title: "פסטה", language: "he" },
+    translatedFrom: "en",
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) => {
+      if (path.endsWith("/translate")) return Promise.resolve(Response.json(hebrew));
+      if (path === `/api/imports/${english.id}`) return Promise.resolve(Response.json(english));
+      return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+    }),
+  );
+  await renderInHebrew(`/imports/${english.id}`);
+  const [group] = await screen.findAllByRole("group", { name: "תמונות נוספות" });
+  await userEvent.click(within(group as HTMLElement).getByRole("button", { name: "תמונה 2" }));
+
+  await userEvent.click(screen.getByRole("button", { name: "לתרגם לעברית" }));
+
+  expect(await screen.findByDisplayValue("פסטה")).toBeInTheDocument();
+  expect(shownPicture()).toBe(`/api/imports/${english.id}/pictures/0`);
 });

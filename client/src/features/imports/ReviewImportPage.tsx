@@ -28,11 +28,17 @@ import { DraftBanner } from "./DraftBanner.tsx";
 import { importListQuery, importQuery, restoreImport } from "./importQueries.ts";
 
 // The draft the worker made, in the recipe form: nothing is saved until the user has checked it
-// and pressed Save (design D1). Save approves it (§4.4), Discard deletes it.
+// and pressed Save (design D1). Save approves it (§4.4), Discard deletes it. Keyed by the draft:
+// another one opened from here (its ready toast) is a new page, not this one's form, picture
+// chosen and translation carried over to it.
 export function ReviewImportPage() {
-  const { t } = useTranslation();
   // The route is "imports/:id", so the id is always there.
   const { id = "" } = useParams();
+  return <ReviewImport key={id} id={id} />;
+}
+
+function ReviewImport({ id }: { id: string }) {
+  const { t } = useTranslation();
   const query = useQuery(importQuery(id));
   const { status, isLoadingError, data: job, error, isFetching } = query;
   const tryAgain = useTryAgain(query);

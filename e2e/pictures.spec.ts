@@ -19,8 +19,9 @@ test("a draft's other pictures: one is chosen on the review, and the recipe keep
   );
   expect((await scan(page)).violations).toEqual([]);
 
-  await row.getByRole("button", { name: "Picture 2" }).click();
-  await expect(row.getByRole("button", { name: "Picture 2" })).toHaveAttribute(
+  // The third in the row: the second frame.
+  await row.getByRole("button", { name: "Picture 3" }).click();
+  await expect(row.getByRole("button", { name: "Picture 3" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

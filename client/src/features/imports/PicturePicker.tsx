@@ -25,9 +25,10 @@ export function PicturePicker({ id, cover, pictures, chosen, choose }: Props) {
     ...(cover
       ? [{ src: `/api/imports/${id}/thumbnail`, label: t("editor.coverPicture"), value: undefined }]
       : []),
+    // Numbered by their place in the row, as they're seen: "Picture 2" is the second button.
     ...pictures.map((_, n) => ({
       src: `/api/imports/${id}/pictures/${String(n)}`,
-      label: t("editor.otherPicture", { n: n + 1 }),
+      label: t("editor.otherPicture", { n: n + (cover ? 2 : 1) }),
       value: n,
     })),
   ];
@@ -48,14 +49,22 @@ export function PicturePicker({ id, cover, pictures, chosen, choose }: Props) {
               onClick={() => {
                 choose(pressed && !cover ? undefined : value);
               }}
+              // The pressed ring inside the button (an after: over the image, which would hide an
+              // inset one), so the focus ring outside it still shows.
               className={cn(
-                "size-11 overflow-hidden rounded-control",
+                "relative size-11 overflow-hidden rounded-control",
                 pressed
-                  ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                  ? "after:absolute after:inset-0 after:rounded-control after:ring-2 after:ring-primary after:content-[''] after:ring-inset"
                   : "opacity-75 hover:opacity-100",
               )}
             >
-              <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+              {/* The server's tile (§5), a few KB, not the whole picture. */}
+              <img
+                src={`${src}?size=small`}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover"
+              />
             </button>
           );
         })}

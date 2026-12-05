@@ -17,13 +17,14 @@ test("paste a reel, review the draft with its picture, save it, cook it", async 
   await reel.getByRole("link", { name: "Ready to review" }).click();
 
   await expect(page.getByText("Pinch read this from Instagram")).toBeVisible();
-  await expect(page.getByRole("presentation")).toBeVisible();
+  // The cover, first: the other pictures to choose from are under it (D58).
+  await expect(page.getByRole("presentation").first()).toBeVisible();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "Save to My recipes" }).click();
 
   const title = page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram)" });
   await expect(title).toBeVisible();
-  await expect(page.getByRole("presentation")).toBeVisible();
+  await expect(page.getByRole("presentation").first()).toBeVisible();
   await page.waitForTimeout(1500);
 
   await page.getByRole("link", { name: "Cook", exact: true }).click();
@@ -63,7 +64,7 @@ test("upload a screenshot, review the draft made from it", async ({ page }) => {
 
   await expect(page.getByText("Pinch read this from your photos")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from images)");
-  await expect(page.getByRole("presentation")).toBeVisible();
+  await expect(page.getByRole("presentation").first()).toBeVisible();
   await page.getByRole("button", { name: "Discard" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard draft" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add recipe" })).toBeVisible();
