@@ -303,8 +303,11 @@ which it needs.
 - [x] T1 Translating a draft (D56), the server: the extraction's `language`;
       `POST /api/imports/:id/translate` (Gemini, text only, the language's units; the original
       kept, back with no call; 3 a draft, not in the daily cap); the fake translator for e2e
-- [ ] T2 Translating a draft, the review: the offer when the draft isn't in the page's language,
-      Translate (Translating…), Show original, "Translated from English"; English and Hebrew, e2e
+- [x] T2 Translating a draft, the review: the offer in the draft's banner when it isn't in the
+      page's language, Translate (Translating…), Show the original, "Translated from English, its
+      units converted."; English and Hebrew, e2e with axe. The route takes the original's code back
+- [ ] T3 The saved recipe says it was translated (from the import's original), and, optionally,
+      Translate on a saved recipe
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

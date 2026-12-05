@@ -3,6 +3,7 @@ import {
   dailyLimitMessage,
   globalLimitMessage,
   ImportInputSchema,
+  LanguageSchema,
   linkKey,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
@@ -277,6 +278,11 @@ export function importsRouter(
     } else if (found.translation?.language === to) {
       update = { $set: { draft: found.translation, original } };
     } else {
+      // Only into the app's languages: the units and the instructions are written for them.
+      const into = LanguageSchema.safeParse(to);
+      if (!into.success) {
+        throw new HttpError(400, "invalid_input", "Translate into English or Hebrew.");
+      }
       if (!translate) throw new HttpError(503, "translate_unavailable", "Translation is off.");
       // Counted before the call, so a failed one counts too, and two at once can't pass the cap.
       const counted = await imports.updateOne(
@@ -288,7 +294,7 @@ export function importsRouter(
       }
       // From the original, never a translation of one; checked as an extraction is (§9).
       const answer = RecipeDraftSchema.parse(
-        await translate(original, to, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
+        await translate(original, into.data, AbortSignal.timeout(TRANSLATE_TIMEOUT_MS)),
       );
       // Only the words are the model's: what isn't text is the original's, as approve takes the
       // nutrition and the emoji from the draft, never the client (D20).

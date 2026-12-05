@@ -1,4 +1,10 @@
-import { RecipeSchema, type Import, type Recipe, type RecipeInput } from "@pinch/shared";
+import {
+  ImportSchema,
+  RecipeSchema,
+  type Import,
+  type Recipe,
+  type RecipeInput,
+} from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +24,7 @@ import { RecipeFormSkeleton } from "../recipes/RecipeFormSkeleton.tsx";
 import { recipeQuery, refetchRecipeLists } from "../recipes/recipeQueries.ts";
 import { DraftBanner } from "./DraftBanner.tsx";
 import { importListQuery, importQuery, restoreImport } from "./importQueries.ts";
+import { TranslateDraft } from "./TranslateDraft.tsx";
 
 // The draft the worker made, in the recipe form: nothing is saved until the user has checked it
 // and pressed Save (design D1). Save approves it (§4.4), Discard deletes it.
@@ -52,6 +59,15 @@ export function ReviewImportPage() {
       // replace: Back from the recipe goes to the list, not to a draft that no longer exists.
       void navigate(`/recipes/${recipe.id}`, { replace: true, state: focusHeading });
       toastSaved(recipe.title);
+    },
+  });
+  // The draft in another language, or back (D56): the answer is the import, which the page then
+  // shows, the form filled again from its draft.
+  const translation = useMutation({
+    mutationFn: (to: string) =>
+      sendJson("POST", `/api/imports/${id}/translate`, { to }, ImportSchema),
+    onSuccess: (translated) => {
+      queryClient.setQueryData(importQuery(id).queryKey, translated);
     },
   });
   // The form asks first, and never while saving (LeaveDialog); a failure toasts with Try again
@@ -126,7 +142,21 @@ export function ReviewImportPage() {
         />
       </h1>
       <LazyRecipeForm
-        intro={<DraftBanner input={job.input} />}
+        // A form takes its values once: a translation, or the original back, is a new one.
+        key={job.draft.language}
+        intro={
+          <DraftBanner input={job.input}>
+            <TranslateDraft
+              draft={job.draft}
+              translatedFrom={job.translatedFrom}
+              translate={(to) => {
+                translation.mutate(to);
+              }}
+              translating={translation.isPending}
+              error={translation.error}
+            />
+          </DraftBanner>
+        }
         defaultValues={toFormValues(job.draft)}
         uncertain={job.draft.uncertain}
         source={sourceOf(job.input)}
