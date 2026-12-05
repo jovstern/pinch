@@ -320,7 +320,8 @@ which it needs.
       inside the video and apart, frames by ffmpeg (the download, or YouTube's stream), the other
       photos for screenshots; `pictures` on the import, `GET /api/imports/:id/pictures/:n`,
       approve's `picture`; the fake's three
-- [ ] I2 Other pictures, the review: small, under the picture, to choose from; Save sends it
+- [x] I2 Other pictures, the review: "Other pictures", small toggle buttons under the picture,
+      the one chosen shown and ringed, Save sends it; English and Hebrew, e2e with axe
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

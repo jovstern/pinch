@@ -405,6 +405,10 @@ export const en = {
     readFromScreenshots: "Pinch read this from your photos",
     checkThenSave: "Check it, then save.",
     watchVideo: "Watch the video",
+    // A draft's other pictures, to choose instead of the cover (design D58).
+    otherPictures: "Other pictures",
+    coverPicture: "The post's picture",
+    otherPicture: "Picture {{n}}",
     // A draft in another language (design D56); the language's name comes from Intl.
     inLanguage: "This recipe is in {{language}}.",
     translate: "Translate to English",
