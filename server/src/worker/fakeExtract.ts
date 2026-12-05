@@ -28,8 +28,9 @@ export async function fakeExtract(
       create: { width: 1080, height: 1920, channels: 3, background: "#c8471b" },
     });
     await setThumbnail(await shrink(await tile.png().toBuffer()));
-    // Three frames to choose from instead (D58), each its own colour, so a page can tell them.
-    const frames = ["#2f6b3a", "#1f5fbf", "#b0306a"].map((background) =>
+    // Five frames to choose from instead (D58), as many as the real one keeps, each its own
+    // colour, so a page can tell them.
+    const frames = ["#2f6b3a", "#1f5fbf", "#b0306a", "#7a3fc2", "#c9a227"].map((background) =>
       sharp({ create: { width: 1080, height: 1350, channels: 3, background } })
         .png()
         .toBuffer(),

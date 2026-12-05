@@ -430,7 +430,7 @@ const frame = { webp: new Binary(Buffer.from("frame")), width: 400, height: 500 
 test("a YouTube video's frames are grabbed from its stream at the moments kept, and saved", async () => {
   // 60 s long: 200 s is past its end, 10.5 s too close to 10 s.
   vi.spyOn(ai.models, "generateContent").mockResolvedValue(
-    answer(JSON.stringify({ ...recipe, pictureMoments: [10, 10.5, 200, 30] })),
+    answer(JSON.stringify({ ...recipe, pictureMoments: ["0:10", "0:10.5", "3:20", "0:30"] })),
   );
   vi.mocked(videoStreamUrl).mockResolvedValue("https://stream.example/video");
   vi.mocked(grabFrames).mockResolvedValue([frame, frame]);
@@ -446,7 +446,7 @@ test("a YouTube video's frames are grabbed from its stream at the moments kept, 
 
 test("without a stream, or with no moments, there are no pictures, and the draft is made", async () => {
   vi.spyOn(ai.models, "generateContent").mockResolvedValue(
-    answer(JSON.stringify({ ...recipe, pictureMoments: [10] })),
+    answer(JSON.stringify({ ...recipe, pictureMoments: ["0:10"] })),
   );
   vi.mocked(videoStreamUrl).mockRejectedValue(new Error("HTTP Error 429"));
   const setPictures = vi.fn(() => Promise.resolve());
@@ -463,7 +463,7 @@ test("a downloaded reel's frames are grabbed from the file, before it's deleted"
   const folder = downloadsReel(40);
   filesApi();
   vi.spyOn(ai.models, "generateContent").mockResolvedValue(
-    answer(JSON.stringify({ ...recipe, pictureMoments: [5, 39] })),
+    answer(JSON.stringify({ ...recipe, pictureMoments: ["0:05", "0:39"] })),
   );
   vi.mocked(grabFrames).mockImplementation((source) => {
     expect(existsSync(source)).toBe(true);

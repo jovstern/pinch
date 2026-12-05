@@ -1,6 +1,6 @@
 import { expect, scan, test } from "./fixtures.ts";
 
-// Other pictures (design D58): the fake extractor makes a cover and three frames; one is chosen
+// Other pictures (design D58): the fake extractor makes a cover and five frames; one is chosen
 // on the review, and the saved recipe's picture is that one.
 test("a draft's other pictures: one is chosen on the review, and the recipe keeps it", async ({
   page,
@@ -12,7 +12,8 @@ test("a draft's other pictures: one is chosen on the review, and the recipe keep
   await item.getByRole("link", { name: "Ready to review" }).click({ timeout: 15_000 });
 
   const row = page.getByRole("group", { name: "Other pictures" }).locator("visible=true");
-  await expect(row.getByRole("button")).toHaveCount(4);
+  // The cover and the fake's five frames: six to choose from.
+  await expect(row.getByRole("button")).toHaveCount(6);
   await expect(row.getByRole("button", { name: "The post's picture" })).toHaveAttribute(
     "aria-pressed",
     "true",
