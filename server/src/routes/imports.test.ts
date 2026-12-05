@@ -594,6 +594,20 @@ test("each link and Retry counts once for today; one that can't happen doesn't c
   expect(everyone?.imports).toBe(2);
 });
 
+test("with a day's cap of imports already kept for tomorrow, the next is refused with 429", async () => {
+  await setUsage(DAILY_IMPORT_CAP);
+  for (let i = 0; i < DAILY_IMPORT_CAP; i++) {
+    await insertDone({ status: "failed", error: messages.heldForTomorrow, noRetry: false });
+  }
+  const before = await importsCollection(db).countDocuments();
+
+  const response = await api.post("/api/imports").send({ type: "link", url: reel });
+
+  expect(response.status).toBe(429);
+  expect(response.body).toMatchObject({ error: { code: "daily_limit" } });
+  expect(await importsCollection(db).countDocuments()).toBe(before);
+});
+
 test("past the daily cap, an import kept for tomorrow doesn't count toward the global cap", async () => {
   await setUsage(DAILY_IMPORT_CAP);
 
@@ -630,7 +644,7 @@ test("past the global cap, any user's import is kept for the next UTC day, and R
     error: { code: "global_limit", message: globalLimitMessage },
   });
   expect(await importsCollection(db).countDocuments({ status: "pending" })).toBe(2);
-  // Refused by everyone's cap, still counted as theirs: nothing is un-counted (D30).
+  // Kept by everyone's cap, still counted as theirs: nothing is un-counted (D30).
   const theirCount = await usage.findOne({ ownerId: other.userId, day: utcDay(today) });
   expect(theirCount?.imports).toBe(2);
 

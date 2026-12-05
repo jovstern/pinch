@@ -125,7 +125,8 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
 
   const name = t("imports.photos.upload");
   const message = errorMessage(refused, upload.error);
-  // A day's limit is a quiet note, as under the paste box; the rest are errors.
+  // A day's limit (past the cap with a day's worth already kept for tomorrow, D57) is a quiet
+  // note, as under the paste box; the rest are errors.
   const limit = refused ? undefined : limitNote(upload.error);
   return (
     // Not closed while sending: its answer (the error, or the import) is said here.

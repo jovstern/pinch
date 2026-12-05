@@ -86,7 +86,7 @@ export function importsRouter(
     // D28). Should its answer land just after this, the import costs one call uncounted.
     const free = key !== undefined && (await isCached(links, key, extractionVersion));
     // Past a cap, kept for tomorrow rather than refused (D57): the user needn't find it again.
-    const held = !free && !(await counted(req.userId));
+    const held = !free && (await holdOrRefuse(req.userId));
     const job = newImport(
       req.userId,
       sent.type === "link" ? { type: "link", url: sent.url, platform: platformOf(sent.url) } : sent,
@@ -124,7 +124,7 @@ export function importsRouter(
     } catch {
       throw invalidScreenshots();
     }
-    const held = !(await counted(req.userId));
+    const held = await holdOrRefuse(req.userId);
     const job = newImport(
       req.userId,
       { type: "images", count: images.length, images },
@@ -148,9 +148,20 @@ export function importsRouter(
     return undefined;
   }
 
-  // Counted: true; false past a cap, for an import to be kept for tomorrow (D57).
-  async function counted(ownerId: ObjectId) {
-    return (await capReached(ownerId)) === undefined;
+  // A new import: counted (false), or past a cap, kept for tomorrow (true, D57). At most a day's
+  // cap of them kept at once: past that, refused with the cap's 429, so an account can't store
+  // imports without end (photos are up to 4 large JPEGs each).
+  async function holdOrRefuse(ownerId: ObjectId) {
+    const reached = await capReached(ownerId);
+    if (!reached) return false;
+    const kept = await imports.countDocuments({
+      ownerId,
+      status: "failed",
+      error: messages.heldForTomorrow,
+      ...NOT_DELETED,
+    });
+    if (kept >= DAILY_IMPORT_CAP) throw reached;
+    return true;
   }
 
   // Retry is asked now: past a cap, it's refused with the cap's 429.

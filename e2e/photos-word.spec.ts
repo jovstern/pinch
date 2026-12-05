@@ -94,6 +94,7 @@ test("in Hebrew, a draft from photos says it was read from the photos", async ({
   await expect(page.getByRole("heading", { level: 1, name: "להוסיף מתכון" })).toBeVisible();
 });
 
+// Past the cap with a day's worth already kept for tomorrow (D57), Pinch it is refused.
 test.describe("the day's limit", () => {
   // The API's 429, which Chrome logs as an error.
   test.use({ expectedConsoleErrors: [/429/] });

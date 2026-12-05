@@ -74,8 +74,8 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
             }
             const message = error.fields.url ?? error.fields.text;
             if (message) return { fields: { pasted: message } };
-            // Past the day's cap, the user's or everyone's (D22, D30): what was pasted is fine, so
-            // not on the field, and kept for tomorrow; a note, not an error (below).
+            // Past the day's cap with a day's worth already kept for tomorrow (D57), refused: what
+            // was pasted is fine, so not on the field, and kept in the box; a note, not an error.
             const limit = limitNote(error);
             if (limit) return { note: limit };
           }
