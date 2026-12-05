@@ -5,6 +5,7 @@ import {
   globalLimitMessage,
   ImportListSchema,
   ImportSchema,
+  isHeld,
   linkKey,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
@@ -21,6 +22,7 @@ import { z } from "zod";
 import { createApp } from "../app.ts";
 import { EXTRACTION } from "../extraction.ts";
 import {
+  claimNextImport,
   findImportOfLink,
   IMPORT_LIFETIME_MS,
   importsCollection,
@@ -525,17 +527,30 @@ test("retry refuses an import that isn't failed, and a missing one", async () =>
   expect((await api.post(`/api/imports/${missing}/retry`)).status).toBe(404);
 });
 
-test("past the daily cap, a new link is refused with 429, and nothing is stored", async () => {
+test("past the daily cap, a new link is kept for tomorrow, and Retry then pinches it", async () => {
+  let today = new Date();
+  const dated = createApp({ logger: pino({ level: "silent" }), db, now: () => today });
+  const mine = request.agent(dated).set("Cookie", cookie);
   await setUsage(DAILY_IMPORT_CAP);
-  const before = await importsCollection(db).countDocuments();
 
-  const response = await api.post("/api/imports").send({ type: "link", url: reel });
+  const response = await mine.post("/api/imports").send({ type: "link", url: reel });
 
-  expect(response.status).toBe(429);
-  expect(response.body).toMatchObject({
-    error: { code: "daily_limit", message: dailyLimitMessage },
-  });
-  expect(await importsCollection(db).countDocuments()).toBe(before);
+  // Kept (D57): failed with its message, which Retry can fix, and never claimed by the worker.
+  expect(response.status).toBe(202);
+  const held = ImportSchema.parse(response.body);
+  expect(held).toMatchObject({ status: "failed", error: messages.heldForTomorrow, noRetry: false });
+  expect(isHeld(held)).toBe(true);
+  expect(await claimNextImport(importsCollection(db), new Date())).toBeNull();
+  // Today, Retry is still refused with the cap's 429.
+  const now = await mine.post(`/api/imports/${held.id}/retry`);
+  expect(now.status).toBe(429);
+  expect(now.body).toMatchObject({ error: { code: "daily_limit", message: dailyLimitMessage } });
+
+  today = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+  const tomorrow = await mine.post(`/api/imports/${held.id}/retry`);
+  expect(tomorrow.status).toBe(202);
+  expect(ImportSchema.parse(tomorrow.body)).toMatchObject({ status: "pending" });
+  expect(tomorrow.body).not.toHaveProperty("error");
 });
 
 test("past the daily cap, Retry is refused too, and the import stays failed", async () => {
@@ -579,10 +594,24 @@ test("each link and Retry counts once for today; one that can't happen doesn't c
   expect(everyone?.imports).toBe(2);
 });
 
-test("past the daily cap, a refused import doesn't count toward the global cap", async () => {
+test("with a day's cap of imports already kept for tomorrow, the next is refused with 429", async () => {
+  await setUsage(DAILY_IMPORT_CAP);
+  for (let i = 0; i < DAILY_IMPORT_CAP; i++) {
+    await insertDone({ status: "failed", error: messages.heldForTomorrow, noRetry: false });
+  }
+  const before = await importsCollection(db).countDocuments();
+
+  const response = await api.post("/api/imports").send({ type: "link", url: reel });
+
+  expect(response.status).toBe(429);
+  expect(response.body).toMatchObject({ error: { code: "daily_limit" } });
+  expect(await importsCollection(db).countDocuments()).toBe(before);
+});
+
+test("past the daily cap, an import kept for tomorrow doesn't count toward the global cap", async () => {
   await setUsage(DAILY_IMPORT_CAP);
 
-  expect((await api.post("/api/imports").send({ type: "link", url: reel })).status).toBe(429);
+  expect((await api.post("/api/imports").send({ type: "link", url: reel })).status).toBe(202);
 
   expect(await usage.findOne({ ownerId: "all" })).toBeNull();
 });
@@ -590,7 +619,7 @@ test("past the daily cap, a refused import doesn't count toward the global cap",
 // The global cap (D30): everyone's imports a day, together. A small one here, and a clock the
 // test moves, so it can see a new UTC day. Starting now: a count's TTL is worked out from this
 // clock, and Mongo would delete one that's long past.
-test("past the global cap, any user's import is refused with 429 until the next UTC day", async () => {
+test("past the global cap, any user's import is kept for the next UTC day, and Retry is refused", async () => {
   let today = new Date();
   const capped = createApp({
     logger: pino({ level: "silent" }),
@@ -605,15 +634,17 @@ test("past the global cap, any user's import is refused with 429 until the next 
   expect((await mine.post("/api/imports").send(text)).status).toBe(202);
   expect((await theirs.post("/api/imports").send(text)).status).toBe(202);
 
-  const refused = await theirs.post("/api/imports").send(text);
+  const kept = await theirs.post("/api/imports").send(text);
+  expect(kept.status).toBe(202);
+  expect(isHeld(ImportSchema.parse(kept.body))).toBe(true);
+  const failed = await insertDone({ status: "failed", attempts: 3, error: "No." });
+  const refused = await mine.post(`/api/imports/${failed}/retry`);
   expect(refused.status).toBe(429);
   expect(refused.body).toMatchObject({
     error: { code: "global_limit", message: globalLimitMessage },
   });
-  const failed = await insertDone({ status: "failed", attempts: 3, error: "No." });
-  expect((await mine.post(`/api/imports/${failed}/retry`)).status).toBe(429);
   expect(await importsCollection(db).countDocuments({ status: "pending" })).toBe(2);
-  // Refused by everyone's cap, still counted as theirs: nothing is un-counted (D30).
+  // Kept by everyone's cap, still counted as theirs: nothing is un-counted (D30).
   const theirCount = await usage.findOne({ ownerId: other.userId, day: utcDay(today) });
   expect(theirCount?.imports).toBe(2);
 
@@ -697,7 +728,7 @@ test("screenshots are refused when there are none, more than 4, or one isn't an 
   expect(notAnImage.body).toEqual(refused);
 });
 
-test("screenshots refused count nothing; past the cap they're refused with 429", async () => {
+test("screenshots refused count nothing; past the cap they're kept for tomorrow", async () => {
   await api
     .post("/api/imports/screenshots")
     .attach("images", Buffer.from("not an image"), "recipe.png");
@@ -705,7 +736,8 @@ test("screenshots refused count nothing; past the cap they're refused with 429",
 
   await setUsage(DAILY_IMPORT_CAP);
   const capped = await api.post("/api/imports/screenshots").attach("images", screenshot, "one.png");
-  expect(capped.status).toBe(429);
+  expect(capped.status).toBe(202);
+  expect(isHeld(ImportSchema.parse(capped.body))).toBe(true);
 });
 
 // A link pinched before (design §4.6): the same reel, shared again with other tracking.
@@ -855,7 +887,7 @@ test("a link pinched before is a 409 even past the cap, and isn't counted", asyn
 });
 
 // The shared answers (design §4.6): a post anyone pinched before costs no Gemini call, so it's free.
-test("a link in the shared cache counts toward neither cap; one that isn't is refused", async () => {
+test("a link in the shared cache counts toward neither cap; one that isn't is kept for tomorrow", async () => {
   const capped = createApp({ logger: pino({ level: "silent" }), db, globalDailyImports: 2 });
   const mine = request.agent(capped).set("Cookie", cookie);
   await setUsage(DAILY_IMPORT_CAP);
@@ -879,9 +911,10 @@ test("a link in the shared cache counts toward neither cap; one that isn't is re
 
   expect((await mine.post("/api/imports").send({ type: "link", url: reelAgain })).status).toBe(202);
   const other = "https://www.instagram.com/p/Other123/";
-  expect((await mine.post("/api/imports").send({ type: "link", url: other })).status).toBe(429);
+  const kept = await mine.post("/api/imports").send({ type: "link", url: other });
+  expect(isHeld(ImportSchema.parse(kept.body))).toBe(true);
 
-  // Past both caps, yet the cached one went through; only the refused one counted.
+  // Past both caps, yet the cached one went through; only the one kept counted.
   const counted = await usage.findOne({ ownerId: userId, day: utcDay(new Date()) });
   expect(counted?.imports).toBe(DAILY_IMPORT_CAP + 1);
   expect((await usage.findOne({ ownerId: "all" }))?.imports).toBe(2);

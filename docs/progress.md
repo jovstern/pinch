@@ -313,6 +313,9 @@ which it needs.
       Translate and Show the original (`POST /api/recipes/:id/translate`, one `switchLanguage`
       for drafts and recipes); "Translating to English…" in the sweep; `writtenIn` (the text
       index's `language`)
+- [x] H1 Past a day's cap, an import is kept for tomorrow (D57): saved failed with
+      `heldForTomorrow`, Retry pinches it the next day; "Saved for tomorrow" toast, a quiet
+      card, "1 for tomorrow" in the queue's count
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

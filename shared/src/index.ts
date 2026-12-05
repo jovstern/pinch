@@ -30,6 +30,7 @@ export {
   ImportListSchema,
   ImportSchema,
   ImportStepSchema,
+  isHeld,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
   PlatformSchema,

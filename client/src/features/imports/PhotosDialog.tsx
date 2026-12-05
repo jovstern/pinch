@@ -21,7 +21,7 @@ import { Button } from "../../components/ui/Button.tsx";
 import { ApiError, sendForm } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { serverMessage } from "../../lib/serverMessage.tsx";
-import { toastPinching } from "../../lib/toasts.tsx";
+import { toastPinchingOrHeld } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
 import { PhotoThumbnail } from "./PhotoThumbnail.tsx";
 import { getWaiting, setWaiting, useWaiting } from "./waiting.ts";
@@ -78,7 +78,7 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
       setOpen(false);
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
-      toastPinching(job.id, () => cancelImport(queryClient, job.id));
+      toastPinchingOrHeld(job, () => cancelImport(queryClient, job.id));
     },
     // Its message is said in the dialog, so a send from the paste box's Pinch it opens it. A send
     // that fails after the user left / has no dialog to say it: its photos still wait, to send
@@ -125,7 +125,8 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
 
   const name = t("imports.photos.upload");
   const message = errorMessage(refused, upload.error);
-  // A day's limit is a quiet note, as under the paste box; the rest are errors.
+  // A day's limit (past the cap with a day's worth already kept for tomorrow, D57) is a quiet
+  // note, as under the paste box; the rest are errors.
   const limit = refused ? undefined : limitNote(upload.error);
   return (
     // Not closed while sending: its answer (the error, or the import) is said here.

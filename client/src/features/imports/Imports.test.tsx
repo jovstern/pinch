@@ -90,6 +90,55 @@ test("a pasted link is sent trimmed, the box empties, and the link shows as wait
   expect(box).toHaveValue("");
 });
 
+// Past the day's cap (design D57): kept for tomorrow, said quietly, not as a failure.
+const held = importOf({ status: "failed", error: messages.heldForTomorrow, noRetry: false });
+
+test("a link sent past the day's cap is kept for tomorrow: its toast, a quiet card and its count", async () => {
+  stubApi([[], [held]], () => Response.json(held, { status: 202 }));
+  renderApp("/");
+
+  const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
+  await userEvent.type(box, reel);
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  expect(await screen.findByText(toastTitled("Saved for tomorrow"))).toBeInTheDocument();
+  expect(box).toHaveValue("");
+  const card = await screen.findByText(messages.heldForTomorrow);
+  expect(card).toHaveClass("text-muted-foreground");
+  expect(screen.getByRole("heading", { name: "1 for tomorrow" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: /Retry/ })).toBeInTheDocument();
+  // Not "Couldn't read that video": nothing went wrong. Sonner given a moment to draw one.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  expect(screen.queryByText(toastTitled("Couldn't read that video"))).not.toBeInTheDocument();
+});
+
+test("the Saved for tomorrow toast's Undo deletes the import kept", async () => {
+  const fetch = stubApi([[], [held]], () => Response.json(held, { status: 202 }));
+  renderApp("/");
+  await userEvent.type(
+    await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" }),
+    reel,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  const toast = (await screen.findByText(toastTitled("Saved for tomorrow"))).closest("li");
+  fireEvent.click(within(toast as HTMLElement).getByRole("button", { name: "Undo" }));
+
+  await waitFor(() => {
+    expect(fetch).toHaveBeenCalledWith(`/api/imports/${held.id}`, { method: "DELETE" });
+  });
+});
+
+test("in Hebrew, an import kept for tomorrow says so in Hebrew", async () => {
+  stubApi([[held]]);
+  await renderInHebrew("/");
+
+  expect(
+    await screen.findByText("נשמר למחר: המכסה של היום נוצלה. אפשר לנסות שוב מחר."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 למחר" })).toBeInTheDocument();
+});
+
 test("a pasted text, anything with a space or a new line in it, is sent as text", async () => {
   const fetch = stubApi([[]]);
   renderApp("/");
@@ -802,7 +851,7 @@ test("a stalled link says nothing is working on it, and offers Dismiss, not Retr
   expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
 });
 
-test("past the daily cap, the box says so and keeps the link", async () => {
+test("past the daily cap with a day's worth kept for tomorrow, the box says so and keeps the link", async () => {
   stubApi([[]], () =>
     Response.json({ error: { code: "daily_limit", message: dailyLimitMessage } }, { status: 429 }),
   );
@@ -879,7 +928,7 @@ test("a link whose draft is ready says so as the queue does, with Review", async
   });
 });
 
-test("past the global cap, the box says Pinch has read all it can today", async () => {
+test("past the global cap with a day's worth kept for tomorrow, the box says Pinch has read all it can", async () => {
   stubApi([[]], () =>
     Response.json(
       { error: { code: "global_limit", message: globalLimitMessage } },
@@ -1253,7 +1302,7 @@ test("while photos are sending, nothing can be added, removed, sent again or clo
   expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
 });
 
-test("photos past the day's cap say so", async () => {
+test("photos past the day's cap, with a day's worth kept, say so", async () => {
   stubApi([[]], () => Response.json({ error: { code: "daily_limit" } }, { status: 429 }));
   const dialog = await openPhotos();
 
@@ -1267,7 +1316,7 @@ test("photos past the day's cap say so", async () => {
   expect(regions).toContain(await within(dialog).findByText(dailyLimitMessage));
 });
 
-test("photos past the global cap say so", async () => {
+test("photos past the global cap, with a day's worth kept, say so", async () => {
   stubApi([[]], () => Response.json({ error: { code: "global_limit" } }, { status: 429 }));
   const dialog = await openPhotos();
 

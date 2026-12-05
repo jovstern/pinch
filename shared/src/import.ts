@@ -92,6 +92,12 @@ export const ImportSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+// An import sent past the day's cap (design D57): kept, failed with this message, so Retry
+// pinches it once the day has turned. Not something that went wrong: the client says it quietly.
+export function isHeld(job: Pick<Import, "status" | "error">) {
+  return job.status === "failed" && job.error === messages.heldForTomorrow;
+}
+
 // POST /api/imports/:id/translate (design D56): a language's code. Into one of the app's
 // languages (LanguageSchema), or back to the original's, which may be any (Show original).
 export const TranslateInputSchema = z.strictObject({ to: z.string().regex(/^[a-z]{2}$/) });
