@@ -178,7 +178,7 @@ async function keepPictures(
   if (pictures.length > 0) await setPictures(pictures);
 }
 
-// Instagram and Facebook: Gemini can't open their links, so the video is downloaded, uploaded to
+// Instagram, Facebook and TikTok: Gemini can't open their links, so the video is downloaded, uploaded to
 // the Gemini Files API and asked about there (§4.1). A post with no video to have (a photo
 // post, or a video too big to fetch) is read from its caption alone. Media lives only for this
 // attempt: the uploaded file and the folder are deleted in finally, whatever happened.

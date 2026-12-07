@@ -30,9 +30,9 @@ export const privacyText: Record<Language, PrivacyText> = {
       {
         heading: "Who else sees it",
         items: [
-          "Gemini, Google's AI, reads each post to write its recipe. Pinch sends it what you sent: a YouTube video's link; an Instagram or Facebook video, which Pinch downloads, uploads to Gemini, and deletes from both once it's done (Google deletes its copy within 48 hours at the latest); the post's caption; the text you pasted; your photos. Google's terms for the Gemini API apply to what it gets.",
+          "Gemini, Google's AI, reads each post to write its recipe. Pinch sends it what you sent: a YouTube video's link; an Instagram, Facebook or TikTok video, which Pinch downloads, uploads to Gemini, and deletes from both once it's done (Google deletes its copy within 48 hours at the latest); the post's caption; the text you pasted; your photos. Google's terms for the Gemini API apply to what it gets.",
           "Recipes read from a link are shared. Pinch keeps the recipe it read from a post, with the post's picture, so the next person who pinches the same post gets it at once. That copy doesn't say who pinched it, and doesn't keep the link you pasted, only which post it is. Pasted text and photos are never shared.",
-          "To read a post, Pinch opens the link you pasted at YouTube, Instagram or Facebook, as a browser would.",
+          "To read a post, Pinch opens the link you pasted at YouTube, Instagram, Facebook or TikTok, as a browser would.",
           "Your own recipes are private: no one else can see them.",
           "Apart from Gemini, those sites, and the servers Pinch runs on, no one gets your data, and Pinch never sells it.",
         ],
@@ -80,9 +80,9 @@ export const privacyText: Record<Language, PrivacyText> = {
       {
         heading: "מי עוד רואה",
         items: [
-          "Gemini, הבינה המלאכותית של Google, קורא כל פוסט וכותב ממנו את המתכון. Pinch שולח אליו את מה שנשלח: קישור לסרטון ב‑YouTube; סרטון מ‑Instagram או מ‑Facebook, ש‑Pinch מוריד, מעלה ל‑Gemini ומוחק משניהם בסוף (Google מוחקת את העותק שלה תוך 48 שעות לכל היותר); הכיתוב של הפוסט; הטקסט שהודבק; התמונות. על מה ש‑Gemini מקבל חלים התנאים של Google ל‑Gemini API.",
+          "Gemini, הבינה המלאכותית של Google, קורא כל פוסט וכותב ממנו את המתכון. Pinch שולח אליו את מה שנשלח: קישור לסרטון ב‑YouTube; סרטון מ‑Instagram, מ‑Facebook או מ‑TikTok, ש‑Pinch מוריד, מעלה ל‑Gemini ומוחק משניהם בסוף (Google מוחקת את העותק שלה תוך 48 שעות לכל היותר); הכיתוב של הפוסט; הטקסט שהודבק; התמונות. על מה ש‑Gemini מקבל חלים התנאים של Google ל‑Gemini API.",
           "מתכונים מקישורים משותפים. Pinch שומר את המתכון שקרא מפוסט, עם התמונה שלו, כדי שמי ששומר את אותו הפוסט אחר כך יקבל אותו מיד. העותק הזה לא אומר מי שמר אותו ולא שומר את הקישור שהודבק, רק איזה פוסט זה. טקסט שהודבק ותמונות שהועלו אף פעם לא משותפים.",
-          "כדי לקרוא פוסט, Pinch פותח את הקישור שהודבק ב‑YouTube, ב‑Instagram או ב‑Facebook, כמו דפדפן.",
+          "כדי לקרוא פוסט, Pinch פותח את הקישור שהודבק ב‑YouTube, ב‑Instagram, ב‑Facebook או ב‑TikTok, כמו דפדפן.",
           "המתכונים שלך פרטיים: אף אחד אחר לא יכול לראות אותם.",
           "חוץ מ‑Gemini, מהאתרים האלה ומהשרתים ש‑Pinch רץ עליהם, אף אחד לא מקבל את המידע, ו‑Pinch אף פעם לא מוכר אותו.",
         ],

@@ -53,6 +53,7 @@ export function sourceNames(): Record<ListSource, string> {
     youtube: labels.youtube,
     facebook: labels.facebook,
     instagram: labels.instagram,
+    tiktok: labels.tiktok,
     image: labels.image,
     manual: labels.manual,
   };

@@ -44,7 +44,8 @@ export const messages = {
   // Add recipe (import.ts). Screenshots' limits are written out, not from MAX_SCREENSHOTS:
   // import.ts reads this object as it loads (a cycle), and the client finds a message by its
   // fixed text. A test ties them.
-  link: "Paste a link to an Instagram, Facebook or YouTube post.",
+  link: "Paste a link to an Instagram, Facebook, TikTok or YouTube post.",
+  tiktokPhoto: "Pinch can't read TikTok photo posts yet. Upload screenshots of the recipe instead.",
   linkOrText: "Paste a link or the recipe's text.",
   linkTooLong: "Keep the link under 2,000 characters.",
   linkOrTextType: "Send a link or a text.",

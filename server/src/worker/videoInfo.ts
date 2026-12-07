@@ -1,18 +1,26 @@
+import { messages } from "@pinch/shared";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { VIDEO_FORMATS } from "./frames.ts";
-import { BlockedError } from "./workLoop.ts";
+import { BlockedError, NoRetryError } from "./workLoop.ts";
 
 const execFileAsync = promisify(execFile);
 
 // What yt-dlp says when the site refuses Pinch's address rather than the post: Instagram's
-// anonymous rate limit, as an HTTP 429 or in its own words (§15.6).
-const BLOCKED = /HTTP Error 429|rate-limit reached/i;
+// anonymous rate limit, as an HTTP 429 or in its own words, and TikTok's block (§15.6).
+const BLOCKED = /HTTP Error 429|rate-limit reached|IP address is blocked/i;
 export function isBlocked(error: unknown) {
   return error instanceof Error && BLOCKED.test(error.message);
+}
+
+// What yt-dlp says when a TikTok short link led to a photo post: its TikTok reader takes only
+// videos, and no other reads the page (D59).
+const PHOTO_POST = /Unsupported URL: \S*tiktok\.com\/@[^/\s]+\/photo\//i;
+export function isPhotoPost(error: unknown) {
+  return error instanceof Error && PHOTO_POST.test(error.message);
 }
 
 // Runs a command; a yt-dlp refused by the site throws BlockedError, which is retried later
@@ -114,7 +122,7 @@ const MAX_DOWNLOAD = "100M";
 // ffprobe reads a local file: quick.
 const FFPROBE_TIMEOUT_MS = 10_000;
 
-// Downloads an Instagram or Facebook post's video into `dir` and reads its info in the same
+// Downloads an Instagram, Facebook or TikTok post's video into `dir` and reads its info in the same
 // call (§4.1): one request to the platform, not two. The caller deletes the folder. The path
 // is missing when there's no video to have: a photo post (--ignore-no-formats-error prints its
 // info anyway), or one over the size limit (skipped, and still a success).
@@ -147,12 +155,22 @@ export async function downloadVideo(
       "-o",
       "video.%(ext)s",
       "--",
-      url,
+      readable(url),
     ],
     { signal, timeout: DOWNLOAD_TIMEOUT_MS, maxBuffer: YTDLP_MAX_OUTPUT },
-  );
+  ).catch((error: unknown) => {
+    // A short link that led to a photo post: said as the link itself would be (D59).
+    if (isPhotoPost(error)) throw new NoRetryError(messages.tiktokPhoto);
+    throw error;
+  });
   const path = join(dir, "video.mp4");
   return { ...parseVideoInfo(stdout), path: existsSync(path) ? path : undefined };
+}
+
+// yt-dlp reads a TikTok video only at www.tiktok.com: at m. or with no www, its page isn't found
+// (K0, D59). The short links (vm., vt.) it follows itself.
+export function readable(url: string) {
+  return url.replace(/^https?:\/\/(m\.)?tiktok\.com\//i, "https://www.tiktok.com/");
 }
 
 // The length of a downloaded video, with ffprobe: Instagram doesn't say it before (§4.1).

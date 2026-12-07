@@ -325,6 +325,15 @@ which it needs.
 - [x] H2 What the paste box takes: the placeholder, "Paste" and then "Instagram Reel", "YouTube
       Short", "Facebook Reel" or "free text", coming up into place; typed in, a muted line above the box names
       them all, photos too
+- [x] K0 TikTok, the spike: the worker's download from the Mac and from Fly (5 links, a short
+      link among them); Fly needs `curl_cffi` (TikTok's JS challenge), `m.` links need `www.`
+- [x] K1 TikTok, the server (D59): `tiktok` a platform, a source and Filters' choice; videos
+      (`www.`, `m.`, no `www.`) and short links (`vm.`, `vt.`, `/t/`) taken, anything else on
+      TikTok refused; `tiktok:ID` link keys; photo posts refused, also behind a short link;
+      `curl_cffi` in the image (the build checks `yt-dlp` can use it); TikTok's block retried
+      later; privacy names it. Pinched for real locally: a video and a short link, in Hebrew
+- [ ] K2 TikTok, the paste box: "Paste TikTok Video" in the placeholder, the line above the
+      box, the hint, the help popover; English and Hebrew
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

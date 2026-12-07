@@ -45,7 +45,8 @@ export class NoRetryError extends Error {
   override name = "NoRetryError";
 }
 
-// The site wouldn't let Pinch read the post (Instagram's rate limit on its address, §15.6): the
+// The site wouldn't let Pinch read the post (Instagram's rate limit on its address, TikTok's
+// block, §15.6): the
 // post may be fine. Tried again later than other failures, and, after the last try, the user
 // reads that it was the site, with what to do instead.
 export class BlockedError extends Error {
