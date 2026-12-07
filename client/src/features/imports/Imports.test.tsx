@@ -519,8 +519,39 @@ test("the paste box's placeholder and an empty box read left to right", async ()
   renderApp("/");
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
-  expect(box).toHaveAttribute("placeholder", "Paste a link to a recipe Reel or Short…");
+  expect(box).toHaveAttribute("placeholder", "Instagram reel…");
   expect(box).toHaveAttribute("dir", "ltr");
+});
+
+// Only the interval is faked, as in the worker's lines below.
+test("the placeholder goes through what the box takes, and once typed in, the line above says it", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  stubApi([[]]);
+  renderApp("/");
+
+  const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
+  const shown = [box.getAttribute("placeholder")];
+  for (let tick = 0; tick < 4; tick += 1) {
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    shown.push(box.getAttribute("placeholder"));
+  }
+  expect(shown).toEqual([
+    "Instagram reel…",
+    "YouTube Short…",
+    "Facebook video…",
+    "A recipe's text…",
+    "Instagram reel…",
+  ]);
+
+  // By its text as written: Testing Library's matcher would make its no-break spaces plain.
+  const line = screen.getByText(
+    (_, element) => element?.tagName === "P" && element.textContent === en.imports.worksWith,
+  );
+  expect(line).toHaveClass("opacity-0");
+  fireEvent.change(box, { target: { value: "h" } });
+  expect(line).not.toHaveClass("opacity-0");
 });
 
 test("a ready one counts its things to look at", async () => {
@@ -1341,7 +1372,7 @@ test("in Hebrew, Add recipe's box and its upload are in Hebrew, its placeholder 
     "אפשר להדביק סרטון קצר מ\u2011YouTube, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
   );
   // The placeholder and Pinch it stay in English (D46, the user's call, 2026-11-14).
-  expect(box).toHaveAttribute("placeholder", "Paste a link to a recipe Reel or Short…");
+  expect(box).toHaveAttribute("placeholder", "Instagram reel…");
   expect(screen.getByText("Pinch it")).toHaveAttribute("lang", "en");
   expect(screen.getByRole("button", { name: "Pinch it" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "להוסיף מתכון" })).toBeInTheDocument();

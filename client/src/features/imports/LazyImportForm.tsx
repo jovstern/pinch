@@ -16,10 +16,10 @@ export function LazyImportForm(props: ComponentProps<typeof ImportForm>) {
     // English in Hebrew too (design §16.4, §16.8): with an empty queue those words are the
     // page's LCP, and here they paint with the entry, not after this chunk
     // (docs/metrics/m09.md, Miss 1). Hidden: the field reads them once it's there. Under it, the
-    // room the form keeps for its messages.
+    // room the form keeps for its messages, and over it the room for the line on what it takes.
     <Suspense
       fallback={
-        <div className="mb-11">
+        <div className="mt-12 mb-11">
           <div
             aria-hidden="true"
             dir="ltr"
@@ -27,7 +27,7 @@ export function LazyImportForm(props: ComponentProps<typeof ImportForm>) {
           >
             <Sparkles className="absolute start-3 top-1/2 size-4 -translate-y-1/2" />
             <span lang="en" className="min-w-0 flex-1 truncate px-3">
-              Paste a link to a recipe Reel or Short…
+              Instagram reel…
             </span>
             <span className="flex size-11 shrink-0 items-center justify-center">
               <ImagePlus className="size-5" />

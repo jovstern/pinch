@@ -5,18 +5,20 @@ import {
   type DuplicateLink,
   type Import,
 } from "@pinch/shared";
-import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Sparkles } from "lucide-react";
-import { useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
+import { cn } from "../../lib/cn.ts";
 import { contentLang } from "../../lib/contentLang.ts";
 import { thingsToLookAt } from "../../lib/thingsToLookAt.ts";
+import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import {
   dismissAllToasts,
   toastAlreadyPinching,
@@ -96,6 +98,10 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
     },
   });
 
+  // The examples go round only while the box is empty: typing stops them (WCAG's pause), and
+  // they aren't shown then anyway.
+  const example = useExample(useSelector(form.store, (state) => state.values.pasted === ""));
+
   // The box empty, with no message, and nothing typed waits (waiting.ts).
   function empty() {
     form.reset({ pasted: "" });
@@ -163,6 +169,21 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
               <p id={hintId} className="sr-only">
                 {t("imports.pasteHint")}
               </p>
+              {/* What the box takes, once the user types and the placeholder's examples are gone
+                  (the user's call, 2026-12-07). Its room is kept, two lines (a phone wraps it), so
+                  it doesn't move the centred row, and with the box at the top it can't reach the
+                  header's tabs. Hidden from screen readers, which read the hint above. */}
+              <div className="mb-2 flex min-h-10 flex-col justify-end">
+                <p
+                  aria-hidden="true"
+                  className={cn(
+                    "text-sm text-balance text-text-muted motion-safe:transition-opacity",
+                    field.state.value === "" && "opacity-0",
+                  )}
+                >
+                  {t("imports.worksWith")}
+                </p>
+              </div>
               {/* shadcn's input group: the group draws the field's edge and focus ring, the
                   input inside has none. The sparkles are Pinch's mark, not a control. The room
                   for them (ps-6, plus the input's own px-3) is the group's: the input is
@@ -186,9 +207,9 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   // direction changes: empty, left to right, so the placeholder sits by the
                   // sparkles; typed in, it follows what's typed (Hebrew reads right to left), and
                   // says its language, as the editor's boxes do (§16.5).
-                  placeholder="Paste a link to a recipe Reel or Short…"
+                  placeholder={example}
                   dir={field.state.value === "" ? "ltr" : "auto"}
-                  lang={field.state.value === "" ? undefined : contentLang(field.state.value)}
+                  lang={field.state.value === "" ? "en" : contentLang(field.state.value)}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
                   enterKeyHint="send"
@@ -287,6 +308,28 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
       </form.Field>
     </form>
   );
+}
+
+// The placeholder's examples of what the box takes, one after another (the user's call,
+// 2026-12-07), in English in Hebrew too (design §16.8). The first is the one the box shows while
+// it loads (LazyImportForm). No "Paste": with it they don't fit a 360 px phone's box; the box,
+// its sparkles and Pinch it say what it's for. With reduced motion, only the first: the hint says
+// all of it.
+const EXAMPLES = ["Instagram reel…", "YouTube Short…", "Facebook video…", "A recipe's text…"];
+
+function useExample(going: boolean) {
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!going || still) return;
+    const timer = setInterval(() => {
+      setIndex((index) => (index + 1) % EXAMPLES.length);
+    }, 3000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [going, still]);
+  return still ? EXAMPLES[0] : EXAMPLES[index];
 }
 
 // TanStack Form types a form's error as unknown, so this checks it (as FieldError does).
