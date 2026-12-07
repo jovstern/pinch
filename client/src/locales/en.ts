@@ -101,9 +101,11 @@ export const en = {
   imports: {
     // The paste box's label, for a screen reader, and its hint (the placeholder isn't read).
     pasteLabel: "Pinch a recipe from a reel",
-    pasteHint: "Paste a YouTube short, a Facebook or Instagram reel, or a recipe as text",
-    // Above the paste box once something is typed (ImportForm): what it takes. One line: short.
-    worksWith: "Instagram · Facebook · YouTube · free text · photos",
+    pasteHint:
+      "Paste a YouTube short, a TikTok video, a Facebook or Instagram reel, or a recipe as text",
+    // Above the paste box once something is typed (ImportForm): what it takes. One line, so short:
+    // no "photos", which have their button in the box.
+    worksWith: "Instagram · Facebook · TikTok · YouTube · free text",
     sending: "Sending…",
     couldntSend: "We couldn't send this. Try again.",
     // The day's caps (D22, D30), as the API's 429 says them (shared's dailyLimitMessage and
@@ -139,6 +141,7 @@ export const en = {
       instagram: "On a reel:",
       facebook: "On a video or reel:",
       youtube: "On a Short or video:",
+      tiktok: "On a video:",
       text: "Or paste the recipe's text, from a post's caption or a website.",
     },
     couldntLoad: "We couldn't load the recipes you're pinching",

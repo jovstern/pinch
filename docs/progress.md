@@ -332,8 +332,9 @@ which it needs.
       TikTok refused; `tiktok:ID` link keys; photo posts refused, also behind a short link;
       `curl_cffi` in the image (the build checks `yt-dlp` can use it); TikTok's block retried
       later; privacy names it. Pinched for real locally: a video and a short link, in Hebrew
-- [ ] K2 TikTok, the paste box: "Paste TikTok Video" in the placeholder, the line above the
-      box, the hint, the help popover; English and Hebrew
+- [x] K2 TikTok, the paste box: "Paste TikTok Video" in the placeholder, TikTok in the line
+      above the box ("photos" out, to keep it one line), the hint and the help popover; English
+      and Hebrew
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the

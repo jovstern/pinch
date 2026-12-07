@@ -82,8 +82,8 @@ export const he: Translation<typeof en> = {
   imports: {
     pasteLabel: "לשמור מתכון מסרטון",
     pasteHint:
-      "אפשר להדביק סרטון קצר מ\u2011YouTube, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
-    worksWith: "Instagram · Facebook · YouTube · טקסט חופשי · תמונות",
+      "אפשר להדביק סרטון קצר מ\u2011YouTube, סרטון מ\u2011TikTok, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
+    worksWith: "Instagram · Facebook · TikTok · YouTube · טקסט חופשי",
     sending: "שליחה…",
     couldntSend: "השליחה נכשלה. אפשר לנסות שוב.",
     dailyLimit: "המכסה היומית של {{cap}} מתכונים כבר נוצלה. אפשר לנסות שוב מחר.",
@@ -110,6 +110,7 @@ export const he: Translation<typeof en> = {
       instagram: "בריל:",
       facebook: "בסרטון או בריל:",
       youtube: "בסרטון או ב\u2011Short:",
+      tiktok: "בסרטון:",
       text: "או להדביק את הטקסט של המתכון, מהכיתוב של פוסט או מאתר.",
     },
     couldntLoad: "התור לא נטען",

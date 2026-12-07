@@ -240,7 +240,7 @@ test("a link from another site is refused before it's sent, until it's fixed", a
   expect(await screen.findByRole("alert")).toHaveTextContent(messages.link);
   // The hint, then the error.
   expect(box).toHaveAccessibleDescription(
-    `Paste a YouTube short, a Facebook or Instagram reel, or a recipe as text ${messages.link}`,
+    `Paste a YouTube short, a TikTok video, a Facebook or Instagram reel, or a recipe as text ${messages.link}`,
   );
   expect(fetch).not.toHaveBeenCalledWith("/api/imports", expect.anything());
 
@@ -474,10 +474,11 @@ test("the (i) says where each app keeps a post's link", async () => {
   // A popover, not a tooltip: a tap opens it (design §14). "Copy link" has a no-break space,
   // which Testing Library reads as a space.
   const popover = await screen.findByRole("dialog", { name: "Where to find the link" });
-  const [instagram, facebook, youtube] = within(popover).getAllByRole("definition");
+  const [instagram, facebook, tiktok, youtube] = within(popover).getAllByRole("definition");
   expect(instagram).toHaveTextContent("On a reel: Share (the paper plane) → Copy link");
   expect(facebook).toHaveTextContent("On a video or reel: Share → Copy link");
   expect(youtube).toHaveTextContent("On a Short or video: Share → Copy link");
+  expect(tiktok).toHaveTextContent("On a video: Share (the arrow) → Copy link");
   expect(
     within(popover).getByText("Or paste the recipe's text, from a post's caption or a website."),
   ).toBeVisible();
@@ -537,7 +538,7 @@ test("the placeholder goes through what the box takes, and once typed in, the li
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
   const shown = [placeholderOf(box)?.textContent];
-  for (let tick = 0; tick < 4; tick += 1) {
+  for (let tick = 0; tick < 5; tick += 1) {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -546,6 +547,7 @@ test("the placeholder goes through what the box takes, and once typed in, the li
   expect(shown).toEqual([
     "Paste Instagram Reel",
     "Paste YouTube Short",
+    "Paste TikTok Video",
     "Paste Facebook Reel",
     "Paste free text",
     "Paste Instagram Reel",
@@ -1373,7 +1375,7 @@ test("in Hebrew, Add recipe's box and its upload are in Hebrew, its placeholder 
 
   const box = await screen.findByRole("textbox", { name: "לשמור מתכון מסרטון" });
   expect(box).toHaveAccessibleDescription(
-    "אפשר להדביק סרטון קצר מ\u2011YouTube, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
+    "אפשר להדביק סרטון קצר מ\u2011YouTube, סרטון מ\u2011TikTok, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
   );
   // The placeholder and Pinch it stay in English (D46, the user's call, 2026-11-14).
   expect(placeholderOf(box)).toHaveTextContent("Paste Instagram Reel");
@@ -1423,10 +1425,11 @@ test("in Hebrew, the (i) is named in Hebrew, says it in Hebrew, and Escape puts 
   );
   expect(within(popover).getByText("Instagram")).toBeVisible();
   // The share menus' words stay in English (D46, the user's call), reading left to right.
-  const [instagram, facebook, youtube] = within(popover).getAllByRole("definition");
+  const [instagram, facebook, tiktok, youtube] = within(popover).getAllByRole("definition");
   expect(instagram).toHaveTextContent("בריל: Share (the paper plane) → Copy link");
   expect(facebook).toHaveTextContent("בסרטון או בריל: Share → Copy link");
   expect(youtube).toHaveTextContent("בסרטון או ב\u2011Short: Share → Copy link");
+  expect(tiktok).toHaveTextContent("בסרטון: Share (the arrow) → Copy link");
   const steps = within(popover).getByText("Share (the paper plane) → Copy link");
   expect(steps).toHaveAttribute("dir", "ltr");
   expect(steps).toHaveAttribute("lang", "en");

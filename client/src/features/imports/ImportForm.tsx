@@ -331,7 +331,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
 // user's calls, 2026-12-07), in English in Hebrew too (design §16.8). The longest just fit a
 // 360 px phone's box; a narrower one ends them with an ellipsis. The first is the one the box shows while it loads
 // (LazyImportForm). With reduced motion, only the first: the hint says all of it.
-const EXAMPLES = ["Instagram Reel", "YouTube Short", "Facebook Reel", "free text"];
+const EXAMPLES = ["Instagram Reel", "YouTube Short", "TikTok Video", "Facebook Reel", "free text"];
 
 function useExample(going: boolean) {
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
