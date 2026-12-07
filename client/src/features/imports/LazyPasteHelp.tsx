@@ -12,6 +12,7 @@ export function LazyPasteHelp() {
   const apps = [
     ["Instagram", t("imports.pasteHelp.instagram"), "Share (the paper plane) → Copy\u00A0link"],
     ["Facebook", t("imports.pasteHelp.facebook"), "Share → Copy\u00A0link"],
+    ["TikTok", t("imports.pasteHelp.tiktok"), "Share (the arrow) → Copy\u00A0link"],
     ["YouTube", t("imports.pasteHelp.youtube"), "Share → Copy\u00A0link"],
   ];
   return (

@@ -176,11 +176,12 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   (the user's call, 2026-12-07). Above the box, out of the flow, so the centred
                   row doesn't move; one line (28 px with its margin), so with the box at the top it
                   stays inside main's 32 px over it, clear of the header's tabs, and it never takes
-                  a tap. Hidden from screen readers, which read the hint above. */}
+                  a tap. Hidden from screen readers, which read the hint above. Slightly tight
+                  letters, so the Hebrew line fits at 360 px (the user's call). */}
               <p
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute inset-x-0 bottom-full mb-2 truncate text-sm text-text-muted motion-safe:transition-opacity",
+                  "pointer-events-none absolute inset-x-0 bottom-full mb-2 truncate text-sm tracking-tight text-text-muted motion-safe:transition-opacity",
                   field.state.value === "" && "opacity-0",
                 )}
               >
@@ -331,7 +332,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
 // user's calls, 2026-12-07), in English in Hebrew too (design §16.8). The longest just fit a
 // 360 px phone's box; a narrower one ends them with an ellipsis. The first is the one the box shows while it loads
 // (LazyImportForm). With reduced motion, only the first: the hint says all of it.
-const EXAMPLES = ["Instagram Reel", "YouTube Short", "Facebook Reel", "free text"];
+const EXAMPLES = ["Instagram Reel", "YouTube Short", "TikTok Video", "Facebook Reel", "free text"];
 
 function useExample(going: boolean) {
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");

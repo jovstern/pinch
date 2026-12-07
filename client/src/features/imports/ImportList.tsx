@@ -74,7 +74,7 @@ export function ImportList({ focusPasteBox }: { focusPasteBox: () => void }) {
       {/*  <div className="mt-12 text-center">*/}
       {/*    <h2 className="text-xl font-semibold">Nothing cooking yet</h2>*/}
       {/*    <p className="mt-2 text-muted-foreground">*/}
-      {/*      Paste a link to an Instagram, Facebook or YouTube video, and Pinch writes the recipe*/}
+      {/*      Paste a link to an Instagram, Facebook, TikTok or YouTube video, and Pinch writes the recipe*/}
       {/*      down for you.*/}
       {/*    </p>*/}
       {/*  </div>*/}
