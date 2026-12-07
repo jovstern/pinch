@@ -539,14 +539,14 @@ test("the placeholder goes through what the box takes, and once typed in, the li
   const shown = [placeholderOf(box)?.textContent];
   for (let tick = 0; tick < 4; tick += 1) {
     act(() => {
-      vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(2000);
     });
     shown.push(placeholderOf(box)?.textContent);
   }
   expect(shown).toEqual([
     "Paste Instagram",
-    "Paste YouTube",
-    "Paste Facebook",
+    "Paste YouTube Short",
+    "Paste Facebook Reel",
     "Paste free text",
     "Paste Instagram",
   ]);

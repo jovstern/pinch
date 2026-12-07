@@ -211,7 +211,7 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                       className="pointer-events-none absolute inset-y-0 start-3 end-0 flex items-center overflow-hidden whitespace-pre text-muted-foreground"
                     >
                       {"Paste "}
-                      <span key={example} className="motion-safe:animate-word-in">
+                      <span key={example} className="min-w-0 truncate motion-safe:animate-word-in">
                         {example}
                       </span>
                     </span>
@@ -328,10 +328,10 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
 }
 
 // The placeholder's changing half, after "Paste": what the box takes, one after another (the
-// user's calls, 2026-12-07), in English in Hebrew too (design §16.8). Short, so "Paste" and the
-// longest fit a 360 px phone's box. The first is the one the box shows while it loads
+// user's calls, 2026-12-07), in English in Hebrew too (design §16.8). The longest just fit a
+// 360 px phone's box; a narrower one ends them with an ellipsis. The first is the one the box shows while it loads
 // (LazyImportForm). With reduced motion, only the first: the hint says all of it.
-const EXAMPLES = ["Instagram", "YouTube", "Facebook", "free text"];
+const EXAMPLES = ["Instagram", "YouTube Short", "Facebook Reel", "free text"];
 
 function useExample(going: boolean) {
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -340,7 +340,7 @@ function useExample(going: boolean) {
     if (!going || still) return;
     const timer = setInterval(() => {
       setIndex((index) => (index + 1) % EXAMPLES.length);
-    }, 3000);
+    }, 2000);
     return () => {
       clearInterval(timer);
     };

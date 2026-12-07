@@ -322,8 +322,8 @@ which it needs.
       approve's `picture`; the fake's five (up to 8 moments asked, for six with the cover)
 - [x] I2 Other pictures, the review: "Other pictures", small toggle buttons under the picture,
       the one chosen shown and ringed, Save sends it; English and Hebrew, e2e with axe
-- [x] H2 What the paste box takes: the placeholder, "Paste" and then "Instagram", "YouTube",
-      "Facebook" or "free text", coming up into place; typed in, a muted line above the box names
+- [x] H2 What the paste box takes: the placeholder, "Paste" and then "Instagram", "YouTube
+      Short", "Facebook Reel" or "free text", coming up into place; typed in, a muted line above the box names
       them all, photos too
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
