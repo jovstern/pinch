@@ -104,6 +104,7 @@ export function RecipePage() {
           <RecipeFace
             emoji={recipe.emoji}
             fromVideo={PlatformSchema.safeParse(recipe.source.type).success}
+            emojiClassName="text-[100px] sm:text-[80px]"
             className="-mx-4 aspect-5/2 text-7xl sm:mx-0 sm:rounded-card lg:aspect-4/3 lg:w-80 lg:shrink-0 print:hidden"
           />
         )}
