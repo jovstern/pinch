@@ -83,6 +83,7 @@ export const he: Translation<typeof en> = {
     pasteLabel: "לשמור מתכון מסרטון",
     pasteHint:
       "אפשר להדביק סרטון קצר מ\u2011YouTube, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
+    worksWith: "Instagram · Facebook · YouTube · טקסט חופשי · תמונות",
     sending: "שליחה…",
     couldntSend: "השליחה נכשלה. אפשר לנסות שוב.",
     dailyLimit: "המכסה היומית של {{cap}} מתכונים כבר נוצלה. אפשר לנסות שוב מחר.",

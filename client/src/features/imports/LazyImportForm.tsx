@@ -27,7 +27,7 @@ export function LazyImportForm(props: ComponentProps<typeof ImportForm>) {
           >
             <Sparkles className="absolute start-3 top-1/2 size-4 -translate-y-1/2" />
             <span lang="en" className="min-w-0 flex-1 truncate px-3">
-              Paste a link to a recipe Reel or Short…
+              Paste Instagram Reel
             </span>
             <span className="flex size-11 shrink-0 items-center justify-center">
               <ImagePlus className="size-5" />

@@ -102,6 +102,8 @@ export const en = {
     // The paste box's label, for a screen reader, and its hint (the placeholder isn't read).
     pasteLabel: "Pinch a recipe from a reel",
     pasteHint: "Paste a YouTube short, a Facebook or Instagram reel, or a recipe as text",
+    // Above the paste box once something is typed (ImportForm): what it takes. One line: short.
+    worksWith: "Instagram · Facebook · YouTube · free text · photos",
     sending: "Sending…",
     couldntSend: "We couldn't send this. Try again.",
     // The day's caps (D22, D30), as the API's 429 says them (shared's dailyLimitMessage and
