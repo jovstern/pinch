@@ -5,5 +5,6 @@ export const platformNames: Record<Platform, string> = {
   instagram: "Instagram",
   facebook: "Facebook",
   youtube: "YouTube",
+  tiktok: "TikTok",
   text: "Plain Text",
 };

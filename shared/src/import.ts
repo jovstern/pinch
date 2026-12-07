@@ -2,7 +2,7 @@ import { z } from "zod";
 import { messages } from "./messages.ts";
 import { RecipeDraftSchema, ThumbnailSchema } from "./recipe.ts";
 
-export const PlatformSchema = z.enum(["instagram", "facebook", "youtube", "text"]);
+export const PlatformSchema = z.enum(["instagram", "facebook", "youtube", "tiktok", "text"]);
 export type Platform = z.infer<typeof PlatformSchema>;
 
 // How far a processing import has got, to show progress (design §4.2).
@@ -27,8 +27,8 @@ export const MAX_SCREENSHOT_BYTES = 10_000_000;
 export const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 // The body of POST /api/imports (design §4.1, §8): a link to a post on one of the platforms, by
-// its host ("www." and "m." are the same site), or the post's text, pasted when its link can't
-// be read (§1). The type says which, so each field has its own message. Screenshots have their
+// its host ("www." and "m." are the same site; TikTok's app shares vm. and vt. short links), or
+// the post's text, pasted when its link can't be read (§1). The type says which, so each field has its own message. Screenshots have their
 // own route: they're sent as a form.
 export const ImportInputSchema = z.discriminatedUnion(
   "type",
@@ -45,10 +45,14 @@ export const ImportInputSchema = z.discriminatedUnion(
           z.url({
             protocol: /^https?$/,
             hostname:
-              /^((www\.|m\.)?(instagram\.com|facebook\.com|youtube\.com)|youtu\.be|fb\.watch)$/,
+              /^((www\.|m\.)?(instagram\.com|facebook\.com|youtube\.com|tiktok\.com)|youtu\.be|fb\.watch|v[mt]\.tiktok\.com)$/,
             error: messages.link,
           }),
-        ),
+        )
+        .superRefine((url, context) => {
+          const message = tiktokRefusal(url);
+          if (message) context.addIssue({ code: "custom", message });
+        }),
     }),
     z.object({
       type: z.literal("text"),
@@ -57,6 +61,16 @@ export const ImportInputSchema = z.discriminatedUnion(
   ],
   { error: messages.linkOrTextType },
 );
+
+// On TikTok's site, only what yt-dlp reads (D59): a video, /@author/video/ID, or a short link
+// at /t/. A photo post (a slideshow) has its own message; a profile, a live or anything else is
+// refused as another site's link is. The short-link hosts (vm., vt.) are all short links.
+function tiktokRefusal(url: string) {
+  const path = /^https?:\/\/(?:www\.|m\.)?tiktok\.com(\/[^?#]*)/i.exec(url)?.[1];
+  if (path === undefined) return undefined;
+  if (/^\/@[^/]+\/photo\//.test(path)) return messages.tiktokPhoto;
+  return /^\/(@[^/]+\/video\/\d+|t\/\w+)\/?$/.test(path) ? undefined : messages.link;
+}
 
 // An import as the API sends it (design §4.2, §6). The worker's own fields (the lease, when to
 // try next, when it expires) stay on the server.

@@ -1,6 +1,6 @@
 // The post a link points to (design §4.6, D28), so the same reel pasted again (from another
 // share, with other tracking parameters, from the app or the site) is found: "instagram:C9x…",
-// "youtube:abc", "facebook:123…".
+// "youtube:abc", "facebook:123…", "tiktok:745…".
 export function linkKey(url: string): string {
   const [, hostname = "", pathname = "", query = ""] = LINK.exec(url.trim()) ?? [];
   // "www." and "m." are the same site.
@@ -16,7 +16,7 @@ export function linkKey(url: string): string {
 
 // The query without the platforms' share and tracking parameters, the rest in order, so the
 // same link shared twice reads the same.
-const TRACKING = /^(utm_\w*|igsh|igshid|si|fbclid|mibextid|rdid|feature|ref|share_url)$/i;
+const TRACKING = /^(utm_\w*|igsh|igshid|si|fbclid|mibextid|rdid|feature|ref|share_url|_r|_t)$/i;
 
 function postQuery(query: string) {
   return query
@@ -56,6 +56,12 @@ function postId(host: string, path: string, query: string) {
       new RegExp(`^(?:/reel|/[^/]+/videos)/${ID}$`).exec(path)?.[1] ??
       (path === "/watch" || path === "/video.php" ? videoParam(query) : undefined);
     return id && `facebook:${id}`;
+  }
+  if (host === "tiktok.com") {
+    // /@author/video/ID. Not the app's vm. and vt. short links: their video is known only once
+    // they're followed (K0), so they're keyed by the link.
+    const id = /^\/@[^/]+\/video\/(\d+)$/.exec(path)?.[1];
+    return id && `tiktok:${id}`;
   }
   return undefined;
 }

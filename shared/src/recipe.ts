@@ -163,7 +163,7 @@ export const RecipeDraftSchema = RecipeInputSchema.extend({
 export const ThumbnailSchema = z.object({ width: z.int(), height: z.int() });
 
 export const SourceSchema = z.object({
-  type: z.enum(["instagram", "facebook", "youtube", "text", "image", "manual"]),
+  type: z.enum(["instagram", "facebook", "youtube", "tiktok", "text", "image", "manual"]),
   // http(s) only: the client renders it as a link, and a javascript: URL would run code.
   url: z.url({ protocol: /^https?$/ }).optional(),
 });
@@ -188,10 +188,10 @@ export const RecipeSchema = RecipeInputSchema.extend({
 export const RecipeSortSchema = z.enum(["newest", "quickest", "az"], messages.sort);
 // The most minutes a recipe takes, prep and cook together ("30 min or less").
 export const TimeLimitSchema = z.enum(["15", "30", "60"], messages.time);
-// Where a recipe came from, as Filters ask it (design D52): the three sites, pictures, or the
+// Where a recipe came from, as Filters ask it (design D52): the four sites, pictures, or the
 // user's own words ("manual", which here takes pasted text too: it has no choice of its own yet).
 export const ListSourceSchema = SourceSchema.shape.type.extract(
-  ["youtube", "facebook", "instagram", "image", "manual"],
+  ["youtube", "facebook", "instagram", "tiktok", "image", "manual"],
   messages.source,
 );
 

@@ -234,7 +234,7 @@ test("a link from another site is refused before it's sent, until it's fixed", a
   renderApp("/");
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
-  await userEvent.type(box, "https://www.tiktok.com/@chef/video/1");
+  await userEvent.type(box, "https://www.pinterest.com/pin/1");
   await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(messages.link);
@@ -1445,7 +1445,7 @@ test("in Hebrew, a refused paste's message is outside the ltr row, in the page's
   await renderInHebrew("/");
 
   const box = await screen.findByRole("textbox", { name: "לשמור מתכון מסרטון" });
-  await userEvent.type(box, "https://www.tiktok.com/@chef/video/1");
+  await userEvent.type(box, "https://www.pinterest.com/pin/1");
   await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   expect((await screen.findByRole("alert")).closest('[dir="ltr"]')).toBeNull();
@@ -1456,13 +1456,24 @@ test("in Hebrew, a link from another site is refused in Hebrew", async () => {
   await renderInHebrew("/");
 
   const box = await screen.findByRole("textbox", { name: "לשמור מתכון מסרטון" });
-  await userEvent.type(box, "https://www.tiktok.com/@chef/video/1");
+  await userEvent.type(box, "https://www.pinterest.com/pin/1");
   await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
 
   // shared's message, by its name (design §16.7).
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "צריך להדביק קישור לפוסט מ\u2011Instagram, מ\u2011Facebook או מ\u2011YouTube.",
+    "צריך להדביק קישור לפוסט מ\u2011Instagram, מ\u2011Facebook, מ\u2011TikTok או מ\u2011YouTube.",
   );
+});
+
+test("a TikTok photo post is refused before it's sent, with what to do instead", async () => {
+  stubApi([[]]);
+  renderApp("/");
+
+  const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
+  await userEvent.type(box, "https://www.tiktok.com/@chef/photo/7449895843156528414");
+  await userEvent.click(screen.getByRole("button", { name: "Pinch it" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(messages.tiktokPhoto);
 });
 
 test("in Hebrew, the queue's heading says one, two and many in their own forms", async () => {

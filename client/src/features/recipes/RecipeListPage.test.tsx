@@ -73,7 +73,7 @@ test("Filters' sources are the sites, Photos and By me, in that order", async ()
     within(source)
       .getAllByRole("checkbox")
       .map((box) => box.closest("label")?.textContent),
-  ).toEqual(["YouTube", "Facebook", "Instagram", "Photos", "By me"]);
+  ).toEqual(["YouTube", "Facebook", "Instagram", "TikTok", "Photos", "By me"]);
 });
 
 // A recipe's own tag opens the list filtered by it (design D53): Filters name it, so it can be
@@ -493,7 +493,7 @@ test("with a search and tags matching nothing, it offers the search without the 
 
 test("a tag, source, time or order in the address that isn't in the lists is left out", async () => {
   const fetch = stubList();
-  renderApp("/recipes?tags=meal:martian,meal:breakfast&source=tiktok&time=45&sort=oldest");
+  renderApp("/recipes?tags=meal:martian,meal:breakfast&source=pinterest&time=45&sort=oldest");
 
   expect(await screen.findByText("1 recipe matches.")).toHaveAttribute("role", "status");
   expect(fetch).toHaveBeenCalledWith("/api/recipes?tags=meal%3Abreakfast");

@@ -22,9 +22,18 @@ test.each([
   ["https://m.facebook.com/watch/?v=1234567890&rdid=x", "facebook:1234567890"],
   ["https://www.facebook.com/ChefDana/videos/1234567890/", "facebook:1234567890"],
   ["https://www.facebook.com/video.php?v=1234567890&ref=sharing", "facebook:1234567890"],
+  // TikTok: a video, with the share button's tracking, and at m. or with no www. (K0).
+  [
+    "https://www.tiktok.com/@yuval_rozen1/video/7716120783445085458?_r=1&_t=ZS-9C1a",
+    "tiktok:7716120783445085458",
+  ],
+  ["https://m.tiktok.com/@chef.dana/video/7460496337373596970/", "tiktok:7460496337373596970"],
+  ["https://tiktok.com/@chef/video/7460496337373596970?lang=en", "tiktok:7460496337373596970"],
   // No id in the link: the link itself, without its hash, trailing slash or tracking; the rest
   // of its query stays, sorted, as it may name the post.
   ["https://fb.watch/aBc123/?mibextid=x", "url:fb.watch/aBc123"],
+  // TikTok's app's short link: its video is known only once it's followed.
+  ["https://vt.tiktok.com/ZSs33YkHB/", "url:vt.tiktok.com/ZSs33YkHB"],
   ["https://www.facebook.com/share/r/1AbC2dE/#x", "url:facebook.com/share/r/1AbC2dE"],
   ["https://WWW.Instagram.com/stories/chef/123/", "url:instagram.com/stories/chef/123"],
   ["https://www.youtube.com/watch", "url:youtube.com/watch"],

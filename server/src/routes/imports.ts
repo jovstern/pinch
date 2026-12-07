@@ -387,6 +387,7 @@ function platformOf(url: string): Platform {
   const host = new URL(url).hostname;
   if (host.endsWith("youtube.com") || host === "youtu.be") return "youtube";
   if (host.endsWith("facebook.com") || host === "fb.watch") return "facebook";
+  if (host.endsWith("tiktok.com")) return "tiktok";
   return "instagram";
 }
 

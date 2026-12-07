@@ -625,7 +625,7 @@ test("GET /api/recipes?q=&sort= shows the best matches in the order asked", asyn
 test("GET /api/recipes answers 400 for a sort, time or source not in the lists", async () => {
   const response = await api
     .get("/api/recipes")
-    .query({ sort: "oldest", time: "45", source: "tiktok" });
+    .query({ sort: "oldest", time: "45", source: "pinterest" });
 
   expect(response.status).toBe(400);
   expect(response.body).toMatchObject({

@@ -89,6 +89,12 @@ test.each([
   ["https://youtu.be/abc123", "youtube"],
   ["https://www.facebook.com/reel/123456", "facebook"],
   ["https://fb.watch/abc123/", "facebook"],
+  ["https://www.tiktok.com/@chef/video/7460496337373596970", "tiktok"],
+  ["https://m.tiktok.com/@chef/video/7460496337373596970", "tiktok"],
+  ["https://vt.tiktok.com/ZSs33YkHB/", "tiktok"],
+  ["https://vm.tiktok.com/ZMabc123/", "tiktok"],
+  ["https://www.tiktok.com/t/ZTabc123/", "tiktok"],
+  ["https://tiktok.com/@chef/video/7460496337373596970", "tiktok"],
 ])("POST /api/imports knows %s is from %s", async (url, platform) => {
   const response = await api.post("/api/imports").send({ type: "link", url });
 
@@ -130,7 +136,9 @@ test("POST /api/imports refuses a body that doesn't say if it's a link or a text
 });
 
 test.each([
-  ["a link from another site", "https://www.tiktok.com/@chef/video/123"],
+  ["a link from another site", "https://www.pinterest.com/pin/123"],
+  ["a TikTok profile", "https://www.tiktok.com/@chef"],
+  ["a TikTok live", "https://www.tiktok.com/@chef/live"],
   ["text that isn't a link", "pasta with tomatoes"],
   ["a link that isn't http", "javascript:alert(1)"],
   ["nothing", undefined],
@@ -140,6 +148,17 @@ test.each([
   expect(response.status).toBe(400);
   expect(response.body).toMatchObject({
     error: { code: "invalid_input", fields: { url: messages.link } },
+  });
+});
+
+test("POST /api/imports refuses a TikTok photo post, saying to upload screenshots", async () => {
+  const url = "https://www.tiktok.com/@chef/photo/7449895843156528414";
+
+  const response = await api.post("/api/imports").send({ type: "link", url });
+
+  expect(response.status).toBe(400);
+  expect(response.body).toMatchObject({
+    error: { code: "invalid_input", fields: { url: messages.tiktokPhoto } },
   });
 });
 

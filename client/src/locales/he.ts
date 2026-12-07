@@ -493,7 +493,9 @@ export const he: Translation<typeof en> = {
     sort: "צריך למיין לפי newest, quickest או az.",
     time: "צריך לבחור זמן של 15, 30 או 60.",
     source: "צריך לבחור מקור מהרשימה.",
-    link: "צריך להדביק קישור לפוסט מ\u2011Instagram, מ\u2011Facebook או מ\u2011YouTube.",
+    link: "צריך להדביק קישור לפוסט מ\u2011Instagram, מ\u2011Facebook, מ\u2011TikTok או מ\u2011YouTube.",
+    tiktokPhoto:
+      "Pinch עדיין לא קורא פוסטים של תמונות מ\u2011TikTok. אפשר להעלות צילומי מסך של המתכון.",
     linkOrText: "צריך להדביק קישור או את הטקסט של המתכון.",
     linkTooLong: "הקישור יכול להיות עד 2,000 תווים.",
     linkOrTextType: "צריך לשלוח קישור או טקסט.",
