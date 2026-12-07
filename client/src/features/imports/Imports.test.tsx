@@ -519,7 +519,7 @@ test("the paste box's placeholder and an empty box read left to right", async ()
   renderApp("/");
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
-  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram");
+  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram Reel");
   expect(placeholderOf(box)).toHaveAttribute("lang", "en");
   expect(box).toHaveAttribute("dir", "ltr");
 });
@@ -544,11 +544,11 @@ test("the placeholder goes through what the box takes, and once typed in, the li
     shown.push(placeholderOf(box)?.textContent);
   }
   expect(shown).toEqual([
-    "Paste Instagram",
+    "Paste Instagram Reel",
     "Paste YouTube Short",
     "Paste Facebook Reel",
     "Paste free text",
-    "Paste Instagram",
+    "Paste Instagram Reel",
   ]);
 
   const line = screen.getByText(en.imports.worksWith);
@@ -1376,7 +1376,7 @@ test("in Hebrew, Add recipe's box and its upload are in Hebrew, its placeholder 
     "אפשר להדביק סרטון קצר מ\u2011YouTube, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
   );
   // The placeholder and Pinch it stay in English (D46, the user's call, 2026-11-14).
-  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram");
+  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram Reel");
   expect(placeholderOf(box)).toHaveAttribute("lang", "en");
   expect(screen.getByText("Pinch it")).toHaveAttribute("lang", "en");
   expect(screen.getByRole("button", { name: "Pinch it" })).toBeInTheDocument();
