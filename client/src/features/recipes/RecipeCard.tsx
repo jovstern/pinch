@@ -47,8 +47,9 @@ export function RecipeCard({ recipe, eager, titleAs: Title = "h2" }: RecipeCardP
       </div>
       {/* 4:5, cropped, so the grid's rows line up whatever the post's shape. Without a picture
           its face (D25), so it doesn't look like a card still loading; if the picture fails, the
-          plain tile stays. */}
-      <div className="relative order-first aspect-4/5 overflow-hidden rounded-card bg-muted">
+          plain tile stays. The emoji at most 64% of the card's width (cqw), so in a recipe's
+          smaller similar cards (112 px) it stays clear of the source's badge. */}
+      <div className="@container relative order-first aspect-4/5 overflow-hidden rounded-card bg-muted">
         {recipe.thumbnail ? (
           <Thumbnail
             src={`/api/recipes/${recipe.id}/thumbnail`}
@@ -61,6 +62,7 @@ export function RecipeCard({ recipe, eager, titleAs: Title = "h2" }: RecipeCardP
             emoji={recipe.emoji}
             fromVideo={platform !== undefined}
             className="h-full text-5xl"
+            emojiClassName="text-[min(100px,64cqw)] sm:text-[min(80px,64cqw)]"
           />
         )}
         {/* Where it came from, on every card (design D52). */}

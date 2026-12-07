@@ -335,6 +335,8 @@ which it needs.
 - [x] K2 TikTok, the paste box: "Paste TikTok Video" in the placeholder, TikTok in the line
       above the box ("photos" out, to keep it one line), the hint and the help popover; English
       and Hebrew
+- [x] E1 A larger emoji face (D25): 100 px on a phone, 80 px from 640 px, on cards and a
+      recipe (on a card at most 64% of its width); the cooking pot keeps its size
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
