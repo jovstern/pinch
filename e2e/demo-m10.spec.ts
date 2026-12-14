@@ -24,8 +24,21 @@ for (const phone of [false, true]) {
       await page.getByRole("menuitemradio", { name: "עברית" }).click();
       await expect(html).toHaveAttribute("dir", "rtl");
       await expect(page.getByRole("link", { name: /סלט ירקות/ })).toBeVisible();
-      // The Hebrew display face, fetched after load (§16.6), in before the next step.
-      await page.waitForFunction(() => document.fonts.check("500 1em Fraunces", "סלט"));
+      // The Hebrew display face, added 1.5 s after load (§16.6), in before the next step. Not
+      // document.fonts.check: before the face is added it's true, as no face is missing. Polled
+      // from here, not waitForFunction: picking עברית reloads the page under it.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.fonts].some(
+              (face) =>
+                face.family === "Fraunces" &&
+                face.unicodeRange !== "U+0-10FFFF" &&
+                face.status === "loaded",
+            ),
+          ),
+        )
+        .toBe(true);
       await page.waitForTimeout(1500);
 
       await page.getByRole("link", { name: /סלט ירקות/ }).click();
