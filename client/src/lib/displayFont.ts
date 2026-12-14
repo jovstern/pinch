@@ -10,16 +10,16 @@
 // moves when it swaps in; after the first visit it's cached.
 const AFTER_LOAD_MS = 1500;
 
-// Fraunces has no Hebrew, so a Hebrew title gets Frank Ruhl Libre (design §16.6, D45), SIL OFL
-// (public/fonts/frank-ruhl-libre-OFL.txt), as a second "Fraunces" face for the Hebrew block only:
-// 9.6 kB. Made from google/fonts' ofl/frankruhllibre/FrankRuhlLibre[wght].ttf at commit
-// a60a77e14f28abd4ef243a1b5dfc48df0cec5205 (upstream fontef/frankruhllibre 2372d19; sha256
-// f9bf26966681037aae894b031bd0dcf2c1bfdfa128dd0640cf276fe62a338a43), with fonttools (woff2 needs
-// its brotli extra):
+// Fraunces has no Hebrew, so a Hebrew title gets Rubik (design §16.6, D45), SIL OFL
+// (public/fonts/rubik-OFL.txt), as a second "Fraunces" face for the Hebrew block only: 6.4 kB.
+// Its weights are set in globals.css: 600 for a Hebrew h1, 500 for the smaller titles. Made from
+// google/fonts' ofl/rubik/Rubik[wght].ttf at commit e09ebe46ba39be6077deb3fe9a866fce278bb9f8
+// (sha256 1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88), with fonttools
+// (woff2 needs its brotli extra):
 //   pip install "fonttools[woff]==4.68"
-//   fonttools varLib.instancer "FrankRuhlLibre[wght].ttf" wght=500:700 -o frl-500-700.ttf
-//   pyftsubset frl-500-700.ttf --unicodes="U+0590-05FF,U+FB1D-FB4F" --flavor=woff2 \
-//     --output-file=frank-ruhl-libre.woff2
+//   fonttools varLib.instancer "Rubik[wght].ttf" wght=500:600 -o rubik-500-600.ttf
+//   pyftsubset rubik-500-600.ttf --unicodes="U+0590-05FF,U+FB1D-FB4F" --flavor=woff2 \
+//     --output-file=rubik.woff2
 const HEBREW = "U+0590-05FF, U+FB1D-FB4F";
 
 export function loadDisplayFont() {
@@ -28,10 +28,10 @@ export function loadDisplayFont() {
     // It's added once loaded, so it never blocks text; said anyway, for audits that look.
     display: "swap",
   });
-  const hebrew = new FontFace("Fraunces", 'url("/fonts/frank-ruhl-libre.woff2") format("woff2")', {
-    weight: "500 700",
+  const hebrew = new FontFace("Fraunces", 'url("/fonts/rubik.woff2") format("woff2")', {
+    weight: "500 600",
     unicodeRange: HEBREW,
-    // Added before it's loaded, so this one applies: the sized fallback ("Frank Ruhl Fallback"
+    // Added before it's loaded, so this one applies: the sized fallback ("Rubik Fallback"
     // in globals.css) is drawn until it arrives.
     display: "swap",
   });

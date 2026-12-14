@@ -53,7 +53,7 @@ the budgets before its PR opens.
    (`Asia/Jerusalem` here → Hebrew). Run English with a non-Israel `TZ` (e.g. `TZ=UTC npx …`),
    and confirm in `network-requests` that an English run has `en-*.js` and no `he-*.js` chunk,
    and a Hebrew run the reverse. Check there too that an English page never fetches
-   `frank-ruhl-libre.woff2` and a Hebrew page does (design §16.6).
+   `rubik.woff2` and a Hebrew page does (design §16.6).
 4. **Accessibility:** `@axe-core/playwright` over each route (install it as a dev dependency
    the first time, in `e2e/a11y.spec.ts`, so it becomes a permanent test).
 5. **Runtime:** run `npm run e2e` with console and page-error listeners (the shared fixture in

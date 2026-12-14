@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures.ts";
 
 // M10's demo (pr-demo skill), at a desktop's width and a phone's: an English user picks עברית in
-// the avatar's menu; the page comes back in Hebrew, right to left, its titles in Frank Ruhl Libre
+// the avatar's menu; the page comes back in Hebrew, right to left, its titles in Rubik
 // (design §16); then a Hebrew recipe, its editor, and the Unit's list of Hebrew units (§16.12).
 // The pauses let a viewer follow the video.
 for (const phone of [false, true]) {
@@ -25,7 +25,7 @@ for (const phone of [false, true]) {
       await expect(html).toHaveAttribute("dir", "rtl");
       await expect(page.getByRole("link", { name: /סלט ירקות/ })).toBeVisible();
       // The Hebrew display face, fetched after load (§16.6), in before the next step.
-      await page.waitForFunction(() => document.fonts.check('1em "Frank Ruhl Libre"', "סלט"));
+      await page.waitForFunction(() => document.fonts.check("500 1em Fraunces", "סלט"));
       await page.waitForTimeout(1500);
 
       await page.getByRole("link", { name: /סלט ירקות/ }).click();
