@@ -337,6 +337,9 @@ which it needs.
       and Hebrew
 - [x] E1 A larger emoji face (D25): 100 px on a phone, 80 px from 640 px, on cards and a
       recipe (on a card at most 64% of its width); the cooking pot keeps its size
+- [x] Y1 Hebrew titles in Rubik (D45), not Frank Ruhl Libre, hard to read as a title: 600 and
+      -1px letter-spacing on an `h1`, 500 on the smaller titles (`:lang(he)`); its sized Arial
+      fallback
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
