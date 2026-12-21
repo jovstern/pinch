@@ -128,7 +128,7 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
             </>
           )}
         </Link>
-        {/* The recipes saved across Pinch: a Coming soon page for now (§14.1). Last: the tabs
+        {/* The recipes people saved from posts across Pinch (§14.1). Last: the tabs
             go from the user's own work outward. */}
         <Link to="/explore" aria-current={tab === "all" ? "page" : undefined} className={tabClass}>
           {t("header.allRecipes")}

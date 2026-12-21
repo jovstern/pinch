@@ -1,9 +1,7 @@
 import { PlatformSchema, type Recipe } from "@pinch/shared";
 import i18next from "i18next";
 import { Link } from "react-router";
-import { RecipeFace } from "../../components/RecipeFace.tsx";
-import { Thumbnail } from "../../components/Thumbnail.tsx";
-import { Badge } from "../../components/ui/Badge.tsx";
+import { CardPicture } from "../../components/CardPicture.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
@@ -45,34 +43,18 @@ export function RecipeCard({ recipe, eager, titleAs: Title = "h2" }: RecipeCardP
           <bdi>{summary(recipe)}</bdi>
         </p>
       </div>
-      {/* 4:5, cropped, so the grid's rows line up whatever the post's shape. Without a picture
-          its face (D25), so it doesn't look like a card still loading; if the picture fails, the
-          plain tile stays. The emoji at most 64% of the card's width (cqw), so in a recipe's
-          smaller similar cards (112 px) it stays clear of the source's badge. */}
-      <div className="@container relative order-first aspect-4/5 overflow-hidden rounded-card bg-muted">
-        {recipe.thumbnail ? (
-          <Thumbnail
-            src={`/api/recipes/${recipe.id}/thumbnail`}
-            size={recipe.thumbnail}
-            shape="cover"
-            eager={eager}
-          />
-        ) : (
-          <RecipeFace
-            emoji={recipe.emoji}
-            fromVideo={platform !== undefined}
-            className="h-full text-5xl"
-            emojiClassName="text-[min(100px,64cqw)] sm:text-[min(80px,64cqw)]"
-          />
-        )}
-        {/* Where it came from, on every card (design D52). */}
-        <Badge
-          variant="secondary"
-          className="absolute end-2 top-2 bg-background/90 px-2 py-0.5 text-xs font-medium"
-        >
-          {sourceLabels()[recipe.source.type]}
-        </Badge>
-      </div>
+      <CardPicture
+        picture={
+          recipe.thumbnail && {
+            src: `/api/recipes/${recipe.id}/thumbnail`,
+            size: recipe.thumbnail,
+          }
+        }
+        emoji={recipe.emoji}
+        fromVideo={platform !== undefined}
+        label={sourceLabels()[recipe.source.type]}
+        eager={eager}
+      />
     </Link>
   );
 }

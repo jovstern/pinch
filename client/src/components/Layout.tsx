@@ -25,7 +25,7 @@ export function Layout() {
   useScrollToTop();
   const toastSent = useToastSent();
   // Add recipe's and My recipes' own pages, where Write a recipe floats below 1024 px (not All
-  // recipes': a page of others' recipes, Coming soon for now).
+  // recipes': a page of others' recipes).
   const onTabPage = pathname === "/" || pathname === "/recipes";
   // A recipe's own page, /recipes/<id>, and its cook mode: not /recipes/new, nor its edit page.
   const onRecipe = /^\/recipes\/[^/]+(\/cook)?$/.test(pathname) && pathname !== "/recipes/new";

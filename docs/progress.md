@@ -348,7 +348,9 @@ which it needs.
       language, 50 a page; two indexes; the privacy page says so
 - [x] X2 A post's preview and picture: `GET /api/explore/:key` (its newest answer, read only,
       with `saves`) and `…/thumbnail` (kept a day); 404 for a post nobody saved or a `url:` key
-- [ ] X3 All recipes, the grid page, in place of Coming soon
+- [x] X3 All recipes, the grid page, in place of Coming soon: Popular or Newest, the page's
+      language or all, in the address; My recipes' cards (`CardPicture`) with how many saved
+      each; a post a later page brings again shown once
 - [ ] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`)
 - [ ] X5 e2e and the demo
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
