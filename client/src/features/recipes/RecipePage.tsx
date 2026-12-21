@@ -1,4 +1,4 @@
-import { PlatformSchema, RecipeSchema, type Nutrition, type Recipe } from "@pinch/shared";
+import { PlatformSchema, RecipeSchema, type Nutrition } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
@@ -16,6 +16,7 @@ import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { sendJson } from "../../lib/api.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
 import { ingredientLine } from "./ingredientLine.ts";
+import { recipeDetails } from "./recipeDetails.ts";
 import { keepRangesTogether } from "./ranges.ts";
 import { LazyRecipeMenu } from "./LazyRecipeMenu.tsx";
 import { RecipeLoadError } from "./RecipeLoadError.tsx";
@@ -73,7 +74,7 @@ export function RecipePage() {
   }
   if (status === "pending") return <RecipeSkeleton />;
 
-  const recipeDetails = details(recipe);
+  const detailsLine = recipeDetails(recipe);
   const ingredients = scaleIngredients(recipe.ingredients, scale.factor);
   return (
     <article>
@@ -127,7 +128,7 @@ export function RecipePage() {
               <RecipeSource source={recipe.source} />
               {/* No longer as Pinch read it (design D50). */}
               {editedSincePinched(recipe) && ` · ${t("recipe.edited")}`}
-              {recipeDetails && ` · ${recipeDetails}`}
+              {detailsLine && ` · ${detailsLine}`}
             </p>
             <TranslateOffer
               language={recipe.language}
@@ -246,19 +247,6 @@ export function RecipePage() {
       </div>
     </article>
   );
-}
-
-// "Serves 4 · Prep 10 min · Cook 25 min", leaving out what the recipe doesn't say.
-function details(recipe: Recipe) {
-  const parts: string[] = [];
-  if (recipe.servings) parts.push(i18next.t("recipe.serves", { count: recipe.servings }));
-  if (recipe.prepMinutes) {
-    parts.push(i18next.t("recipe.prep", { minutes: formatNumber(recipe.prepMinutes) }));
-  }
-  if (recipe.cookMinutes) {
-    parts.push(i18next.t("recipe.cookTime", { minutes: formatNumber(recipe.cookMinutes) }));
-  }
-  return parts.join(" · ");
 }
 
 // "≈ 520 kcal · 18 g protein · 92 g carbs · 8 g fat", per serving: Gemini's guess from

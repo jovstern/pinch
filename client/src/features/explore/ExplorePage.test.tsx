@@ -29,14 +29,22 @@ test("a card shows its picture, time, ingredients and how many saved it", async 
   stubFetch(vi.fn(() => page([shakshuka])));
   renderApp("/explore");
 
-  const card = (await screen.findByRole("heading", { level: 2, name: "Shakshuka" })).closest(
-    "article",
-  ) as HTMLElement;
+  const card = await screen.findByRole("link", { name: /Shakshuka/ });
 
   expect(card).toHaveTextContent("20 min · 6 ingredients · 3 saved");
   expect(within(card).getByRole("presentation")).toHaveAttribute(
     "src",
     "/api/explore/instagram%3AABC/thumbnail",
+  );
+});
+
+test("a card opens its post's preview", async () => {
+  stubFetch(vi.fn(() => page([shakshuka])));
+  renderApp("/explore");
+
+  expect(await screen.findByRole("link", { name: /Shakshuka/ })).toHaveAttribute(
+    "href",
+    "/explore/instagram%3AABC",
   );
 });
 
@@ -84,6 +92,19 @@ test("a post a later page brings again is shown once", async () => {
 
   expect(await screen.findByText("Falafel")).toBeInTheDocument();
   expect(screen.getAllByRole("heading", { level: 2, name: "Shakshuka" })).toHaveLength(1);
+});
+
+test("Show more focuses the first new card, so the keyboard carries on from there", async () => {
+  const falafel = { ...shakshuka, key: "youtube:F", title: "Falafel" };
+  const fetch = vi.fn((path: string) =>
+    path.includes("cursor=50") ? page([falafel]) : page([shakshuka], "50"),
+  );
+  stubFetch(fetch);
+  renderApp("/explore");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Show more" }));
+
+  expect(await screen.findByRole("link", { name: /Falafel/ })).toHaveFocus();
 });
 
 test("none in the page's language offers all of them", async () => {

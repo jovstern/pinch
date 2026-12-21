@@ -10,24 +10,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { contentLang } from "../../lib/contentLang.ts";
-import { thingsToLookAt } from "../../lib/thingsToLookAt.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
-import {
-  dismissAllToasts,
-  toastAlreadyPinching,
-  toastAlreadySaved,
-  toastPinchingOrHeld,
-  toastReady,
-} from "../../lib/toasts.tsx";
+import { dismissAllToasts, toastPinchingOrHeld } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
 import { PhotosDialog, useSendingPhotos } from "./PhotosDialog.tsx";
+import { useShowExisting } from "./useShowExisting.ts";
 import { getWaiting, setWaiting } from "./waiting.ts";
 
 // The main action on / (design §14): paste a link, or a post's text when its link can't be read
@@ -38,7 +31,7 @@ import { getWaiting, setWaiting } from "./waiting.ts";
 export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const showExisting = useShowExisting();
   const formRef = useRef<HTMLFormElement>(null);
   const photosRef = useRef<{ send: () => void }>(null);
   const sendingPhotos = useSendingPhotos();
@@ -106,20 +99,6 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
   function empty() {
     form.reset({ pasted: "" });
     setWaiting({ pasted: "" });
-  }
-
-  function showExisting(existing: DuplicateLink["existing"]) {
-    const { id } = existing;
-    if (existing.kind === "recipe") {
-      toastAlreadySaved(existing.title, () => void navigate(`/recipes/${id}`));
-    } else if (existing.status === "ready") {
-      // The queue's own toast for it, by its id, saying the same: one, not two.
-      const { title = "Your draft", lookAt = 0 } = existing;
-      const review = () => void navigate(`/imports/${id}`);
-      toastReady(id, title, review, lookAt > 0 ? thingsToLookAt(lookAt) : undefined);
-    } else {
-      toastAlreadyPinching();
-    }
   }
 
   async function submit() {

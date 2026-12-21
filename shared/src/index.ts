@@ -56,7 +56,7 @@ export {
   type ImportStep,
   type Platform,
 } from "./import.ts";
-export { linkKey } from "./linkKey.ts";
+export { linkKey, urlOfKey } from "./linkKey.ts";
 export { messages } from "./messages.ts";
 export {
   EmojiSchema,

@@ -351,8 +351,9 @@ which it needs.
 - [x] X3 All recipes, the grid page, in place of Coming soon: Popular or Newest, the page's
       language or all, in the address; My recipes' cards (`CardPicture`) with how many saved
       each; a post a later page brings again shown once
-- [ ] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`); the cards
-      become links, so Show more focuses the first new card, as My recipes' (`firstNewRef`)
+- [x] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`): a recipe's
+      page, read only, with the post credited; Pinch it as the Add recipe box (its toasts,
+      `useShowExisting`); the cards are links, and Show more focuses the first new card
 - [ ] X5 e2e and the demo
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)

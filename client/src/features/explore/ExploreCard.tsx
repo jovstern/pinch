@@ -1,20 +1,25 @@
 import type { ExploreItem } from "@pinch/shared";
 import i18next from "i18next";
+import { Link } from "react-router";
 import { CardPicture } from "../../components/CardPicture.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { platformNames } from "../../lib/platformNames.ts";
+import { postPath } from "./exploreQueries.ts";
 
-// A post on All recipes' shelf (design §14.1): as My recipes' card, with how many saved it. Not a
-// link yet: its preview comes with X4.
+// A post on All recipes' shelf (design §14.1): as My recipes' card, with how many saved it. One
+// link to its preview, named by its title first (the picture is last in the markup).
 export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean }) {
   return (
-    <article className="flex flex-col">
+    <Link
+      to={`/explore/${encodeURIComponent(item.key)}`}
+      className="group flex flex-col rounded-card focus-visible:outline-offset-4!"
+    >
       {/* As RecipeCard: the meta line follows its title's side, its words in their own order. */}
       <div dir="auto">
         <h2
           lang={contentLang(item.title)}
-          className="mt-2 line-clamp-2 font-display text-base font-semibold"
+          className="mt-2 line-clamp-2 font-display text-base font-semibold group-hover:underline"
         >
           {item.title}
         </h2>
@@ -25,7 +30,7 @@ export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean
       <CardPicture
         picture={
           item.thumbnail && {
-            src: `/api/explore/${encodeURIComponent(item.key)}/thumbnail`,
+            src: `${postPath(item.key)}/thumbnail`,
             size: item.thumbnail,
           }
         }
@@ -34,7 +39,7 @@ export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean
         label={platformNames[item.platform]}
         eager={eager}
       />
-    </article>
+    </Link>
   );
 }
 

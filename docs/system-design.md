@@ -1116,13 +1116,21 @@ The user's calls (2026-12-21), D61:
   read only, with a link that credits the original post. Its **Pinch it** posts the post's
   link to `POST /api/imports`, so L1 says when the user has it, L2 makes the draft ready at
   once and free, and the user reviews and saves it as any draft: no new save. The link is
-  rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted.
+  rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted: Instagram's
+  `/p/ID/`, YouTube's `watch?v=ID`, Facebook's `watch/?v=ID`, TikTok's `/@_/video/ID` (the
+  author isn't kept; `_` in their place, as yt-dlp does); `linkKey` of it is the key again.
+  The page (X4) is a recipe's page, read only: the crumb back to All recipes (its tab stays
+  selected), the picture, the title, the post credited (`RecipeSource`) · serves, times · how
+  many saved it, the description, Pinch it (in English, §16.8), the ingredients and steps.
+  Pinch it's toasts are the Add recipe box's: Pinching it with Undo, or past the cap Saved for
+  tomorrow; a link the user has is pointed to (`useShowExisting`); a failure is said under the
+  button. A post nobody has any more is Not found.
 - **The page (X3):** a line saying what it is, then two rows of chips: Popular or Newest, and
   the page's language or All languages, kept in the address (`?sort=newest&lang=all`, only
   what isn't the default). The grid and cards are My recipes' (one card picture,
   `CardPicture`), the meta line ending with how many saved it ("3 saved"); Show more pages on.
-  None in the page's language offers All languages; none at all, Pinch a recipe. A card isn't
-  a link until X4.
+  None in the page's language offers All languages; none at all, Pinch a recipe. A card is one
+  link to its post's preview (X4), and Show more focuses the first new card, as My recipes.
 - **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.
 - **A post's picture is kept a day** in the browser, not for ever as a recipe's: a newer answer
   (or a forgotten one, read again) can bring another, which a browser that has the old one sees
