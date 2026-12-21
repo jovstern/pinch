@@ -14,6 +14,8 @@ type ChoiceGroupProps<Value extends string> = {
   look?: "chips" | "list";
   // After the choices, in their row: the editor's own tags end with the button that adds one.
   children?: ReactNode;
+  // Read out, not shown: where the choices name themselves (All recipes' Popular and Newest).
+  hideLegend?: boolean;
 };
 
 // The input is hidden in a chip, so the chip shows its state (the accent's soft tint, plan §6,
@@ -44,12 +46,13 @@ export function ChoiceGroup<Value extends string>({
   onChange,
   look = "chips",
   children,
+  hideLegend = false,
 }: ChoiceGroupProps<Value>) {
   // The radios' name, so the browser makes them one group (one Tab stop, the arrow keys).
   const name = useId();
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold">{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : "mb-2 text-sm font-semibold"}>{legend}</legend>
       <div className={looks[look].values}>
         {choices.map(({ value, label }) => (
           <label key={value} className={looks[look].label}>

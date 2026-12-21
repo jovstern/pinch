@@ -52,10 +52,24 @@ export const en = {
     checkAndReload: "Check your connection, then reload the page.",
     reload: "Reload",
   },
-  // All recipes' page (ExplorePage): the shared recipes to copy, ranked, after v1 (design §14.1).
+  // All recipes (design §14.1, D61).
   explore: {
-    comingSoon: "Coming soon",
-    willBe: "All the recipes people save on Pinch, the best first, to copy into My recipes.",
+    intro: "Recipes people pinched from posts.",
+    order: "Order",
+    popular: "Popular",
+    newest: "Newest",
+    language: "Language",
+    pageLanguage: "English",
+    allLanguages: "All languages",
+    savedBy_one: "1 saved",
+    savedBy_other: "{{count}} saved",
+    loading: "Loading the recipes…",
+    couldntLoad: "We couldn't load All recipes",
+    nothingYet: "No recipes here yet",
+    nothingYetLine: "When people save recipes from posts, they show up here.",
+    noneInLanguage: "No recipes in English yet",
+    noneInLanguageLine: "There are some in other languages.",
+    showAllLanguages: "Show all languages",
   },
   // Log in, Sign up and the session's error (SessionError), with what a failed submit says
   // (submitError). A field's own messages are the shared schemas' (validation, design §16.7).

@@ -95,31 +95,6 @@ test("in Hebrew, the header has the logo, the three tabs in Hebrew and the selec
   );
 });
 
-test("All recipes is a Coming soon page, until there are recipes to share", async () => {
-  stubNotFound();
-  renderApp("/explore");
-  // Its own chunk (App), so it shows once loaded.
-  const heading = await screen.findByRole("heading", { level: 1, name: "Coming soon" });
-  expect(
-    screen.getByText(
-      "All the recipes people save on Pinch, the best first, to copy into My recipes.",
-    ),
-  ).toBeInTheDocument();
-  expect(document.title).toBe("All recipes · Pinch");
-  expect(heading.closest("[data-empty-state]")?.parentElement).toBe(screen.getByRole("main"));
-});
-
-test("in Hebrew, All recipes' Coming soon page is in Hebrew", async () => {
-  stubNotFound();
-  await renderInHebrew("/explore");
-  expect(await screen.findByRole("heading", { level: 1, name: "בקרוב" })).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "כל המתכונים שנשמרים ב\u2011Pinch, הטובים ביותר קודם, להעתקה אל המתכונים שלי.",
-    ),
-  ).toBeInTheDocument();
-});
-
 test("on Write a recipe, its link says it's the current page", () => {
   stubNotFound();
   renderApp("/recipes/new");
