@@ -61,10 +61,8 @@ async function shelf(query = "") {
   return ExploreListSchema.parse(response.body);
 }
 
-test("only posts someone saved are on the shelf, one card each, from its newest answer", async () => {
-  await post("instagram:A", "Old shakshuka");
-  await post("instagram:A", "Shakshuka", { version: "v2", extractedAt: new Date("2026-12-05") });
-  await post("instagram:B", "Nobody kept this");
+test("a saved post is on the shelf as a card", async () => {
+  await post("instagram:A", "Shakshuka");
   await save("instagram:A");
 
   const { items, nextCursor } = await shelf();
@@ -80,6 +78,27 @@ test("only posts someone saved are on the shelf, one card each, from its newest 
     },
   ]);
   expect(nextCursor).toBeNull();
+});
+
+test("a post nobody saved isn't on the shelf", async () => {
+  await post("instagram:B", "Nobody kept this");
+
+  expect((await shelf()).items).toEqual([]);
+});
+
+test("a post read twice is one card, from its newest answer", async () => {
+  await post("instagram:A", "Old shakshuka");
+  await post("instagram:A", "Shakshuka", { version: "v2", extractedAt: new Date("2026-12-05") });
+  await save("instagram:A");
+
+  expect((await shelf()).items.map((item) => item.title)).toEqual(["Shakshuka"]);
+});
+
+test("a post keyed by its link (url:…) isn't on the shelf: the link can name who shared it", async () => {
+  await post("url:facebook.com/share/r/1AbCdEf", "Shared by someone");
+  await save("url:facebook.com/share/r/1AbCdEf");
+
+  expect((await shelf()).items).toEqual([]);
 });
 
 test("Popular counts each person once, and a deleted recipe not at all", async () => {
@@ -160,13 +179,20 @@ test("signed out, the shelf answers 401", async () => {
   expect((await request(app).get("/api/explore")).status).toBe(401);
 });
 
-test("counting who saved a post reads recipes by its index, not all of them", async () => {
+// The two lookups of findExplore, explained (mongodb.md).
+async function explainShelf() {
   await post("instagram:A", "Shakshuka");
   await save("instagram:A");
-
   const plan = await findExplore(links, { language: "all", sort: "popular", offset: 0 }).explain(
     "executionStats",
   );
+  return JSON.stringify(plan);
+}
 
-  expect(JSON.stringify(plan)).toContain('"indexesUsed":["source.linkKey_1_ownerId_1"]');
+test("each post's newest answer is read in the links index's order", async () => {
+  expect(await explainShelf()).toContain("key_1_extractedAt_-1__id_-1");
+});
+
+test("counting who saved a post reads recipes by its index, not all of them", async () => {
+  expect(await explainShelf()).toContain("source.linkKey_1_ownerId_1");
 });

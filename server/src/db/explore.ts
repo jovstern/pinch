@@ -13,38 +13,44 @@ export const EXPLORE_PAGE_SIZE = 50;
 // A post's card as the query answers it, before the API's shape.
 type ExploreRow = Omit<ExploreItem, "thumbnail"> & { width?: number; height?: number };
 
+// A key of the four sites and their post's id (shared/src/linkKey.ts), not a url: one.
+const SITE_KEY = /^(instagram|facebook|youtube|tiktok):/;
+
+// Hebrew letters, as recipeLanguage's \p{Script=Hebrew}. A string, in MongoDB's own syntax
+// (PCRE2): a JavaScript regex's \u escapes are refused there.
+const HEBREW = "\\p{Hebrew}";
+
 export type ExploreOptions = { language: ExploreLanguage; sort: ExploreSort; offset: number };
 
 // The shared answers (links, §4.6) that someone saved: the newest answer of each post, with how
 // many people have a recipe from it that isn't deleted (D61). Worked out on every request, from
-// recipes, so a delete or a restore counts at once and there's no counter to keep in step: every
-// post is read, which is fine for hundreds or a few thousand (a stored count later, if not). The
-// page is an offset into that order, as the order is worked out too (mongodb.md's ranges need a
-// stored field). It reads one more than a page, so the route knows another page follows.
+// recipes, so a delete or a restore counts at once and there's no counter to keep in step. The
+// cost: every page reads every answer (pictures and all, from disk) and counts every post's
+// savers before it cuts the page: fine for hundreds or a few thousand posts, a stored count
+// later if not (§11). The page is an offset into that order, as the order is worked out too
+// (mongodb.md's ranges need a stored field): a save between two pages can move a post across
+// the cut, so the client drops a card it already has. It reads one more than a page, so the
+// route knows another page follows.
 export function findExplore(
   links: Collection<LinkDocument>,
   { language, sort, offset }: ExploreOptions,
 ) {
   const pipeline: Document[] = [
-    // Each post's newest answer: a prompt or a model changed since is a version more (§4.6).
-    { $sort: { key: 1, extractedAt: -1 } },
-    {
-      $group: {
-        _id: "$key",
-        platform: { $first: "$platform" },
-        draft: { $first: "$draft" },
-        width: { $first: "$thumbnail.width" },
-        height: { $first: "$thumbnail.height" },
-      },
-    },
+    // Only a key that is the site and the post's id. A url: key is the link itself, less its
+    // tracking (fb.watch, share/r/, vm.tiktok.com): a share link that can name who shared it,
+    // which the cache promises never to show (§4.6).
+    { $match: { key: SITE_KEY } },
+    // Each post's newest answer: a prompt or a model changed since is a version more (§4.6);
+    // _id breaks a tie, so the same one is picked every time.
+    { $sort: { key: 1, extractedAt: -1, _id: -1 } },
+    // What a card shows, so the group holds a few fields of each answer, not the whole draft.
     {
       $project: {
         _id: 0,
-        key: "$_id",
+        key: 1,
         platform: 1,
-        // $first gives null for a post with no picture: left out instead.
-        width: { $ifNull: ["$width", "$$REMOVE"] },
-        height: { $ifNull: ["$height", "$$REMOVE"] },
+        width: "$thumbnail.width",
+        height: "$thumbnail.height",
         title: "$draft.title",
         emoji: "$draft.emoji",
         prepMinutes: "$draft.prepMinutes",
@@ -56,12 +62,15 @@ export function findExplore(
           $ifNull: [
             "$draft.language",
             {
-              $cond: [{ $regexMatch: { input: "$draft.title", regex: /[֐-׿]/ } }, "he", "en"],
+              $cond: [{ $regexMatch: { input: "$draft.title", regex: HEBREW } }, "he", "en"],
             },
           ],
         },
       },
     },
+    // One card per post: the first answer of each, its newest by the sort.
+    { $group: { _id: "$key", card: { $first: "$$ROOT" } } },
+    { $replaceRoot: { newRoot: "$card" } },
   ];
   if (language !== "all") pipeline.push({ $match: { language } });
   pipeline.push(
@@ -81,7 +90,7 @@ export function findExplore(
     { $set: { saves: { $size: "$savers" }, savedAt: { $max: "$savers.savedAt" } } },
     // Only posts someone kept: a draft nobody saved isn't on the shelf.
     { $match: { saves: { $gt: 0 } } },
-    // key breaks ties, so a page never repeats or skips a post.
+    // key breaks ties, so while nothing changes a page never repeats or skips a post.
     {
       $sort: sort === "popular" ? { saves: -1, savedAt: -1, key: 1 } : { savedAt: -1, key: 1 },
     },

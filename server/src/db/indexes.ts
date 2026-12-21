@@ -67,7 +67,7 @@ export async function createIndexes(db: Db) {
   await linksCollection(db).createIndexes([
     { key: { key: 1, version: 1 }, unique: true },
     // All recipes reads each post's newest answer (findExplore, D61).
-    { key: { key: 1, extractedAt: -1 } },
+    { key: { key: 1, extractedAt: -1, _id: -1 } },
   ]);
   await usersCollection(db).createIndexes([
     // Login finds the account by its email; unique, so one account per email (design §8.3).

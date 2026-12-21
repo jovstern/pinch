@@ -248,7 +248,9 @@ as `url:` plus its host (lower case, without `www.` or `m.`), its path and its q
 hash and the share and tracking parameters (`utm_*`, `igsh`, `si`, `fbclid`, `mibextid`,
 `feature`, `ref`…), the rest sorted: the query may name the post, and merging two posts would
 stop the user pinching the second, while splitting one only costs a Gemini call. Approve copies
-it to the recipe's `source.linkKey`. The key is stored, never sent: the client has no use for it.
+it to the recipe's `source.linkKey`. The key is stored, and sent only by All recipes (D61), and
+there only a site's key (`instagram:…`, `youtube:…`, `facebook:…`, `tiktok:…`): a `url:` key is
+the link itself, less its tracking, and can name who shared it, so such a post isn't on the shelf.
 (It's read with a pattern, not `URL`: `shared/` is plain ES.)
 
 1. **This user has it (L1).** `POST /api/imports` looks first: a recipe of theirs with that key
@@ -441,7 +443,7 @@ Every query that answers imports leaves them out.
 | recipes | `{ ownerId: 1, "source.linkKey": 1 }`, partial: only those that have it | "Already in My recipes" (L1) |
 | imports | `{ ownerId: 1, linkKey: 1 }`, partial: only those that have it | "Already pinching it" (L1) |
 | links | `{ key: 1, version: 1 }` unique | The worker's lookup and upsert (L2) |
-| links | `{ key: 1, extractedAt: -1 }` | All recipes: each post's newest answer (D61) |
+| links | `{ key: 1, extractedAt: -1, _id: -1 }` | All recipes: each post's newest answer (D61) |
 | recipes | `{ "source.linkKey": 1, ownerId: 1 }`, partial: only those that have it | All recipes: who saved each post (D61) |
 | users | `{ email: 1 }` unique; `{ googleId: 1 }` unique, sparse | Sign-in (M9) |
 | sessions | `{ tokenHash: 1 }` unique; `{ expiresAt: 1 }` TTL | Every request's user; old sessions go (M9) |
@@ -884,6 +886,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | Instagram/Facebook/TikTok block `yt-dlp` | The spike first; fallback to text or screenshots; keep `yt-dlp` updated |
 | Gemini invents ingredients or quantities | The caption as a second source (D15); draft review; Zod validation; a prompt that allows "unknown" |
 | Nutrition numbers are wrong | Shown as "≈ estimate" |
+| All recipes reads every shared answer on each page (D61) | Fine for hundreds or a few thousand posts; past that, a stored count per post, or the pictures moved out of `links` |
 | The estimate isn't redone when servings or ingredients are edited: it's Gemini's, for the draft as it came | Shown as "≈ estimate"; a nutrition database later (D14) |
 | Gemini cost or rate limits | Daily cap per user; 2 jobs at a time; videos ≤ 5 min |
 | Long or non-recipe videos | Length check before download (right after it when the platform doesn't report a length); "not a recipe" failure |
@@ -1098,9 +1101,13 @@ The user's calls (2026-12-21), D61:
 - **Popular** (the default) is how many people have a recipe from the post, each once however
   many copies, not deleted; then the last saved. **Newest** is the last saved first. Both are
   worked out from `recipes` on every request (`findExplore`), so a delete or a restore counts at
-  once and there's no counter to keep in step; every post is read, which is fine for hundreds
-  or a few thousand (a stored count later, if not). L1 already stops one user counting twice.
-  A page is an offset into that order, as the order is worked out (at most 10,000 in).
+  once and there's no counter to keep in step. L1 already stops one user counting twice. The
+  cost: every page reads every answer, pictures and all, and counts every post's savers before
+  it cuts the page; fine for hundreds or a few thousand posts (§11). A page is an offset into
+  that order, as the order is worked out (at most 10,000 in): a save between two pages can move
+  a post across the cut, so the client drops a card it already has.
+- **Only a site's key:** a post keyed `url:…` (a share link with no id we read, §4.6) isn't on
+  the shelf: its key is the link, which can name who shared it.
 - **Language:** the page's by default, with All languages. An answer's language is the
   model's (D56), or for one from before it, Hebrew by its title's letters, else English.
 - **A card opens a preview** (`/explore/:key`, X2 and X4): the picture, ingredients and steps,
@@ -1109,11 +1116,12 @@ The user's calls (2026-12-21), D61:
   once and free, and the user reviews and saves it as any draft: no new save. The link is
   rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted.
 - **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.
-- **The privacy page** says the shared recipes are shown in All recipes too (X5).
+- **The privacy page** says the shared recipes are shown in All recipes, with how many saved
+  each, from X1 (merges deploy, so the API is live before the page).
 
 Slices: **X1** `GET /api/explore` and its indexes; **X2** a post's preview and picture
 (`GET /api/explore/:key`, `…/thumbnail`); **X3** the grid page; **X4** the preview page and
-Pinch it; **X5** the privacy text, e2e and the demo. Search and filters come after.
+Pinch it; **X5** e2e and the demo. Search and filters come after.
 
 ## 15. Running in production (M11, D31–D38)
 
