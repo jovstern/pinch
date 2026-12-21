@@ -10,8 +10,9 @@ import { BlockedError, NoRetryError } from "./workLoop.ts";
 const execFileAsync = promisify(execFile);
 
 // What yt-dlp says when the site refuses Pinch's address rather than the post: Instagram's
-// anonymous rate limit, as an HTTP 429 or in its own words, and TikTok's block (§15.6).
-const BLOCKED = /HTTP Error 429|rate-limit reached|IP address is blocked/i;
+// anonymous rate limit, as an HTTP 429 or in its own words, TikTok's block, and YouTube's bot
+// check (§15.6, D60).
+const BLOCKED = /HTTP Error 429|rate-limit reached|IP address is blocked|confirm you.re not a bot/i;
 export function isBlocked(error: unknown) {
   return error instanceof Error && BLOCKED.test(error.message);
 }

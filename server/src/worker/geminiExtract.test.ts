@@ -11,7 +11,8 @@ import { grabFrames } from "./frames.ts";
 import { GEMINI_MODEL, geminiExtract } from "./geminiExtract.ts";
 import { makeThumbnail } from "./thumbnail.ts";
 import { downloadVideo, measureSeconds, readVideoInfo, videoStreamUrl } from "./videoInfo.ts";
-import { NoRetryError } from "./workLoop.ts";
+import { BlockedError, NoRetryError } from "./workLoop.ts";
+import { readYouTubeInfo } from "./youtubeInfo.ts";
 
 // yt-dlp is replaced too, and the picture's fetch: no test reads a real post. The rest of
 // thumbnail.ts (shrink) is the real one.
@@ -21,6 +22,8 @@ vi.mock("./frames.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./frames.ts")>()),
   grabFrames: vi.fn(),
 }));
+// The YouTube Data API's call too (D60); its parsing has its own tests.
+vi.mock("./youtubeInfo.ts");
 vi.mock("./thumbnail.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./thumbnail.ts")>()),
   makeThumbnail: vi.fn(),
@@ -47,6 +50,7 @@ beforeEach(() => {
   vi.mocked(downloadVideo).mockReset();
   vi.mocked(grabFrames).mockReset();
   vi.mocked(videoStreamUrl).mockReset();
+  vi.mocked(readYouTubeInfo).mockReset();
   vi.mocked(readVideoInfo).mockResolvedValue({ seconds: 60, caption: "2 eggs, 1 can tomatoes" });
 });
 
@@ -186,6 +190,49 @@ test("a video whose length isn't known is sent", async () => {
   await extract(youtube, noDeadline, quiet);
 
   expect(generate).toHaveBeenCalled();
+});
+
+// YouTube refuses yt-dlp from a datacenter (D60).
+const refused = new BlockedError("the site refused Pinch");
+
+test("a YouTube video yt-dlp is refused is read from the Data API, then sent to Gemini without frames", async () => {
+  vi.mocked(readVideoInfo).mockRejectedValue(refused);
+  vi.mocked(readYouTubeInfo).mockResolvedValue({ seconds: 60, caption: "3 eggs" });
+  const generate = vi
+    .spyOn(ai.models, "generateContent")
+    .mockResolvedValue(answer(JSON.stringify({ ...recipe, pictureMoments: ["0:10", "0:30"] })));
+
+  await geminiExtract(ai, "youtube-key")(youtube, noDeadline, quiet);
+
+  expect(readYouTubeInfo).toHaveBeenCalledWith("abc123", "youtube-key", noDeadline);
+  expect(JSON.stringify(generate.mock.calls[0]?.[0].contents)).toContain("3 eggs");
+  expect(videoStreamUrl).not.toHaveBeenCalled();
+});
+
+test("a refused YouTube video over 5 minutes by the Data API isn't sent", async () => {
+  vi.mocked(readVideoInfo).mockRejectedValue(refused);
+  vi.mocked(readYouTubeInfo).mockResolvedValue({ seconds: 301, caption: "" });
+  const generate = vi.spyOn(ai.models, "generateContent");
+
+  await expect(geminiExtract(ai, "youtube-key")(youtube, noDeadline, quiet)).rejects.toThrow(
+    new NoRetryError(messages.tooLong),
+  );
+  expect(generate).not.toHaveBeenCalled();
+});
+
+test("without the Data API's key, a refused YouTube video fails as refused", async () => {
+  vi.mocked(readVideoInfo).mockRejectedValue(refused);
+
+  await expect(extract(youtube, noDeadline, quiet)).rejects.toBe(refused);
+  expect(readYouTubeInfo).not.toHaveBeenCalled();
+});
+
+test("a YouTube read that fails for another reason isn't sent to the Data API", async () => {
+  const gone = new Error("ERROR: [youtube] abc123: Video unavailable");
+  vi.mocked(readVideoInfo).mockRejectedValue(gone);
+
+  await expect(geminiExtract(ai, "youtube-key")(youtube, noDeadline, quiet)).rejects.toBe(gone);
+  expect(readYouTubeInfo).not.toHaveBeenCalled();
 });
 
 test("a video that isn't a recipe isn't tried again", async () => {

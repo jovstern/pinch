@@ -340,6 +340,9 @@ which it needs.
 - [x] Y1 Hebrew titles in Rubik (D45), not Frank Ruhl Libre, hard to read as a title: 600 and
       -1px letter-spacing on an `h1`, 500 on the smaller titles (`:lang(he)`); its sized Arial
       fallback
+- [x] Y2 YouTube from Fly (D60): YouTube's "confirm you're not a bot" is a refusal, and a
+      refused YouTube video's length, caption and picture come from the YouTube Data API
+      (`YOUTUBE_API_KEY`); Gemini watches it from its link as before
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
