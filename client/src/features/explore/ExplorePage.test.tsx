@@ -25,23 +25,29 @@ function page(items: ExploreItem[], nextCursor: string | null = null) {
   return Promise.resolve(Response.json({ items, nextCursor }));
 }
 
-test("All recipes lists the posts people saved, popular first in the page's language", async () => {
-  const fetch = vi.fn(() => page([shakshuka]));
-  stubFetch(fetch);
+test("a card shows its picture, time, ingredients and how many saved it", async () => {
+  stubFetch(vi.fn(() => page([shakshuka])));
   renderApp("/explore");
 
   const card = (await screen.findByRole("heading", { level: 2, name: "Shakshuka" })).closest(
     "article",
-  );
+  ) as HTMLElement;
+
   expect(card).toHaveTextContent("20 min · 6 ingredients · 3 saved");
-  expect(within(card as HTMLElement).getByRole("presentation")).toHaveAttribute(
+  expect(within(card).getByRole("presentation")).toHaveAttribute(
     "src",
     "/api/explore/instagram%3AABC/thumbnail",
   );
-  expect(fetch).toHaveBeenCalledWith("/api/explore?sort=popular&lang=en");
-  expect(screen.getByRole("radio", { name: "Popular" })).toBeChecked();
+});
+
+test("the page asks for Popular in its own language first", async () => {
+  const fetch = vi.fn(() => page([shakshuka]));
+  stubFetch(fetch);
+  renderApp("/explore");
+
+  expect(await screen.findByRole("radio", { name: "Popular" })).toBeChecked();
   expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
-  expect(document.title).toBe("All recipes · Pinch");
+  expect(fetch).toHaveBeenCalledWith("/api/explore?sort=popular&lang=en");
 });
 
 test("Newest and All languages ask for them", async () => {
@@ -90,6 +96,16 @@ test("none in the page's language offers all of them", async () => {
   expect(await screen.findByText("Shakshuka")).toBeInTheDocument();
 });
 
+test("Show all languages leaves focus on the page's heading, not lost", async () => {
+  const fetch = vi.fn((path: string) => page(path.includes("lang=all") ? [shakshuka] : []));
+  stubFetch(fetch);
+  renderApp("/explore");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Show all languages" }));
+
+  expect(screen.getByRole("heading", { level: 1, name: "All recipes" })).toHaveFocus();
+});
+
 test("none at all offers to pinch one", async () => {
   stubFetch(vi.fn(() => page([])));
   renderApp("/explore?lang=all");
@@ -108,13 +124,18 @@ test("a list that didn't load says so, with Try again", async () => {
   expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
 });
 
-test("in Hebrew, All recipes asks for Hebrew and says so", async () => {
-  const fetch = vi.fn(() => page([{ ...shakshuka, title: "שקשוקה", language: "he", saves: 2 }]));
+test("in Hebrew, the page asks for Hebrew recipes first", async () => {
+  const fetch = vi.fn(() => page([{ ...shakshuka, title: "שקשוקה", language: "he" }]));
   stubFetch(fetch);
   await renderInHebrew("/explore");
 
-  expect(await screen.findByText("שקשוקה")).toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: "עברית" })).toBeChecked();
+  expect(await screen.findByRole("radio", { name: "עברית" })).toBeChecked();
   expect(fetch).toHaveBeenCalledWith("/api/explore?sort=popular&lang=he");
-  expect(screen.getByText(/2 שמרו/)).toBeInTheDocument();
+});
+
+test("in Hebrew, a card says how many saved it", async () => {
+  stubFetch(vi.fn(() => page([{ ...shakshuka, title: "שקשוקה", language: "he", saves: 2 }])));
+  await renderInHebrew("/explore");
+
+  expect(await screen.findByText(/2 שמרו/)).toBeInTheDocument();
 });

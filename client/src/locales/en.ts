@@ -52,7 +52,6 @@ export const en = {
     checkAndReload: "Check your connection, then reload the page.",
     reload: "Reload",
   },
-  // All recipes' page (ExplorePage): the shared recipes to copy, ranked, after v1 (design §14.1).
   // All recipes (design §14.1, D61).
   explore: {
     intro: "Recipes people pinched from posts.",

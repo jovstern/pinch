@@ -38,6 +38,8 @@ export function ExplorePage() {
   const headingRef = useHeadingFocus();
   const posts = data && uniquePosts(data.pages);
   const empty = !isPlaceholderData && posts?.length === 0;
+  // The first load, or another choice loading after an empty answer (nothing to dim).
+  const loading = (status === "pending" && !failed) || (isPlaceholderData && posts?.length === 0);
 
   function change(next: ExploreChoices) {
     // replace: a choice changes the address in place; Back leaves the page.
@@ -83,7 +85,7 @@ export function ExplorePage() {
         />
       </div>
 
-      {status === "pending" && !failed && (
+      {loading && (
         <>
           <p className="sr-only">{t("explore.loading")}</p>
           {/* Placeholders in the cards' shape, so nothing jumps when they arrive. */}
@@ -123,6 +125,9 @@ export function ExplorePage() {
               variant="secondary"
               onClick={() => {
                 change({ ...choices, allLanguages: true });
+                // The button goes with its message: focus to the page's heading, so the
+                // keyboard carries on from the top of the page rather than the document's.
+                headingRef.current?.focus();
               }}
             >
               {t("explore.showAllLanguages")}
