@@ -8,7 +8,7 @@ import {
 } from "@pinch/shared";
 import type { Collection, Document } from "mongodb";
 import type { LinkDocument } from "./links.ts";
-import type { RecipeDocument } from "./recipes.ts";
+import { languageOf, type RecipeDocument } from "./recipes.ts";
 import { NOT_DELETED } from "./softDelete.ts";
 
 // All recipes (design §14.1, D61), a page of cards at a time.
@@ -117,18 +117,23 @@ export function toExploreItem({ width, height, ...row }: ExploreRow): ExploreIte
 
 // A post's newest answer, without its picture (served apart), or none: one that's on the shelf
 // or not, as the caller decides with savesOf.
+// A cursor, so its plan can be explained; .next() reads it.
 export function findNewestAnswer(
   links: Collection<LinkDocument>,
   key: string,
   projection: Document = { "thumbnail.webp": 0, "thumbnail.small": 0 },
 ) {
-  return links.findOne({ key }, { sort: { extractedAt: -1, _id: -1 }, projection });
+  return links.find({ key }, { projection }).sort({ extractedAt: -1, _id: -1 }).limit(1);
 }
 
-// How many people have a recipe from the post, not deleted (D61): findExplore's count, for one.
+// The recipes saved from a post, not deleted: savesOf counts their owners (D61).
+export function savedFrom(key: string) {
+  return { "source.linkKey": key, ...NOT_DELETED };
+}
+
+// How many people have a recipe from the post (D61): findExplore's count, for one.
 export async function savesOf(recipes: Collection<RecipeDocument>, key: string) {
-  const owners = await recipes.distinct("ownerId", { "source.linkKey": key, ...NOT_DELETED });
-  return owners.length;
+  return (await recipes.distinct("ownerId", savedFrom(key))).length;
 }
 
 // The preview's shape (X2): the answer's draft, read only, with what the card says too.
@@ -138,8 +143,8 @@ export function toExplorePost(link: LinkDocument, saves: number): ExplorePost {
     ...draft,
     key: link.key,
     platform: link.platform,
-    // As a recipe's (recipeLanguage) and the shelf's: the model's, or by the title's letters.
-    language: draft.language ?? (/\p{Script=Hebrew}/u.test(draft.title) ? "he" : "en"),
+    // As a recipe's and the shelf's: the model's, or by the title's letters.
+    language: languageOf(draft.title, draft.language),
     ...(thumbnail && { thumbnail: { width: thumbnail.width, height: thumbnail.height } }),
     saves,
   });

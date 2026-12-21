@@ -1118,6 +1118,9 @@ The user's calls (2026-12-21), D61:
   once and free, and the user reviews and saves it as any draft: no new save. The link is
   rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted.
 - **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.
+- **A post's picture is kept a day** in the browser, not for ever as a recipe's: a newer answer
+  (or a forgotten one, read again) can bring another, which a browser that has the old one sees
+  only the next day. A version in the picture's address would end that, if it matters.
 - **The privacy page** says the shared recipes are shown in All recipes, with how many saved
   each, from X1 (merges deploy, so the API is live before the page).
 

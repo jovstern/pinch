@@ -63,7 +63,13 @@ export function recipesCollection(db: Db) {
 // A recipe's language when it has none stored (from before D56, or written by hand): Hebrew by
 // its title's letters, else English, the app's two. A guess, as the client's contentLang.
 export function recipeLanguage(recipe: RecipeDocument) {
-  return recipe.writtenIn ?? (/\p{Script=Hebrew}/u.test(recipe.title) ? "he" : "en");
+  return languageOf(recipe.title, recipe.writtenIn);
+}
+
+// The language stored, or the guess by the title's letters: a recipe's, and a shared answer's
+// (All recipes, D61).
+export function languageOf(title: string, stored: string | undefined) {
+  return stored ?? (/\p{Script=Hebrew}/u.test(title) ? "he" : "en");
 }
 
 export function toRecipe(recipe: RecipeDocument): Recipe {

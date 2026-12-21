@@ -5,7 +5,7 @@ import request from "supertest";
 import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../app.ts";
 import { createIndexes } from "../db/indexes.ts";
-import { findExplore } from "../db/explore.ts";
+import { findExplore, findNewestAnswer, savedFrom } from "../db/explore.ts";
 import { linksCollection, type LinkDocument } from "../db/links.ts";
 import { recipesCollection, type RecipeDocument } from "../db/recipes.ts";
 import { createTestDb } from "../testDb.ts";
@@ -225,30 +225,81 @@ test("a post nobody saved has no preview", async () => {
   expect((await api.get("/api/explore/instagram%3AA")).status).toBe(404);
 });
 
-test("a url: key, or one that can't be a post, has no preview", async () => {
+test("a url: key has no preview, even saved: its link can name who shared it", async () => {
   await post("url:fb.watch/abc", "Shared by someone");
   await save("url:fb.watch/abc");
 
-  expect((await api.get(`/api/explore/${encodeURIComponent("url:fb.watch/abc")}`)).status).toBe(
-    404,
-  );
-  expect((await api.get("/api/explore/instagram%3A%24where")).status).toBe(404);
+  const response = await api.get(`/api/explore/${encodeURIComponent("url:fb.watch/abc")}`);
+
+  expect(response.status).toBe(404);
 });
 
-test("a post's picture is its newest answer's, kept a day", async () => {
+test("a key that can't be a post's has no preview, even saved", async () => {
+  await post("instagram:A.B", "Not an id");
+  await save("instagram:A.B");
+
+  const response = await api.get("/api/explore/instagram%3AA.B");
+
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({
+    error: { code: "post_not_found", message: "This recipe isn't in All recipes." },
+  });
+});
+
+test("a post whose only saver deleted their recipe has no preview", async () => {
+  await post("instagram:A", "Shakshuka");
+  await save("instagram:A", new ObjectId(), { deletedAt: new Date() });
+
+  expect((await api.get("/api/explore/instagram%3AA")).status).toBe(404);
+});
+
+test("a preview never sends the answer's own fields: its marks, model or version", async () => {
+  await post("instagram:A", "Shakshuka", {
+    draft: {
+      title: "Shakshuka",
+      ingredients: [{ name: "eggs" }],
+      steps: ["Cook."],
+      tags: [],
+      uncertain: [{ path: "ingredients.0.quantity", reason: "Not said." }],
+    },
+  });
+  await save("instagram:A");
+
+  const body = JSON.stringify((await api.get("/api/explore/instagram%3AA")).body);
+
+  expect(body).not.toContain("uncertain");
+  expect(body).not.toContain("gemini");
+  expect(body).not.toContain("v1");
+});
+
+test("a post's picture is its newest answer's, as WebP, kept a day", async () => {
+  const old = new Binary(Buffer.from("old"));
+  const webp = new Binary(Buffer.from("webp"));
+  await post("instagram:A", "Old", { thumbnail: { webp: old, width: 400, height: 500 } });
+  await post("instagram:A", "Shakshuka", {
+    version: "v2",
+    extractedAt: new Date("2026-12-05"),
+    thumbnail: { webp, width: 400, height: 500 },
+  });
+  await save("instagram:A");
+
+  const response = await api.get("/api/explore/instagram%3AA/thumbnail").buffer(true);
+
+  expect(response.status).toBe(200);
+  expect(response.headers["content-type"]).toBe("image/webp");
+  expect(response.headers["cache-control"]).toBe("private, max-age=86400");
+  expect(Buffer.from(response.body as Buffer).toString()).toBe("webp");
+});
+
+test("?size=small answers a post's tile", async () => {
   const webp = new Binary(Buffer.from("webp"));
   const small = new Binary(Buffer.from("small"));
   await post("instagram:A", "Shakshuka", { thumbnail: { webp, small, width: 400, height: 500 } });
   await save("instagram:A");
 
-  const picture = await api.get("/api/explore/instagram%3AA/thumbnail").buffer(true);
-  const tile = await api.get("/api/explore/instagram%3AA/thumbnail?size=small").buffer(true);
+  const response = await api.get("/api/explore/instagram%3AA/thumbnail?size=small").buffer(true);
 
-  expect(picture.status).toBe(200);
-  expect(picture.headers["content-type"]).toBe("image/webp");
-  expect(picture.headers["cache-control"]).toBe("private, max-age=86400");
-  expect(Buffer.from(picture.body as Buffer).toString()).toBe("webp");
-  expect(Buffer.from(tile.body as Buffer).toString()).toBe("small");
+  expect(Buffer.from(response.body as Buffer).toString()).toBe("small");
 });
 
 test("a post with no picture answers 404 for it", async () => {
@@ -258,21 +309,17 @@ test("a post with no picture answers 404 for it", async () => {
   expect((await api.get("/api/explore/instagram%3AA/thumbnail")).status).toBe(404);
 });
 
-test("a post's preview reads its newest answer and its savers by their indexes", async () => {
-  const answer = await links
-    .find({ key: "instagram:A" })
-    .sort({ extractedAt: -1, _id: -1 })
-    .limit(1)
-    .explain("executionStats");
-  const savers = await db.command({
-    explain: {
-      distinct: "recipes",
-      key: "ownerId",
-      query: { "source.linkKey": "instagram:A", deletedAt: { $exists: false } },
-    },
+test("a preview reads its post's newest answer by the links index", async () => {
+  const plan = await findNewestAnswer(links, "instagram:A").explain("executionStats");
+
+  expect(JSON.stringify(plan)).toContain("key_1_extractedAt_-1__id_-1");
+});
+
+test("a preview counts its post's savers by the recipes index", async () => {
+  const plan = await db.command({
+    explain: { distinct: "recipes", key: "ownerId", query: savedFrom("instagram:A") },
     verbosity: "executionStats",
   });
 
-  expect(JSON.stringify(answer)).toContain("key_1_extractedAt_-1__id_-1");
-  expect(JSON.stringify(savers)).toContain("source.linkKey_1_ownerId_1");
+  expect(JSON.stringify(plan)).toContain("source.linkKey_1_ownerId_1");
 });

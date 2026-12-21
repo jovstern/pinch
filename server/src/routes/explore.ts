@@ -32,7 +32,7 @@ export function exploreRouter(db: Db) {
   async function postOnShelf(key: string, projection?: Document) {
     if (!POST_KEY.test(key)) throw postNotFound();
     const [link, saves] = await Promise.all([
-      findNewestAnswer(links, key, projection),
+      findNewestAnswer(links, key, projection).next(),
       savesOf(recipes, key),
     ]);
     if (!link || saves === 0) throw postNotFound();
