@@ -534,6 +534,8 @@ GET    /api/recipes/:id/similar        → { items }: up to 4 of the user's othe
 GET    /api/recipes/:id/thumbnail      image/webp (?size=small: the 160 × 200 tile, §5)
 
 GET    /api/explore?lang=he&sort=popular&cursor=50   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
+GET    /api/explore/:key            → a post's preview (X2): its newest answer, read only, with `saves`; 404 when nobody saved it, or the key isn't a site's (`url:…`, §4.6)
+GET    /api/explore/:key/thumbnail  image/webp, as a recipe's (?size=small), kept a day: a newer answer can bring another picture
 
 POST   /api/imports                    { type: "link", url } | { type: "text", text }  → 202 import (past the user's daily cap or everyone's, D30, kept for tomorrow, D57: failed with `heldForTomorrow`, for Retry; 409 { existing } when this user has the link, L1)
 POST   /api/imports/screenshots        a form: up to 4 images (10 MB each) as "images"  → 202 import { type: "images", count } (past a cap, kept for tomorrow as a link is, D57)

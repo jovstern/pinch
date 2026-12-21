@@ -1,4 +1,4 @@
-import { ExploreListSchema } from "@pinch/shared";
+import { ExploreListSchema, ExplorePostSchema } from "@pinch/shared";
 import { Binary, ObjectId } from "mongodb";
 import { pino } from "pino";
 import request from "supertest";
@@ -195,4 +195,84 @@ test("each post's newest answer is read in the links index's order", async () =>
 
 test("counting who saved a post reads recipes by its index, not all of them", async () => {
   expect(await explainShelf()).toContain("source.linkKey_1_ownerId_1");
+});
+
+// A post's preview and picture (X2).
+test("a post's preview is its newest answer, read only, with how many saved it", async () => {
+  await post("instagram:A", "Old shakshuka");
+  await post("instagram:A", "Shakshuka", { version: "v2", extractedAt: new Date("2026-12-05") });
+  await save("instagram:A");
+  await save("instagram:A");
+
+  const response = await api.get("/api/explore/instagram%3AA");
+
+  expect(response.status).toBe(200);
+  expect(ExplorePostSchema.parse(response.body)).toEqual({
+    key: "instagram:A",
+    platform: "instagram",
+    title: "Shakshuka",
+    ingredients: [{ name: "eggs" }, { name: "salt" }],
+    steps: ["Cook."],
+    tags: [],
+    language: "en",
+    saves: 2,
+  });
+});
+
+test("a post nobody saved has no preview", async () => {
+  await post("instagram:A", "Nobody kept this");
+
+  expect((await api.get("/api/explore/instagram%3AA")).status).toBe(404);
+});
+
+test("a url: key, or one that can't be a post, has no preview", async () => {
+  await post("url:fb.watch/abc", "Shared by someone");
+  await save("url:fb.watch/abc");
+
+  expect((await api.get(`/api/explore/${encodeURIComponent("url:fb.watch/abc")}`)).status).toBe(
+    404,
+  );
+  expect((await api.get("/api/explore/instagram%3A%24where")).status).toBe(404);
+});
+
+test("a post's picture is its newest answer's, kept a day", async () => {
+  const webp = new Binary(Buffer.from("webp"));
+  const small = new Binary(Buffer.from("small"));
+  await post("instagram:A", "Shakshuka", { thumbnail: { webp, small, width: 400, height: 500 } });
+  await save("instagram:A");
+
+  const picture = await api.get("/api/explore/instagram%3AA/thumbnail").buffer(true);
+  const tile = await api.get("/api/explore/instagram%3AA/thumbnail?size=small").buffer(true);
+
+  expect(picture.status).toBe(200);
+  expect(picture.headers["content-type"]).toBe("image/webp");
+  expect(picture.headers["cache-control"]).toBe("private, max-age=86400");
+  expect(Buffer.from(picture.body as Buffer).toString()).toBe("webp");
+  expect(Buffer.from(tile.body as Buffer).toString()).toBe("small");
+});
+
+test("a post with no picture answers 404 for it", async () => {
+  await post("instagram:A", "Shakshuka");
+  await save("instagram:A");
+
+  expect((await api.get("/api/explore/instagram%3AA/thumbnail")).status).toBe(404);
+});
+
+test("a post's preview reads its newest answer and its savers by their indexes", async () => {
+  const answer = await links
+    .find({ key: "instagram:A" })
+    .sort({ extractedAt: -1, _id: -1 })
+    .limit(1)
+    .explain("executionStats");
+  const savers = await db.command({
+    explain: {
+      distinct: "recipes",
+      key: "ownerId",
+      query: { "source.linkKey": "instagram:A", deletedAt: { $exists: false } },
+    },
+    verbosity: "executionStats",
+  });
+
+  expect(JSON.stringify(answer)).toContain("key_1_extractedAt_-1__id_-1");
+  expect(JSON.stringify(savers)).toContain("source.linkKey_1_ownerId_1");
 });

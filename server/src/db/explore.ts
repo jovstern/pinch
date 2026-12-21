@@ -1,11 +1,15 @@
 import {
   ExploreItemSchema,
+  ExplorePostSchema,
   type ExploreItem,
+  type ExplorePost,
   type ExploreLanguage,
   type ExploreSort,
 } from "@pinch/shared";
 import type { Collection, Document } from "mongodb";
 import type { LinkDocument } from "./links.ts";
+import type { RecipeDocument } from "./recipes.ts";
+import { NOT_DELETED } from "./softDelete.ts";
 
 // All recipes (design §14.1, D61), a page of cards at a time.
 export const EXPLORE_PAGE_SIZE = 50;
@@ -15,6 +19,8 @@ type ExploreRow = Omit<ExploreItem, "thumbnail"> & { width?: number; height?: nu
 
 // A key of the four sites and their post's id (shared/src/linkKey.ts), not a url: one.
 const SITE_KEY = /^(instagram|facebook|youtube|tiktok):/;
+// The same, whole, for a key a request names: a site and an id of letters, digits, _ and -.
+export const POST_KEY = /^(instagram|facebook|youtube|tiktok):[\w-]{1,100}$/;
 
 // Hebrew letters, as recipeLanguage's \p{Script=Hebrew}. A string, in MongoDB's own syntax
 // (PCRE2): a JavaScript regex's \u escapes are refused there.
@@ -106,5 +112,35 @@ export function toExploreItem({ width, height, ...row }: ExploreRow): ExploreIte
   return ExploreItemSchema.parse({
     ...row,
     ...(width !== undefined && height !== undefined && { thumbnail: { width, height } }),
+  });
+}
+
+// A post's newest answer, without its picture (served apart), or none: one that's on the shelf
+// or not, as the caller decides with savesOf.
+export function findNewestAnswer(
+  links: Collection<LinkDocument>,
+  key: string,
+  projection: Document = { "thumbnail.webp": 0, "thumbnail.small": 0 },
+) {
+  return links.findOne({ key }, { sort: { extractedAt: -1, _id: -1 }, projection });
+}
+
+// How many people have a recipe from the post, not deleted (D61): findExplore's count, for one.
+export async function savesOf(recipes: Collection<RecipeDocument>, key: string) {
+  const owners = await recipes.distinct("ownerId", { "source.linkKey": key, ...NOT_DELETED });
+  return owners.length;
+}
+
+// The preview's shape (X2): the answer's draft, read only, with what the card says too.
+export function toExplorePost(link: LinkDocument, saves: number): ExplorePost {
+  const { draft, thumbnail } = link;
+  return ExplorePostSchema.parse({
+    ...draft,
+    key: link.key,
+    platform: link.platform,
+    // As a recipe's (recipeLanguage) and the shelf's: the model's, or by the title's letters.
+    language: draft.language ?? (/\p{Script=Hebrew}/u.test(draft.title) ? "he" : "en"),
+    ...(thumbnail && { thumbnail: { width: thumbnail.width, height: thumbnail.height } }),
+    saves,
   });
 }

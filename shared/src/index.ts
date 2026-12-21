@@ -22,10 +22,12 @@ export {
   ExploreItemSchema,
   ExploreLanguageSchema,
   ExploreListSchema,
+  ExplorePostSchema,
   ExploreSortSchema,
   type ExploreItem,
   type ExploreLanguage,
   type ExploreList,
+  type ExplorePost,
   type ExploreSort,
 } from "./explore.ts";
 export { fieldErrors } from "./fieldErrors.ts";

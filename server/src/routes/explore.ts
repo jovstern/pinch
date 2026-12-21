@@ -1,15 +1,43 @@
-import { ExploreLanguageSchema, ExploreSortSchema, type ExploreList } from "@pinch/shared";
+import {
+  ExploreLanguageSchema,
+  ExploreSortSchema,
+  type ExploreList,
+  type ExplorePost,
+} from "@pinch/shared";
 import { Router } from "express";
-import type { Db } from "mongodb";
+import type { Db, Document } from "mongodb";
 import { z } from "zod";
-import { EXPLORE_PAGE_SIZE, findExplore, toExploreItem } from "../db/explore.ts";
+import {
+  EXPLORE_PAGE_SIZE,
+  findExplore,
+  findNewestAnswer,
+  POST_KEY,
+  savesOf,
+  toExploreItem,
+  toExplorePost,
+} from "../db/explore.ts";
 import { linksCollection } from "../db/links.ts";
-import { parseInput } from "../errors.ts";
+import { recipesCollection } from "../db/recipes.ts";
+import { HttpError, parseInput } from "../errors.ts";
+import { sendThumbnail } from "./thumbnail.ts";
 
 // All recipes (design §14.1, D61): what people saved from public posts, for anyone signed in.
 export function exploreRouter(db: Db) {
   const router = Router();
   const links = linksCollection(db);
+  const recipes = recipesCollection(db);
+
+  // A post on the shelf, or 404: one nobody saved (or no longer does), a url: key (§4.6, its
+  // link can name who shared it) and a key that can't be one all read as not there.
+  async function postOnShelf(key: string, projection?: Document) {
+    if (!POST_KEY.test(key)) throw postNotFound();
+    const [link, saves] = await Promise.all([
+      findNewestAnswer(links, key, projection),
+      savesOf(recipes, key),
+    ]);
+    if (!link || saves === 0) throw postNotFound();
+    return { link, saves };
+  }
 
   router.get("/", async (req, res) => {
     const { lang, sort, cursor } = parseInput(ExploreQuerySchema, req.query);
@@ -20,7 +48,24 @@ export function exploreRouter(db: Db) {
     res.json({ items: items.map(toExploreItem), nextCursor } satisfies ExploreList);
   });
 
+  // A post's preview (X2, §14.1): its newest answer, read only.
+  router.get("/:key", async (req, res) => {
+    const { link, saves } = await postOnShelf(req.params.key);
+    res.json(toExplorePost(link, saves) satisfies ExplorePost);
+  });
+
+  // Its picture. Kept a day, not for ever: a newer answer can bring another (D61).
+  router.get("/:key/thumbnail", async (req, res) => {
+    const { link } = await postOnShelf(req.params.key, { thumbnail: 1 });
+    if (!link.thumbnail) throw postNotFound();
+    sendThumbnail(req, res, link.thumbnail, "private, max-age=86400");
+  });
+
   return router;
+}
+
+function postNotFound() {
+  return new HttpError(404, "post_not_found", "This recipe isn't in All recipes.");
 }
 
 // The cursor is where the page starts in the order (findExplore): a whole number, at most
