@@ -13,6 +13,7 @@ import { EXTRACTION } from "./extraction.ts";
 import type { Google } from "./google.ts";
 import type { Translate } from "./translate.ts";
 import { authRouter } from "./routes/auth.ts";
+import { exploreRouter } from "./routes/explore.ts";
 import { googleRouter } from "./routes/google.ts";
 import { importsRouter } from "./routes/imports.ts";
 import { recipesRouter } from "./routes/recipes.ts";
@@ -142,6 +143,7 @@ export function createApp({
   app.use("/api/auth", authRouter(db, { secureCookies, now, sendEmail, publicUrl }));
   // Health and auth above are open; a user's recipes and imports need a session (§8.3).
   app.use("/api/recipes", requireUser(db, secureCookies), recipesRouter(db, { translate }));
+  app.use("/api/explore", requireUser(db, secureCookies), exploreRouter(db));
   app.use(
     "/api/imports",
     requireUser(db, secureCookies),

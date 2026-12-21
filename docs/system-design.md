@@ -248,7 +248,9 @@ as `url:` plus its host (lower case, without `www.` or `m.`), its path and its q
 hash and the share and tracking parameters (`utm_*`, `igsh`, `si`, `fbclid`, `mibextid`,
 `feature`, `ref`…), the rest sorted: the query may name the post, and merging two posts would
 stop the user pinching the second, while splitting one only costs a Gemini call. Approve copies
-it to the recipe's `source.linkKey`. The key is stored, never sent: the client has no use for it.
+it to the recipe's `source.linkKey`. The key is stored, and sent only by All recipes (D61), and
+there only a site's key (`instagram:…`, `youtube:…`, `facebook:…`, `tiktok:…`): a `url:` key is
+the link itself, less its tracking, and can name who shared it, so such a post isn't on the shelf.
 (It's read with a pattern, not `URL`: `shared/` is plain ES.)
 
 1. **This user has it (L1).** `POST /api/imports` looks first: a recipe of theirs with that key
@@ -441,6 +443,8 @@ Every query that answers imports leaves them out.
 | recipes | `{ ownerId: 1, "source.linkKey": 1 }`, partial: only those that have it | "Already in My recipes" (L1) |
 | imports | `{ ownerId: 1, linkKey: 1 }`, partial: only those that have it | "Already pinching it" (L1) |
 | links | `{ key: 1, version: 1 }` unique | The worker's lookup and upsert (L2) |
+| links | `{ key: 1, extractedAt: -1, _id: -1 }` | All recipes: each post's newest answer (D61) |
+| recipes | `{ "source.linkKey": 1, ownerId: 1 }`, partial: only those that have it | All recipes: who saved each post (D61) |
 | users | `{ email: 1 }` unique; `{ googleId: 1 }` unique, sparse | Sign-in (M9) |
 | sessions | `{ tokenHash: 1 }` unique; `{ expiresAt: 1 }` TTL | Every request's user; old sessions go (M9) |
 | loginAttempts | `{ expiresAt: 1 }` TTL (found by `_id`, so no other index) | Old minutes' counts go (M9) |
@@ -528,6 +532,8 @@ DELETE /api/recipes/:id                kept an hour, to undo (D27) → 204
 POST   /api/recipes/:id/restore        Undo of a delete → 200 recipe (404 once it's gone for good)
 GET    /api/recipes/:id/similar        → { items }: up to 4 of the user's other recipes like it (D51)
 GET    /api/recipes/:id/thumbnail      image/webp (?size=small: the 160 × 200 tile, §5)
+
+GET    /api/explore?lang=he&sort=popular&cursor=50   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
 
 POST   /api/imports                    { type: "link", url } | { type: "text", text }  → 202 import (past the user's daily cap or everyone's, D30, kept for tomorrow, D57: failed with `heldForTomorrow`, for Retry; 409 { existing } when this user has the link, L1)
 POST   /api/imports/screenshots        a form: up to 4 images (10 MB each) as "images"  → 202 import { type: "images", count } (past a cap, kept for tomorrow as a link is, D57)
@@ -871,6 +877,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | D58 | **Other pictures to choose from** (the user, 2026-12-05): the cover (the post's own picture, §5) stays the default; a draft also offers up to 5 others. For a video, Gemini names, in the same call as the recipe (`pictureMoments`, not part of the draft), 8 moments as M:SS (so that 5 are left after the filter: six to choose from with the cover, the user's call; asked for seconds, it once wrote 2:48 as 2.48, so the code reads M:SS, `secondsOf`) that would make the best picture of the finished dish, best first; the worker keeps those inside the video, none within 2 s of a better one, 5 at most (`pictureMoments`), and grabs each frame with ffmpeg: from the downloaded file (Instagram, Facebook, TikTok), or from YouTube's stream, not downloaded (`yt-dlp --get-url`, video only, 720p at most). Screenshots offer the photos after the first. Made small as the cover (`shrink`), stored on the import (`pictures`, served by place); never fail an import (a frame, or a stream, that can't be had is left out). A draft from the shared cache (§4.6) has none. The review shows them small, under the picture (I2): "Other pictures", a muted line, then the cover and the others as 44 px toggle buttons, each the server's small tile (aria-pressed, in a named group, named by their place in the row: "The post's picture", then "Picture 2"…), the one chosen ringed inside (so the focus ring outside still shows) and shown above; the cover is chosen until another is pressed (without a cover none is, and pressing the chosen one again takes it off); a translation keeps the choice, and another draft opened from the review (its ready toast) starts on its own cover (the page is keyed by the draft); not on paper. Save sends it (`picture`); approve takes the one chosen | The check (2026-12-05, 6 real videos): about two thirds of the frames were good pictures of the dish, every video had one; Gemini named moments past a video's end (91 s video, 107 s) and three within a tenth of a second, hence the filter; a frame takes 0.1–1 s, so five add a few seconds; the worker on two real videos: 4 of 4 and 3 of 3 made, in 1–2 s | Gemini choosing among the cover alone (nothing to choose); a second call for the moments (5–34 s more); downloading YouTube videos (the stream is enough for a frame); the pictures in the shared cache (5 more pictures a post, for drafts that rarely need them) |
 | D59 | **TikTok links** (the user, 2026-12-07): a TikTok video is read as Instagram's and Facebook's are (a `yt-dlp` download, Gemini, frames for the other pictures); `www.tiktok.com/@…/video/ID`, also at `m.` or with no `www.` (given to `yt-dlp` at `www.`, the only place it reads them), and the app's `vm.`/`vt.` short links (keyed by the link, as `fb.watch`: their video is known only once followed). Only a video (`/@author/video/ID`) or a short link (`vm.`, `vt.`, `/t/`) is taken: a photo post is refused with "upload screenshots instead" (also when a short link leads to one, found as `yt-dlp` fails on it), and a profile, a live or any other page as another site's link. TikTok's "IP address is blocked" is retried later as a block (§15.6), though it may be one post closed to the region: only a delay if so. The image has `curl_cffi`, pinned, so `yt-dlp` passes as a browser: the spike (K0) showed TikTok answers anything else with a JS challenge it can only solve as one, from Fly's address too (not a block: with it, all 5 test links downloaded there in 5–6 s) | Recipes are on TikTok as much as on reels; the spike measured before building, as S0 did; nothing new in the pipeline | Gemini reading TikTok's URL itself (it reads only YouTube's); the single-file `yt-dlp_linux`, which bundles `curl_cffi` but unpacks itself on every run (S0); refusing `m.` links |
 | D60 | **YouTube's info from its Data API when `yt-dlp` is refused** (the user, 2026-12-21): from Fly, YouTube answers every `yt-dlp` read with "Sign in to confirm you're not a bot". That message is a refusal (`isBlocked`, B1), and for a YouTube link the worker then reads the video's length, caption and largest picture from the YouTube Data API (`videos.list`, `part=snippet,contentDetails`, 1 unit of the key's 10,000 a day; `YOUTUBE_API_KEY`, a secret) and Gemini watches it from its link as before. The 5-minute rule still applies, by the API's ISO 8601 length. No stream, so no other pictures (D58) for such a video. Without the key, for a link that names no video (a channel's), or when the API answers 403 or 429 (its quota, or the key), it fails as refused: retried after 5 and 15 minutes, with `messages.blocked` | Gemini needs only the link; `yt-dlp` gave the length, the caption and the picture, all of which the API gives from any address, free. All YouTube links work again, `watch?v=` ones too | §15.6's (b) (Shorts to Gemini alone, `watch` links failed: most recipe videos are `watch`); a residential proxy (monthly cost); YouTube cookies (an account at risk) |
+| D61 | **All recipes is the shared links cache** (the user, 2026-12-21; §14.1): the public posts someone saved, one card per post from its newest answer, Popular (how many people have it, not deleted) or Newest (last saved), the page's language by default; posts pinched before it included; a card opens a preview whose Pinch it is an ordinary pinch of the post (L1, L2) | The cache already holds one anonymous answer per public post and the privacy page already calls it shared, so users' own recipes stay private and nothing new is collected; copying through the import reuses the review and the save; counting from `recipes` has nothing to keep in step | Recipes their owners share (a switch, moderation, and an empty shelf at first); a stored count per post (updates on approve, delete, restore and account deletion); copying straight into My recipes (a second way to save) |
 
 ## 11. Risks
 
@@ -879,6 +886,7 @@ the browser's console). Another user's recipe or import is a 404, as before. The
 | Instagram/Facebook/TikTok block `yt-dlp` | The spike first; fallback to text or screenshots; keep `yt-dlp` updated |
 | Gemini invents ingredients or quantities | The caption as a second source (D15); draft review; Zod validation; a prompt that allows "unknown" |
 | Nutrition numbers are wrong | Shown as "≈ estimate" |
+| All recipes reads every shared answer on each page (D61) | Fine for hundreds or a few thousand posts; past that, a stored count per post, or the pictures moved out of `links` |
 | The estimate isn't redone when servings or ingredients are edited: it's Gemini's, for the draft as it came | Shown as "≈ estimate"; a nutrition database later (D14) |
 | Gemini cost or rate limits | Daily cap per user; 2 jobs at a time; videos ≤ 5 min |
 | Long or non-recipe videos | Length check before download (right after it when the platform doesn't report a length); "not a recipe" failure |
@@ -1072,27 +1080,48 @@ in from the left, and ← goes to the next step. What a user or a post wrote kee
 in and Sign up have a quiet switch under the card, the other language named in itself ("עברית" in
 English, "English" in Hebrew), which reloads the page in it.
 
-### 14.1 All recipes (after v1)
+### 14.1 All recipes (X1–X5, D61)
 
-The third tab, **All recipes** (`/explore`), will be the recipes saved across Pinch, ranked, for
-a user to copy into My recipes. Until then it opens a Coming soon page: an empty state (a globe,
-"Coming soon", "All the recipes people save on Pinch, the best first, to copy into My recipes.", no
-button), its own
-lazy chunk. The address names the page's job rather than the tab's label, which may change, as
-New recipe became Add recipe (D24). The tabs go from the user's own work outward: Add recipe,
-My recipes, All recipes.
+The third tab, **All recipes** (`/explore`), is the recipes people saved from public posts,
+ranked, for a user to copy into My recipes. The address names the page's job rather than the
+tab's label, which may change, as New recipe became Add recipe (D24). The tabs go from the
+user's own work outward: Add recipe, My recipes, All recipes. Until X3 it opens a Coming soon
+page (a globe, "Coming soon", its own lazy chunk).
 
-- **Why it waits:** a ranked shelf needs many recipes from many users first; with a handful it
-  would be empty or one user's.
-- **Open questions:** where its recipes come from (the shared links cache, D28, which already
-  holds one answer per post; or only recipes their owners chose to share); what a copy keeps (a
-  link back, the original's later edits or not); the ranking's signals (copies, cooks, saves,
-  recency) and how they resist gaming; whether hand-written recipes can be shared; moderation
-  and reporting; credit to the post's creator, and copyright in a recipe's words; the post's
-  picture (the right to show it, and hosting it for everyone); filtering by language; one entry
-  per post (dedupe by `linkKey`, §4.6); what happens when an owner deletes a recipe or their
-  account; whether an owner's edits change what others see or the shared answer stays as it was
-  read; and the API and indexes a ranked, searchable list needs.
+The user's calls (2026-12-21), D61:
+
+- **Where its recipes come from: the shared `links` cache (§4.6).** One answer per public post,
+  with its picture and no owner, already shared and said so on the privacy page. A user's own
+  recipes stay private: pasted text, photos and recipes written by hand never appear. Only
+  posts someone saved are on the shelf (a recipe, not deleted, with that `source.linkKey`):
+  a draft nobody kept isn't. Posts pinched before All recipes are on it too: the cache never
+  said who pinched them.
+- **One card per post,** from its newest answer (a post read again under a newer prompt has a
+  version more, §4.6).
+- **Popular** (the default) is how many people have a recipe from the post, each once however
+  many copies, not deleted; then the last saved. **Newest** is the last saved first. Both are
+  worked out from `recipes` on every request (`findExplore`), so a delete or a restore counts at
+  once and there's no counter to keep in step. L1 already stops one user counting twice. The
+  cost: every page reads every answer, pictures and all, and counts every post's savers before
+  it cuts the page; fine for hundreds or a few thousand posts (§11). A page is an offset into
+  that order, as the order is worked out (at most 10,000 in): a save between two pages can move
+  a post across the cut, so the client drops a card it already has.
+- **Only a site's key:** a post keyed `url:…` (a share link with no id we read, §4.6) isn't on
+  the shelf: its key is the link, which can name who shared it.
+- **Language:** the page's by default, with All languages. An answer's language is the
+  model's (D56), or for one from before it, Hebrew by its title's letters, else English.
+- **A card opens a preview** (`/explore/:key`, X2 and X4): the picture, ingredients and steps,
+  read only, with a link that credits the original post. Its **Pinch it** posts the post's
+  link to `POST /api/imports`, so L1 says when the user has it, L2 makes the draft ready at
+  once and free, and the user reviews and saves it as any draft: no new save. The link is
+  rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted.
+- **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.
+- **The privacy page** says the shared recipes are shown in All recipes, with how many saved
+  each, from X1 (merges deploy, so the API is live before the page).
+
+Slices: **X1** `GET /api/explore` and its indexes; **X2** a post's preview and picture
+(`GET /api/explore/:key`, `…/thumbnail`); **X3** the grid page; **X4** the preview page and
+Pinch it; **X5** e2e and the demo. Search and filters come after.
 
 ## 15. Running in production (M11, D31–D38)
 

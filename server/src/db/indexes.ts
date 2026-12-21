@@ -33,6 +33,11 @@ export async function createIndexes(db: Db) {
       key: { ownerId: 1, "source.linkKey": 1 },
       partialFilterExpression: { "source.linkKey": { $exists: true } },
     },
+    // All recipes counts who saved each post, whoever they are (findExplore, D61).
+    {
+      key: { "source.linkKey": 1, ownerId: 1 },
+      partialFilterExpression: { "source.linkKey": { $exists: true } },
+    },
     deletedTtl,
   ]);
   await importsCollection(db).createIndexes([
@@ -59,7 +64,11 @@ export async function createIndexes(db: Db) {
   ]);
   // The shared answers (design §4.6): the worker's lookup and upsert, and the API's free-hit check.
   // Unique, so two workers saving the same post at once leave one.
-  await linksCollection(db).createIndexes([{ key: { key: 1, version: 1 }, unique: true }]);
+  await linksCollection(db).createIndexes([
+    { key: { key: 1, version: 1 }, unique: true },
+    // All recipes reads each post's newest answer (findExplore, D61).
+    { key: { key: 1, extractedAt: -1, _id: -1 } },
+  ]);
   await usersCollection(db).createIndexes([
     // Login finds the account by its email; unique, so one account per email (design §8.3).
     { key: { email: 1 }, unique: true },
