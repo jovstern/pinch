@@ -31,6 +31,9 @@ const ConfigSchema = z.object({
   // key and costs nothing. The key is a secret, so it has no default: it's in .env.
   EXTRACTOR: z.enum(["gemini", "fake"]).default("gemini"),
   GEMINI_API_KEY: z.string().optional(),
+  // The YouTube Data API's, for a YouTube video's length, caption and picture when YouTube
+  // refuses yt-dlp (D60). A secret, so no default; without it such a video fails as refused.
+  YOUTUBE_API_KEY: z.string().min(1).optional(),
   // Google sign-in (design §8.3): off unless both are set, in .env, by the user. Secrets, so no
   // defaults.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),

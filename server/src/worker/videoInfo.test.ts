@@ -20,6 +20,8 @@ test("a site refusing Pinch is told from a post that can't be read", () => {
     "Command failed: yt-dlp …\nERROR: [Instagram] DgfFFbqtt0f: Unable to download webpage: HTTP Error 429: Too Many Requests",
     "ERROR: [Instagram] Df5AuDgKFBN: Requested content is not available, rate-limit reached or login required",
     "ERROR: [TikTok] 7460496337373596970: Your IP address is blocked from accessing this post",
+    // YouTube's bot check, from Fly (2026-12-21), with its curly apostrophe.
+    "ERROR: [youtube] VwXJ52BCx84: Sign in to confirm you’re not a bot. This helps protect our community.",
   ];
   for (const message of refused) expect(isBlocked(new Error(message))).toBe(true);
   expect(isBlocked(new Error("ERROR: [Instagram] x: This content isn't available"))).toBe(false);

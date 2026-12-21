@@ -27,6 +27,7 @@ if (config.EXTRACTOR === "gemini") {
   // A timeout on every request, as each call gives its own: the upload's are bound only by this.
   extract = geminiExtract(
     new GoogleGenAI({ apiKey: config.GEMINI_API_KEY, httpOptions: { timeout: 120_000 } }),
+    config.YOUTUBE_API_KEY,
   );
 }
 

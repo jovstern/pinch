@@ -1,5 +1,5 @@
 import { FileState, GoogleGenAI, type File, type PartUnion } from "@google/genai";
-import { MAX_UNCERTAIN, messages, RecipeDraftSchema } from "@pinch/shared";
+import { linkKey, MAX_UNCERTAIN, messages, RecipeDraftSchema } from "@pinch/shared";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,8 +10,15 @@ import { z } from "zod";
 import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { makeThumbnail, shrink } from "./thumbnail.ts";
 import { grabFrames, pictureMoments, secondsOf } from "./frames.ts";
-import { downloadVideo, measureSeconds, readVideoInfo, videoStreamUrl } from "./videoInfo.ts";
-import { NoRetryError, type Attempt, type Extract } from "./workLoop.ts";
+import {
+  downloadVideo,
+  measureSeconds,
+  readVideoInfo,
+  videoStreamUrl,
+  type VideoInfo,
+} from "./videoInfo.ts";
+import { BlockedError, NoRetryError, type Attempt, type Extract } from "./workLoop.ts";
+import { readYouTubeInfo } from "./youtubeInfo.ts";
 
 // The current Gemini Flash model, the one the spike was run with (design §9, M0).
 export const GEMINI_MODEL = "gemini-3.5-flash";
@@ -92,7 +99,9 @@ export const GEMINI_VERSION = createHash("sha256")
 
 // The one place that knows about Gemini (§9): the worker hands it an import's input and gets a
 // draft back, which it checks with Zod as it would any other.
-export function geminiExtract(ai: GoogleGenAI): Extract {
+// youtubeApiKey: the YouTube Data API's, for when YouTube refuses yt-dlp (D60); without it, such
+// a video fails as any refused link.
+export function geminiExtract(ai: GoogleGenAI, youtubeApiKey?: string): Extract {
   return async (input, signal, attempt) => {
     const { setStep, setThumbnail, setPictures, log } = attempt;
     // Pasted text: there's no video, so only the text (§4.1).
@@ -135,7 +144,23 @@ export function geminiExtract(ai: GoogleGenAI): Extract {
     if (input.platform !== "youtube") {
       return fromDownload(ai, input.url, signal, attempt);
     }
-    const { seconds, caption, thumbnailUrl } = await readVideoInfo(input.url, signal);
+    // YouTube refuses yt-dlp from a datacenter (D60): then the Data API says what it would have,
+    // and there's no stream for the other pictures.
+    let info: VideoInfo;
+    let fromApi = false;
+    try {
+      info = await readVideoInfo(input.url, signal);
+    } catch (error) {
+      // Only for a link that names a video (youtube:ID): a channel's or a playlist's is url:….
+      const key = linkKey(input.url);
+      if (!(error instanceof BlockedError && youtubeApiKey && key.startsWith("youtube:"))) {
+        throw error;
+      }
+      log.info("youtube refused yt-dlp: its info from the Data API");
+      info = await readYouTubeInfo(key.slice("youtube:".length), youtubeApiKey, signal);
+      fromApi = true;
+    }
+    const { seconds, caption, thumbnailUrl } = info;
     if (seconds !== undefined && seconds > MAX_VIDEO_SECONDS) {
       throw new NoRetryError(messages.tooLong);
     }
@@ -150,7 +175,7 @@ export function geminiExtract(ai: GoogleGenAI): Extract {
     );
     // Its frames from its stream, not downloaded (D58); without a stream, none.
     const moments = pictureMoments(momentsOf(answer), seconds);
-    if (moments.length > 0) {
+    if (moments.length > 0 && !fromApi) {
       const stream = await videoStreamUrl(input.url, signal).catch(() => undefined);
       if (stream) await keepPictures(stream, moments, signal, attempt);
     }
