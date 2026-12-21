@@ -346,7 +346,8 @@ which it needs.
 - [x] X1 All recipes, the API (D61, §14.1): `GET /api/explore`, the posts people saved from the
       shared links cache, one card per post (a site's key only), Popular or Newest, by
       language, 50 a page; two indexes; the privacy page says so
-- [ ] X2 A post's preview and picture: `GET /api/explore/:key`, `…/thumbnail`
+- [x] X2 A post's preview and picture: `GET /api/explore/:key` (its newest answer, read only,
+      with `saves`) and `…/thumbnail` (kept a day); 404 for a post nobody saved or a `url:` key
 - [ ] X3 All recipes, the grid page, in place of Coming soon
 - [ ] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`)
 - [ ] X5 e2e and the demo
