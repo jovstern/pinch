@@ -52,7 +52,14 @@ test("a post's preview shows what Pinch read from it, read only", async () => {
   expect(screen.getByRole("list", { name: "Ingredients" })).toHaveTextContent("4 eggs");
   expect(screen.getByRole("list", { name: "Steps" })).toHaveTextContent("Crack in the eggs.");
   expect(screen.getByText(/Serves 2 · 3 saved/)).toBeInTheDocument();
-  expect(document.title).toBe("⁨Shakshuka⁩ · Pinch");
+});
+
+test("a post's preview is titled by the post", async () => {
+  stubApi();
+  renderApp("/explore/instagram%3AABC");
+
+  await screen.findByRole("heading", { level: 1, name: "Shakshuka" });
+  expect(document.title).toBe("\u2068Shakshuka\u2069 · Pinch");
 });
 
 test("a post's preview credits the post, a click away", async () => {
@@ -65,7 +72,7 @@ test("a post's preview credits the post, a click away", async () => {
   );
 });
 
-test("a post's preview is under All recipes: its crumb and its tab", async () => {
+test("a post's preview's crumb leads back to All recipes", async () => {
   stubApi();
   renderApp("/explore/instagram%3AABC");
 
@@ -74,10 +81,17 @@ test("a post's preview is under All recipes: its crumb and its tab", async () =>
     "href",
     "/explore",
   );
-  expect(screen.getAllByRole("link", { name: "All recipes" })[0]).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+});
+
+test("on a post's preview, All recipes' tab stays selected", async () => {
+  stubApi();
+  renderApp("/explore/instagram%3AABC");
+
+  await screen.findByRole("heading", { level: 1, name: "Shakshuka" });
+  const tab = screen
+    .getAllByRole("link", { name: "All recipes" })
+    .find((link) => link.closest("header"));
+  expect(tab).toHaveAttribute("aria-current", "page");
 });
 
 test("Pinch it sends the post's link as Add recipe does, and says it's pinching", async () => {
@@ -119,6 +133,23 @@ test("Pinch it that doesn't go says so under the button", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't send this. Try again.");
+});
+
+test("Pinch it past the day's cap says so quietly, not as an error", async () => {
+  stubApi(() =>
+    Response.json(
+      { error: { code: "daily_limit", message: "You've pinched 20 recipes today." } },
+      { status: 429 },
+    ),
+  );
+  renderApp("/explore/instagram%3AABC");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "You've pinched 20 recipes today. Try again tomorrow.",
+  );
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("a post nobody has any more is Not found", async () => {

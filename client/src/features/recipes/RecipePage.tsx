@@ -15,9 +15,8 @@ import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { sendJson } from "../../lib/api.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
-import { ingredientLine } from "./ingredientLine.ts";
+import { IngredientList } from "./IngredientList.tsx";
 import { recipeDetails } from "./recipeDetails.ts";
-import { keepRangesTogether } from "./ranges.ts";
 import { LazyRecipeMenu } from "./LazyRecipeMenu.tsx";
 import { RecipeLoadError } from "./RecipeLoadError.tsx";
 import { RecipeSkeleton } from "./RecipeSkeleton.tsx";
@@ -25,6 +24,7 @@ import { RecipeSource } from "./RecipeSource.tsx";
 import { scaleIngredients } from "./scaleQuantity.ts";
 import { ServingsPicker } from "./ServingsPicker.tsx";
 import { SimilarRecipes } from "./SimilarRecipes.tsx";
+import { StepList } from "./StepList.tsx";
 import { useScale } from "./useScale.ts";
 import {
   filterParams,
@@ -197,43 +197,14 @@ export function RecipePage() {
             {t("recipe.ingredients")}
           </h2>
           <ServingsPicker servings={recipe.servings} value={scale.chosen} onChange={scale.choose} />
-          <ul
-            aria-labelledby="ingredients"
-            dir="auto"
-            lang={contentLang(ingredients.map(ingredientLine).join(" "))}
-            className="mt-3 grid w-fit gap-2"
-          >
-            {ingredients.map((ingredient, index) => (
-              // Ingredients have no id; their order is their identity within the recipe.
-              <li key={index}>
-                {ingredientLine(ingredient)}
-                {ingredient.note && (
-                  <span className="text-muted-foreground">, {ingredient.note}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <IngredientList ingredients={ingredients} labelledBy="ingredients" />
         </section>
 
         <section className="mt-8 lg:mt-0">
           <h2 id="steps" className="text-xl font-semibold">
             {t("recipe.steps")}
           </h2>
-          {/* dir="auto" on the list (a recipe's steps are in one language): a Hebrew recipe's
-              numbers sit on the right, with room for them (ps: padding on the side the text
-              starts), and w-fit keeps the list under its heading, at the page's start edge. */}
-          <ol
-            aria-labelledby="steps"
-            dir="auto"
-            lang={contentLang(recipe.steps.join(" "))}
-            className="mt-3 grid w-fit max-w-prose list-decimal gap-3 ps-6"
-          >
-            {recipe.steps.map((step, index) => (
-              <li key={index} className="ps-1 text-pretty">
-                {keepRangesTogether(step)}
-              </li>
-            ))}
-          </ol>
+          <StepList steps={recipe.steps} labelledBy="steps" />
         </section>
       </div>
 

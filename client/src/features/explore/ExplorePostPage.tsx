@@ -14,12 +14,12 @@ import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { cancelImport, importListQuery, limitNote } from "../imports/importQueries.ts";
 import { useShowExisting } from "../imports/useShowExisting.ts";
-import { ingredientLine } from "../recipes/ingredientLine.ts";
-import { keepRangesTogether } from "../recipes/ranges.ts";
+import { IngredientList } from "../recipes/IngredientList.tsx";
 import { recipeDetails } from "../recipes/recipeDetails.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
 import { RecipeSkeleton } from "../recipes/RecipeSkeleton.tsx";
 import { RecipeSource } from "../recipes/RecipeSource.tsx";
+import { StepList } from "../recipes/StepList.tsx";
 import { explorePostQuery, postPath } from "./exploreQueries.ts";
 
 // A post's preview, at /explore/:key (design §14.1, D61): what Pinch read from it, read only, as a
@@ -55,9 +55,10 @@ export function ExplorePostPage() {
   if (status === "pending") return <RecipeSkeleton />;
 
   const details = [recipeDetails(post), t("explore.savedBy", { count: post.saves })].join(" · ");
-  // What the send's failure says under the button: the day's cap, or that it didn't go. Not a
-  // link already had: that's a toast pointing to it.
-  const failed = pinch.error && !duplicateOf(pinch.error);
+  // Under the button, as under Add recipe's box (design §14): past the day's cap a quiet note,
+  // not an error; any other failure an alert. Not a link already had: a toast points to it.
+  const limit = limitNote(pinch.error);
+  const failed = pinch.error && !limit && !duplicateOf(pinch.error);
   return (
     <article>
       <title>{`${isolate(post.title)} · Pinch`}</title>
@@ -113,9 +114,14 @@ export function ExplorePostPage() {
             </Button>
             {failed && (
               <p role="alert" className="mt-2 text-sm text-danger">
-                {limitNote(pinch.error) ?? t("imports.couldntSend")}
+                {t("imports.couldntSend")}
               </p>
             )}
+            {/* Always on the page, empty until then: a live region must be there before its
+                text, or screen readers may miss it (as ImportForm's). */}
+            <p role="status" className="text-sm text-text-muted not-empty:mt-2">
+              {limit}
+            </p>
           </div>
         </div>
       </div>
@@ -126,39 +132,13 @@ export function ExplorePostPage() {
           <h2 id="ingredients" className="text-xl font-semibold">
             {t("recipe.ingredients")}
           </h2>
-          <ul
-            aria-labelledby="ingredients"
-            dir="auto"
-            lang={contentLang(post.ingredients.map(ingredientLine).join(" "))}
-            className="mt-3 grid w-fit gap-2"
-          >
-            {post.ingredients.map((ingredient, index) => (
-              // Ingredients have no id; their order is their identity within the recipe.
-              <li key={index}>
-                {ingredientLine(ingredient)}
-                {ingredient.note && (
-                  <span className="text-muted-foreground">, {ingredient.note}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <IngredientList ingredients={post.ingredients} labelledBy="ingredients" />
         </section>
         <section className="mt-8 lg:mt-0">
           <h2 id="steps" className="text-xl font-semibold">
             {t("recipe.steps")}
           </h2>
-          <ol
-            aria-labelledby="steps"
-            dir="auto"
-            lang={contentLang(post.steps.join(" "))}
-            className="mt-3 grid w-fit max-w-prose list-decimal gap-3 ps-6"
-          >
-            {post.steps.map((step, index) => (
-              <li key={index} className="ps-1 text-pretty">
-                {keepRangesTogether(step)}
-              </li>
-            ))}
-          </ol>
+          <StepList steps={post.steps} labelledBy="steps" />
         </section>
       </div>
     </article>
