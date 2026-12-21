@@ -18,6 +18,16 @@ export {
   type ResetInput,
   type SignupInput,
 } from "./auth.ts";
+export {
+  ExploreItemSchema,
+  ExploreLanguageSchema,
+  ExploreListSchema,
+  ExploreSortSchema,
+  type ExploreItem,
+  type ExploreLanguage,
+  type ExploreList,
+  type ExploreSort,
+} from "./explore.ts";
 export { fieldErrors } from "./fieldErrors.ts";
 export { HealthSchema, type Health } from "./health.ts";
 export {

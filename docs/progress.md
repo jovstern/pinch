@@ -343,6 +343,13 @@ which it needs.
 - [x] Y2 YouTube from Fly (D60): YouTube's "confirm you're not a bot" is a refusal, and a
       refused YouTube video's length, caption and picture come from the YouTube Data API
       (`YOUTUBE_API_KEY`); Gemini watches it from its link as before
+- [x] X1 All recipes, the API (D61, §14.1): `GET /api/explore`, the posts people saved from the
+      shared links cache, one card per post, Popular or Newest, by language, 50 a page; two
+      indexes
+- [ ] X2 A post's preview and picture: `GET /api/explore/:key`, `…/thumbnail`
+- [ ] X3 All recipes, the grid page, in place of Coming soon
+- [ ] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`)
+- [ ] X5 The privacy text (shown in All recipes), e2e and the demo
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
