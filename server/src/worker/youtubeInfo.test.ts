@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { BlockedError } from "./workLoop.ts";
 import { isoSeconds, readYouTubeInfo } from "./youtubeInfo.ts";
 
 afterEach(() => {
@@ -36,12 +37,22 @@ test("a video's length, caption and largest picture are read from one videos.lis
   expect(url.searchParams.get("part")).toBe("snippet,contentDetails");
 });
 
-test("a video the API doesn't know, or an error from it, fails the read", async () => {
+test("a video the API doesn't know fails the read", async () => {
   videos([]);
-  await expect(readYouTubeInfo("gone", "key", noDeadline)).rejects.toThrow("doesn't know");
 
+  await expect(readYouTubeInfo("gone", "key", noDeadline)).rejects.toThrow("doesn't know");
+});
+
+test("the API's quota or key refused is a refusal, retried later", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 403 }));
-  await expect(readYouTubeInfo("abc123", "key", noDeadline)).rejects.toThrow("answered 403");
+
+  await expect(readYouTubeInfo("abc123", "key", noDeadline)).rejects.toBeInstanceOf(BlockedError);
+});
+
+test("another error from the API fails the read as any error", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 500 }));
+
+  await expect(readYouTubeInfo("abc123", "key", noDeadline)).rejects.toThrow("answered 500");
 });
 
 test("ISO 8601 lengths are read in seconds, anything else as unknown", () => {

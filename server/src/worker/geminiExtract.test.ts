@@ -197,14 +197,25 @@ const refused = new BlockedError("the site refused Pinch");
 
 test("a YouTube video yt-dlp is refused is read from the Data API, then sent to Gemini without frames", async () => {
   vi.mocked(readVideoInfo).mockRejectedValue(refused);
-  vi.mocked(readYouTubeInfo).mockResolvedValue({ seconds: 60, caption: "3 eggs" });
+  vi.mocked(readYouTubeInfo).mockResolvedValue({
+    seconds: 60,
+    caption: "3 eggs",
+    thumbnailUrl: "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
+  });
+  vi.mocked(makeThumbnail).mockResolvedValue(thumbnail);
+  const setThumbnail = vi.fn(() => Promise.resolve());
   const generate = vi
     .spyOn(ai.models, "generateContent")
     .mockResolvedValue(answer(JSON.stringify({ ...recipe, pictureMoments: ["0:10", "0:30"] })));
 
-  await geminiExtract(ai, "youtube-key")(youtube, noDeadline, quiet);
+  await geminiExtract(ai, "youtube-key")(youtube, noDeadline, { ...quiet, setThumbnail });
 
   expect(readYouTubeInfo).toHaveBeenCalledWith("abc123", "youtube-key", noDeadline);
+  expect(makeThumbnail).toHaveBeenCalledWith(
+    "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
+    noDeadline,
+  );
+  expect(setThumbnail).toHaveBeenCalledWith(thumbnail);
   expect(JSON.stringify(generate.mock.calls[0]?.[0].contents)).toContain("3 eggs");
   expect(videoStreamUrl).not.toHaveBeenCalled();
 });
@@ -224,6 +235,14 @@ test("without the Data API's key, a refused YouTube video fails as refused", asy
   vi.mocked(readVideoInfo).mockRejectedValue(refused);
 
   await expect(extract(youtube, noDeadline, quiet)).rejects.toBe(refused);
+  expect(readYouTubeInfo).not.toHaveBeenCalled();
+});
+
+test("a refused YouTube link that names no video, as a channel's, fails as refused", async () => {
+  vi.mocked(readVideoInfo).mockRejectedValue(refused);
+  const channel = { ...youtube, url: "https://www.youtube.com/@chef" };
+
+  await expect(geminiExtract(ai, "youtube-key")(channel, noDeadline, quiet)).rejects.toBe(refused);
   expect(readYouTubeInfo).not.toHaveBeenCalled();
 });
 

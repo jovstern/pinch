@@ -146,15 +146,18 @@ export function geminiExtract(ai: GoogleGenAI, youtubeApiKey?: string): Extract 
     }
     // YouTube refuses yt-dlp from a datacenter (D60): then the Data API says what it would have,
     // and there's no stream for the other pictures.
-    const videoId = linkKey(input.url).replace(/^youtube:/, "");
     let info: VideoInfo;
     let fromApi = false;
     try {
       info = await readVideoInfo(input.url, signal);
     } catch (error) {
-      if (!(error instanceof BlockedError && youtubeApiKey)) throw error;
+      // Only for a link that names a video (youtube:ID): a channel's or a playlist's is url:….
+      const key = linkKey(input.url);
+      if (!(error instanceof BlockedError && youtubeApiKey && key.startsWith("youtube:"))) {
+        throw error;
+      }
       log.info("youtube refused yt-dlp: its info from the Data API");
-      info = await readYouTubeInfo(videoId, youtubeApiKey, signal);
+      info = await readYouTubeInfo(key.slice("youtube:".length), youtubeApiKey, signal);
       fromApi = true;
     }
     const { seconds, caption, thumbnailUrl } = info;

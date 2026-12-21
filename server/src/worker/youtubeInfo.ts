@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { VideoInfo } from "./videoInfo.ts";
+import { BlockedError } from "./workLoop.ts";
 
 // From a datacenter YouTube refuses yt-dlp ("confirm you're not a bot", design §15.6, D60), so
 // a YouTube video's length, caption and picture come from the YouTube Data API instead: one
@@ -40,7 +41,11 @@ export async function readYouTubeInfo(
   const response = await fetch(`${API}?${query.toString()}`, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
   });
-  // The key never reaches the log: only the status.
+  // The key never reaches the log: only the status. 403 and 429 are the API refusing too (its
+  // daily quota, or the key): retried later and told as refused, as yt-dlp's (D60).
+  if (response.status === 403 || response.status === 429) {
+    throw new BlockedError(`The YouTube Data API answered ${String(response.status)}.`);
+  }
   if (!response.ok) throw new Error(`The YouTube Data API answered ${String(response.status)}.`);
   const [video] = VideosSchema.parse(await response.json()).items;
   // None: the video is private, deleted or never was.
