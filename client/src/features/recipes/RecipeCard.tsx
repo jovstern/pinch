@@ -29,7 +29,7 @@ export function RecipeCard({ recipe, eager, titleAs: Title = "h2" }: RecipeCardP
     // ring a little further out than elsewhere (!: over globals.css), clear of the title.
     <Link
       to={`/recipes/${recipe.id}`}
-      // The page that opens takes the focus on its title (useHeadingFocus): the card goes.
+      // The page that opens takes the focus on its title (useHeadingFocus), as the card is gone.
       state={focusHeading}
       className="group flex flex-col rounded-card focus-visible:outline-offset-4!"
     >

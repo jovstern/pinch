@@ -12,7 +12,8 @@ export const focusHeading = { focusHeading: true };
 // back; and the state stays with the entry, so Back, Forward or a reload onto it focus the heading
 // again, without scrolling (the browser keeps its own scroll there). A page whose heading waits
 // for its data (a recipe, a post's preview, opened from a card) says when it's drawn (drawn):
-// the heading is focused then, once for the entry, so a refetch never pulls the focus back.
+// the heading is focused then. A refetch keeps the data, so drawn stays and never pulls the
+// focus back.
 export function useHeadingFocus(drawn = true) {
   const heading = useRef<HTMLHeadingElement>(null);
   const location = useLocation();
@@ -20,12 +21,8 @@ export function useHeadingFocus(drawn = true) {
   // Typed any by the router: anything may have been pushed with the address.
   const state: unknown = location.state;
   const asked = typeof state === "object" && state !== null && "focusHeading" in state;
-  // The entry whose heading took the focus.
-  const focused = useRef<string | null>(null);
   useEffect(() => {
-    if (!asked || !drawn || focused.current === key || !heading.current) return;
-    heading.current.focus({ preventScroll: true });
-    focused.current = key;
+    if (asked && drawn) heading.current?.focus({ preventScroll: true });
   }, [key, asked, drawn]);
   return heading;
 }

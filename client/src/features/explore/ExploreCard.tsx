@@ -14,7 +14,7 @@ export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean
   return (
     <Link
       to={`/explore/${encodeURIComponent(item.key)}`}
-      // The page that opens takes the focus on its title (useHeadingFocus): the card goes.
+      // The page that opens takes the focus on its title (useHeadingFocus), as the card is gone.
       state={focusHeading}
       className="group flex flex-col rounded-card focus-visible:outline-offset-4!"
     >
