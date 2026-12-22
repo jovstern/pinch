@@ -366,7 +366,7 @@ which it needs.
       title drawn late, once its data is (`useHeadingFocus(drawn)`)
 - [x] F5 The build's brotli copies, sent by the API (the entry 160 kB, against 228); a post's
       picture asks only whether anyone saved it (`isSaved`)
-- [ ] S1 All recipes' Save to My recipes: a post's answer becomes the user's recipe at once
+- [x] S1 All recipes' Save to My recipes: a post's answer becomes the user's recipe at once
       (`POST /api/explore/:key/save`, no review), and a post they have is marked (`myRecipeId`:
       a ✓ on its card, Open in My recipes on its preview) (the user's call, 2026-12-22)
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
