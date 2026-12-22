@@ -6,7 +6,7 @@ import {
   type ExploreLanguage,
   type ExploreSort,
 } from "@pinch/shared";
-import type { Collection, Document } from "mongodb";
+import type { Collection, Document, ObjectId } from "mongodb";
 import type { LinkDocument } from "./links.ts";
 import { languageOf, type RecipeDocument } from "./recipes.ts";
 import { NOT_DELETED } from "./softDelete.ts";
@@ -16,7 +16,11 @@ import { NOT_DELETED } from "./softDelete.ts";
 export const EXPLORE_PAGE_SIZE = 60;
 
 // A post's card as the query answers it, before the API's shape.
-type ExploreRow = Omit<ExploreItem, "thumbnail"> & { width?: number; height?: number };
+type ExploreRow = Omit<ExploreItem, "thumbnail" | "myRecipeId"> & {
+  width?: number;
+  height?: number;
+  myRecipeId?: ObjectId;
+};
 
 // A key of the four sites and their post's id (shared/src/linkKey.ts), not a url: one.
 const SITE_KEY = /^(instagram|facebook|youtube|tiktok):/;
@@ -27,7 +31,13 @@ export const POST_KEY = /^(instagram|facebook|youtube|tiktok):[\w-]{1,100}$/;
 // (PCRE2): a JavaScript regex's \u escapes are refused there.
 const HEBREW = "\\p{Hebrew}";
 
-export type ExploreOptions = { language: ExploreLanguage; sort: ExploreSort; offset: number };
+export type ExploreOptions = {
+  language: ExploreLanguage;
+  sort: ExploreSort;
+  offset: number;
+  // Whose shelf: their own copy of a post marks its card.
+  ownerId: ObjectId;
+};
 
 // The shared answers (links, §4.6) that someone saved: the newest answer of each post, with how
 // many people have a recipe from it that isn't deleted (D61). Worked out on every request, from
@@ -40,7 +50,7 @@ export type ExploreOptions = { language: ExploreLanguage; sort: ExploreSort; off
 // route knows another page follows.
 export function findExplore(
   links: Collection<LinkDocument>,
-  { language, sort, offset }: ExploreOptions,
+  { language, sort, offset, ownerId }: ExploreOptions,
 ) {
   const pipeline: Document[] = [
     // Only a key that is the site and the post's id. A url: key is the link itself, less its
@@ -81,7 +91,8 @@ export function findExplore(
   ];
   if (language !== "all") pipeline.push({ $match: { language } });
   pipeline.push(
-    // The people who saved it, one each however many copies, and when the last one did.
+    // The people who saved it, one each however many copies, when the last one did, and a
+    // recipe of each (the user's own marks the card).
     {
       $lookup: {
         from: "recipes",
@@ -89,12 +100,32 @@ export function findExplore(
         foreignField: "source.linkKey",
         pipeline: [
           { $match: { deletedAt: { $exists: false } } },
-          { $group: { _id: "$ownerId", savedAt: { $max: "$createdAt" } } },
+          {
+            $group: {
+              _id: "$ownerId",
+              savedAt: { $max: "$createdAt" },
+              recipeId: { $first: "$_id" },
+            },
+          },
         ],
         as: "savers",
       },
     },
-    { $set: { saves: { $size: "$savers" }, savedAt: { $max: "$savers.savedAt" } } },
+    {
+      $set: {
+        saves: { $size: "$savers" },
+        savedAt: { $max: "$savers.savedAt" },
+        // Missing when the user isn't among the savers: $first of nothing is no field.
+        myRecipeId: {
+          $first: {
+            $map: {
+              input: { $filter: { input: "$savers", cond: { $eq: ["$$this._id", ownerId] } } },
+              in: "$$this.recipeId",
+            },
+          },
+        },
+      },
+    },
     // Only posts someone kept: a draft nobody saved isn't on the shelf.
     { $match: { saves: { $gt: 0 } } },
     // key breaks ties, so while nothing changes a page never repeats or skips a post.
@@ -109,9 +140,10 @@ export function findExplore(
 }
 
 // The API's shape: the picture's size when there is one (served apart, as a recipe's).
-export function toExploreItem({ width, height, ...row }: ExploreRow): ExploreItem {
+export function toExploreItem({ width, height, myRecipeId, ...row }: ExploreRow): ExploreItem {
   return ExploreItemSchema.parse({
     ...row,
+    myRecipeId: myRecipeId?.toHexString(),
     ...(width !== undefined && height !== undefined && { thumbnail: { width, height } }),
   });
 }
@@ -144,7 +176,11 @@ export async function isSaved(recipes: Collection<RecipeDocument>, key: string) 
 }
 
 // The preview's shape (X2): the answer's draft, read only, with what the card says too.
-export function toExplorePost(link: LinkDocument, saves: number): ExplorePost {
+export function toExplorePost(
+  link: LinkDocument,
+  saves: number,
+  myRecipeId: string | undefined,
+): ExplorePost {
   const { draft, thumbnail } = link;
   return ExplorePostSchema.parse({
     ...draft,
@@ -154,5 +190,6 @@ export function toExplorePost(link: LinkDocument, saves: number): ExplorePost {
     language: languageOf(draft.title, draft.language),
     ...(thumbnail && { thumbnail: { width: thumbnail.width, height: thumbnail.height } }),
     saves,
+    myRecipeId,
   });
 }

@@ -5,7 +5,7 @@ import { toastAlreadyPinching, toastAlreadySaved, toastReady } from "../../lib/t
 import { focusHeading } from "../../lib/useHeadingFocus.ts";
 
 // What the user already has from a link sent again (a 409, design §4.6): a toast that points to
-// it. Add recipe's box and All recipes' Pinch it.
+// it. Add recipe's box and a post's Save to My recipes (All recipes).
 export function useShowExisting() {
   const navigate = useNavigate();
   return (existing: DuplicateLink["existing"]) => {

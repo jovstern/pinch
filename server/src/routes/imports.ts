@@ -8,10 +8,8 @@ import {
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
   messages,
-  RecipeDraftSchema,
   RecipeInputSchema,
   TranslateInputSchema,
-  type DuplicateLink,
   type ImportList,
   type Platform,
 } from "@pinch/shared";
@@ -20,7 +18,6 @@ import multer from "multer";
 import { z } from "zod";
 import { ObjectId, type Binary, type Db, type UpdateFilter } from "mongodb";
 import {
-  findImportOfLink,
   IMPORT_LIFETIME_MS,
   IMPORT_LIST_LIMIT,
   importsCollection,
@@ -29,7 +26,6 @@ import {
 } from "../db/imports.ts";
 import { isCached, linksCollection } from "../db/links.ts";
 import {
-  findRecipeOfLink,
   insertRecipeOnce,
   recipesCollection,
   toRecipe,
@@ -41,6 +37,7 @@ import { countImport, usageCollection } from "../db/usage.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import { readScreenshot } from "../screenshots.ts";
 import { MAX_TRANSLATIONS, switchLanguage, type Translate } from "../translate.ts";
+import { linkPinchedBefore, pinchedBefore } from "./pinchedBefore.ts";
 import { sendThumbnail } from "./thumbnail.ts";
 
 // Imports turn a link, or a post's text, into a draft recipe (design §4). The API only records
@@ -73,7 +70,7 @@ export function importsRouter(
     const key = sent.type === "link" ? linkKey(sent.url) : undefined;
     // Before it's counted: a link the user already has is pointed to, and costs nothing (§4.6).
     if (key) {
-      const existing = await pinchedBefore(req.userId, key);
+      const existing = await pinchedBefore(recipes, imports, req.userId, key);
       if (existing) throw linkPinchedBefore(existing);
     }
     // After the input is checked: one refused as invalid doesn't count. A post anyone pinched
@@ -163,28 +160,6 @@ export function importsRouter(
   async function countOrRefuse(ownerId: ObjectId) {
     const reached = await capReached(ownerId);
     if (reached) throw reached;
-  }
-
-  // What the user already has from this post (§4.6): a recipe first, as that's where it ends up;
-  // else an import of it still in the queue, or ready to review. Not one they deleted, nor a failed
-  // import: pinching again is asking for it again.
-  async function pinchedBefore(ownerId: ObjectId, key: string) {
-    const [recipe] = await findRecipeOfLink(recipes, ownerId, key).toArray();
-    if (recipe) {
-      return { kind: "recipe", id: recipe._id.toHexString(), title: recipe.title } as const;
-    }
-    const [job] = await findImportOfLink(imports, ownerId, key).toArray();
-    // Never a failed one (the query); said again so the type knows.
-    if (!job || job.status === "failed") return undefined;
-    // Read as the API reads any draft (its marks checked), so the count is the queue's.
-    const draft = RecipeDraftSchema.optional().parse(job.draft);
-    return {
-      kind: "import",
-      id: job._id.toHexString(),
-      status: job.status,
-      title: draft?.title,
-      lookAt: draft?.uncertain?.length,
-    } as const;
   }
 
   // Not paged: done imports are deleted and abandoned ones expire, so there are only a few. The
@@ -399,14 +374,6 @@ function parseId(id: string) {
 
 function importNotFailed() {
   return new HttpError(409, "import_not_failed", "Only a failed import can be tried again.");
-}
-
-// 409: the user has this link already (§4.6). Not an error to them: the client shows a toast
-// pointing to what they have.
-function linkPinchedBefore(existing: DuplicateLink["existing"]) {
-  return new HttpError(409, "link_pinched_before", "You've pinched this link before.", {
-    existing,
-  });
 }
 
 // 429: too many for today (design §1).

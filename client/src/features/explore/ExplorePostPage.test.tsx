@@ -1,4 +1,4 @@
-import type { ExplorePost, Import } from "@pinch/shared";
+import type { ExplorePost, Recipe } from "@pinch/shared";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
@@ -20,22 +20,31 @@ const shakshuka: ExplorePost = {
   saves: 3,
 };
 
-const sent: Import = {
-  id: "6650a1b2c3d4e5f600000001",
-  status: "pending",
-  input: { type: "link", url: "https://www.instagram.com/p/ABC/", platform: "instagram" },
-  attempts: 0,
-  stalled: false,
+// The user's copy, as Save answers it.
+const saved: Recipe = {
+  ...shakshuka,
+  id: "6650a1b2c3d4e5f600000009",
+  source: { type: "instagram", url: "https://www.instagram.com/p/ABC/" },
   createdAt: "2026-12-21T10:00:00.000Z",
   updatedAt: "2026-12-21T10:00:00.000Z",
 };
 
-// The preview's GET, what Pinch it's POST answers, and the header's queue and count. Not
-// stubFetch: it answers every /api/imports with the queue, a POST too.
-function stubApi(post: () => Response = () => Response.json(sent, { status: 202 })) {
+// The preview's GET, what Save's POST answers, and the header's queue and count.
+function stubApi(
+  post: () => Response = () => Response.json(saved, { status: 201 }),
+  preview: ExplorePost = shakshuka,
+) {
+  // Once saved, the preview names the copy, as the API's does.
+  let mine = preview.myRecipeId;
   const fetch = vi.fn((path: string, init?: RequestInit) => {
-    if (init?.method === "POST") return Promise.resolve(post());
-    if (path === "/api/explore/instagram%3AABC") return Promise.resolve(Response.json(shakshuka));
+    if (init?.method === "POST") {
+      const answer = post();
+      if (answer.ok) mine = saved.id;
+      return Promise.resolve(answer);
+    }
+    if (path === "/api/explore/instagram%3AABC") {
+      return Promise.resolve(Response.json({ ...preview, myRecipeId: mine }));
+    }
     if (path === "/api/imports") return Promise.resolve(Response.json({ items: [] }));
     if (path === "/api/recipes/count") return Promise.resolve(Response.json({ count: 0 }));
     return Promise.resolve(Response.json({ error: { code: "x", message: "x" } }, { status: 404 }));
@@ -94,62 +103,85 @@ test("on a post's preview, All recipes' tab stays selected", async () => {
   expect(tab).toHaveAttribute("aria-current", "page");
 });
 
-test("Pinch it sends the post's link as Add recipe does, and says it's pinching", async () => {
+test("Save to My recipes makes it the user's at once, and says so", async () => {
   const fetch = stubApi();
   renderApp("/explore/instagram%3AABC");
 
-  await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
 
-  expect(fetch).toHaveBeenCalledWith("/api/imports", {
+  expect(fetch).toHaveBeenCalledWith("/api/explore/instagram%3AABC/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type: "link", url: "https://www.instagram.com/p/ABC/" }),
+    body: undefined,
   });
-  expect(await screen.findByText(toastTitled("Pinching it"))).toBeInTheDocument();
+  expect(await screen.findByText(toastTitled("Saved to My recipes"))).toBeInTheDocument();
 });
 
-test("Pinch it of a post already in My recipes points to it, not an error", async () => {
+test("once saved, the link to the user's recipe takes the button's place, and the focus", async () => {
+  stubApi();
+  renderApp("/explore/instagram%3AABC");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
+
+  const open = await screen.findByRole("link", { name: "Open in My recipes" });
+  expect(open).toHaveAttribute("href", `/recipes/${saved.id}`);
+  expect(open).toHaveFocus();
+});
+
+test("a post the user has already opens their recipe, with no Save", async () => {
+  stubApi(undefined, { ...shakshuka, myRecipeId: saved.id });
+  renderApp("/explore/instagram%3AABC");
+
+  expect(await screen.findByRole("link", { name: "Open in My recipes" })).toHaveAttribute(
+    "href",
+    `/recipes/${saved.id}`,
+  );
+  expect(screen.queryByRole("button", { name: "Save to My recipes" })).not.toBeInTheDocument();
+});
+
+test("Save of a post already in My recipes points to it, not an error", async () => {
   stubApi(() =>
     Response.json(
       {
         error: { code: "link_pinched_before", message: "You've pinched this link before." },
-        existing: { kind: "recipe", id: "6650a1b2c3d4e5f600000009", title: "Shakshuka" },
+        existing: { kind: "recipe", id: saved.id, title: "Shakshuka" },
       },
       { status: 409 },
     ),
   );
   renderApp("/explore/instagram%3AABC");
 
-  await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
 
   expect(await screen.findByText(toastTitled("Already in My recipes"))).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
-test("Pinch it that doesn't go says so under the button", async () => {
-  stubApi(() => new Response(null, { status: 500 }));
-  renderApp("/explore/instagram%3AABC");
-
-  await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't send this. Try again.");
-});
-
-test("Pinch it past the day's cap says so quietly, not as an error", async () => {
+test("Save of a post still in the user's queue says it's being pinched, not an error", async () => {
   stubApi(() =>
     Response.json(
-      { error: { code: "daily_limit", message: "You've pinched 100 recipes today." } },
-      { status: 429 },
+      {
+        error: { code: "link_pinched_before", message: "You've pinched this link before." },
+        existing: { kind: "import", id: "6650a1b2c3d4e5f600000001", status: "pending" },
+      },
+      { status: 409 },
     ),
   );
   renderApp("/explore/instagram%3AABC");
 
-  await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    "You've pinched 100 recipes today. Try again tomorrow.",
-  );
+  expect(await screen.findByText(toastTitled("Already pinching it"))).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("Save that doesn't go says so under the button", async () => {
+  stubApi(() => new Response(null, { status: 500 }));
+  renderApp("/explore/instagram%3AABC");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("It couldn't be saved. Try again.");
 });
 
 test("a post nobody has any more says so", async () => {

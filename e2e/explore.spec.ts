@@ -3,8 +3,8 @@ import type { APIRequestContext } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
 // All recipes (design §14.1, D61), and the demo for it (pr-demo skill): a post another cook saved
-// is on the grid; its preview credits the post; Pinch it copies the shared answer (§4.6) rather
-// than reading the post again. The pauses let a viewer follow the video.
+// is on the grid; its preview credits the post; Save to My recipes makes the shared answer (§4.6)
+// the user's recipe at once, marked on the grid. The pauses let a viewer follow the video.
 
 // Another cook, through the API as the app does: pinches the post and saves its draft. request
 // has cookies of its own, so this is not the page's user; it signs up from an address of its own
@@ -27,7 +27,10 @@ async function savedByAnotherCook(request: APIRequestContext, url: string) {
   expect((await request.post(`/api/imports/${id}/approve`, { data: draft })).status()).toBe(201);
 }
 
-test("a post another cook saved: its preview, then Pinch it", async ({ page, request }) => {
+test("a post another cook saved: its preview, then Save to My recipes", async ({
+  page,
+  request,
+}) => {
   // A post of this run's own: the other files' saved posts share the fake extractor's title, so
   // the card is found by its link, which ends with the post's id.
   const id = `e2e-explore-${randomUUID().slice(0, 8)}`;
@@ -51,16 +54,18 @@ test("a post another cook saved: its preview, then Pinch it", async ({ page, req
   await expect(page.getByRole("list", { name: "Ingredients" })).toContainText("200 g spaghetti");
   await page.waitForTimeout(1500);
 
-  await page.getByRole("button", { name: "Pinch it" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Pinching it" })).toBeVisible();
+  await page.getByRole("button", { name: "Save to My recipes" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Saved to My recipes" })).toBeVisible();
   await page.waitForTimeout(1000);
 
-  await page.getByRole("link", { name: /^Add recipe/ }).click();
-  const job = page.getByRole("listitem").filter({ hasText: `instagram.com/p/${id}` });
-  await job.getByRole("link", { name: /Ready to review/ }).click();
-  await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from instagram)");
-  // The shared answer, not a second read: it keeps the cover only, so there are no frames to
-  // choose from, which a read of the post makes (the fake extractor's five, D58).
-  await expect(page.getByRole("group", { name: "Other pictures" })).toHaveCount(0);
+  // Its copy is the user's at once: opened from the preview, and marked on the shelf.
+  await page.getByRole("link", { name: "Open in My recipes" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Tomato pasta (from instagram)" }),
+  ).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.goto("/explore?sort=newest");
+  await expect(card).toContainText("In My recipes");
+  await expect(card).toContainText("2 saved");
   await page.waitForTimeout(1500);
 });

@@ -38,6 +38,13 @@ test("a card shows its picture, time, ingredients and how many saved it", async 
   );
 });
 
+test("a card of a post the user has a copy of says so", async () => {
+  stubFetch(vi.fn(() => page([{ ...shakshuka, myRecipeId: "6650a1b2c3d4e5f600000009" }])));
+  renderApp("/explore");
+
+  expect(await screen.findByRole("link", { name: /Shakshuka/ })).toHaveTextContent("In My recipes");
+});
+
 test("a card opens its post's preview", async () => {
   stubFetch(vi.fn(() => page([shakshuka])));
   renderApp("/explore");

@@ -41,6 +41,7 @@ export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean
         fromVideo
         label={platformNames[item.platform]}
         eager={eager}
+        mine={item.myRecipeId && i18next.t("explore.inMine")}
       />
     </Link>
   );

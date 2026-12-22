@@ -1,4 +1,5 @@
 import type { Thumbnail as ThumbnailSize } from "@pinch/shared";
+import { Check } from "lucide-react";
 import { RecipeFace } from "./RecipeFace.tsx";
 import { Thumbnail } from "./Thumbnail.tsx";
 import { Badge } from "./ui/Badge.tsx";
@@ -13,6 +14,8 @@ type CardPictureProps = {
   label: string;
   // It loads at once, not when it nears the screen: the first row's.
   eager: boolean;
+  // All recipes: the user has a copy of it, said in these words to a screen reader.
+  mine?: string;
 };
 
 // A card's picture (My recipes and All recipes, design §14): 4:5, cropped, so the grid's rows line
@@ -20,7 +23,7 @@ type CardPictureProps = {
 // still loading; if the picture fails, the plain tile stays. The emoji at most 64% of the card's
 // width (cqw), so in a recipe's smaller similar cards (112 px) it stays clear of the badge. Put
 // last in the card's markup with order-first, so the card is named by its title first.
-export function CardPicture({ picture, emoji, fromVideo, label, eager }: CardPictureProps) {
+export function CardPicture({ picture, emoji, fromVideo, label, eager, mine }: CardPictureProps) {
   return (
     <div className="@container relative order-first aspect-4/5 overflow-hidden rounded-card bg-muted">
       {picture ? (
@@ -39,6 +42,16 @@ export function CardPicture({ picture, emoji, fromVideo, label, eager }: CardPic
       >
         {label}
       </Badge>
+      {/* At the other top corner, a ✓ in the brand's colour: a short mark, as the site's label
+          takes most of a phone card's width (design §14.1). Ringed in the page's colour, so a
+          dish of the same colour can't swallow it (WCAG 1.4.11). The comma parts it from the
+          site's name when read. */}
+      {mine && (
+        <Badge className="absolute start-2 top-2 size-6 p-0 ring-2 ring-background">
+          <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
+          <span className="sr-only">, {mine}</span>
+        </Badge>
+      )}
     </div>
   );
 }
