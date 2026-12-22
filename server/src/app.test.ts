@@ -1,3 +1,4 @@
+import { brotliCompressSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -94,6 +95,9 @@ writeFileSync(
   "<!doctype html><script>document.documentElement.lang = 'en';</script><title>Pinch</title>",
 );
 writeFileSync(join(clientDir, "assets", "index-abc123.js"), "console.log('pinch')");
+// Its brotli copy, as the build keeps one (vite.config.ts).
+const brotli = brotliCompressSync("console.log('pinch')");
+writeFileSync(join(clientDir, "assets", "index-abc123.js.br"), brotli);
 writeFileSync(join(clientDir, "robots.txt"), "User-agent: *");
 const appWithClient = createApp({ logger, db, clientDir });
 
@@ -111,6 +115,26 @@ test("with the client's build, its hashed assets are cached for a year", async (
   const response = await request(appWithClient).get("/assets/index-abc123.js");
   expect(response.status).toBe(200);
   expect(response.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+});
+
+test("with the client's build, a browser that takes brotli gets the asset's brotli copy", async () => {
+  const response = await request(appWithClient)
+    .get("/assets/index-abc123.js")
+    .set("Accept-Encoding", "gzip, br");
+
+  expect(response.headers["content-encoding"]).toBe("br");
+  expect(response.headers["content-type"]).toMatch(/javascript/);
+  expect(response.headers["content-length"]).toBe(String(brotli.length));
+  expect(response.headers.vary).toBe("Accept-Encoding");
+});
+
+test("with the client's build, a browser that doesn't take brotli gets the asset as it is", async () => {
+  const response = await request(appWithClient)
+    .get("/assets/index-abc123.js")
+    .set("Accept-Encoding", "gzip");
+
+  expect(response.headers["content-encoding"]).toBeUndefined();
+  expect(response.text).toBe("console.log('pinch')");
 });
 
 test("with the client's build, a chunk gone since a deploy is a 404, not the page", async () => {

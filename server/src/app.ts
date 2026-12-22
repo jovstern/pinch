@@ -1,7 +1,7 @@
 import type { Health, Providers } from "@pinch/shared";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { extname, join } from "node:path";
 import express from "express";
 import helmet from "helmet";
 import type { Db } from "mongodb";
@@ -174,9 +174,36 @@ function inlineScriptHash(clientDir: string) {
 }
 
 function serveClient(app: express.Express, clientDir: string) {
+  const assets = join(clientDir, "assets");
+  // The build keeps each JS and CSS file compressed beside itself (name.br, vite.config.ts):
+  // listed once at start, as the files never change while the API runs.
+  const compressed = new Set(
+    readdirSync(assets)
+      .filter((name) => name.endsWith(".br"))
+      .map((name) => name.slice(0, -".br".length)),
+  );
   app.use(
     "/assets",
-    express.static(join(clientDir, "assets"), { immutable: true, maxAge: "1y", index: false }),
+    // A browser that takes brotli is sent that file. Vary: a cache keeps the two apart.
+    (req, res, next) => {
+      res.vary("Accept-Encoding");
+      if (compressed.has(req.path.slice(1)) && req.acceptsEncodings("br") === "br") {
+        req.url = `${req.path}.br`;
+      }
+      next();
+    },
+    express.static(assets, {
+      immutable: true,
+      maxAge: "1y",
+      index: false,
+      // Only once a file is sent (not on the 404 below): a .br is the original's type, encoded.
+      // Fly's proxy passes an answer already compressed as it is.
+      setHeaders: (res, path) => {
+        if (path.endsWith(".br")) {
+          res.type(extname(path.slice(0, -".br".length))).set("Content-Encoding", "br");
+        }
+      },
+    }),
     notFound,
   );
   app.use(express.static(clientDir, { index: false }));

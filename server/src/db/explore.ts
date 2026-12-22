@@ -137,6 +137,12 @@ export async function savesOf(recipes: Collection<RecipeDocument>, key: string) 
   return (await recipes.distinct("ownerId", savedFrom(key))).length;
 }
 
+// Whether anyone has a recipe from the post: the first one found, not every owner (savesOf), for
+// its picture, asked for by the dozen as a grid loads (docs/metrics/m11.md: p95 556 ms counting).
+export async function isSaved(recipes: Collection<RecipeDocument>, key: string) {
+  return (await recipes.findOne(savedFrom(key), { projection: { _id: 1 } })) !== null;
+}
+
 // The preview's shape (X2): the answer's draft, read only, with what the card says too.
 export function toExplorePost(link: LinkDocument, saves: number): ExplorePost {
   const { draft, thumbnail } = link;

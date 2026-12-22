@@ -535,7 +535,7 @@ GET    /api/recipes/:id/thumbnail      image/webp (?size=small: the 160 × 200 t
 
 GET    /api/explore?lang=he&sort=popular&cursor=60   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
 GET    /api/explore/:key            → a post's preview (X2): its newest answer, read only, with `saves`; 404 when nobody saved it, or the key isn't a site's (`url:…`, §4.6)
-GET    /api/explore/:key/thumbnail  image/webp, as a recipe's (?size=small), kept a day: a newer answer can bring another picture
+GET    /api/explore/:key/thumbnail  image/webp, as a recipe's (?size=small), kept a day: a newer answer can bring another picture; on the shelf as the post is, asking only whether anyone saved it (a grid asks for dozens at once)
 
 POST   /api/imports                    { type: "link", url } | { type: "text", text }  → 202 import (past the user's daily cap or everyone's, D30, kept for tomorrow, D57: failed with `heldForTomorrow`, for Retry; 409 { existing } when this user has the link, L1)
 POST   /api/imports/screenshots        a form: up to 4 images (10 MB each) as "images"  → 202 import { type: "images", count } (past a cap, kept for tomorrow as a link is, D57)
@@ -1185,8 +1185,11 @@ steps of §15.9.
   development (D17), so there is no server build.
 - **The client from the API.** With `NODE_ENV=production` the API serves `client/dist` after
   its routes: `/assets/*` (Vite hashes their names) with `Cache-Control: public,
-  max-age=31536000, immutable`; `index.html` with `no-cache`, so a deploy reaches the next page
-  load. A tab open since before a deploy asks for its version's lazy chunks, now gone: Vite's
+  max-age=31536000, immutable`; each JS and CSS file there also as its brotli copy, made by the
+  build at its best level (`name.br`, vite.config.ts) and sent with `Content-Encoding: br` to a
+  browser that takes it (Fly's proxy passes it as it is; its own compression is a quick level:
+  the entry 228 kB that way, 160 kB this way, M11's metrics); `index.html` with `no-cache`, so a
+  deploy reaches the next page load. A tab open since before a deploy asks for its version's lazy chunks, now gone: Vite's
   `vite:preloadError` then loads the page again, as the new version (`main.tsx`), once in 10
   seconds and only online, so a chunk missing for good shows the page's error, not a loop; and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
   pages. An unknown `/api/…` is still the JSON 404. One origin, so the cookies, SameSite=Lax and

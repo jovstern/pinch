@@ -309,6 +309,23 @@ test("a post with no picture answers 404 for it", async () => {
   expect((await api.get("/api/explore/instagram%3AA/thumbnail")).status).toBe(404);
 });
 
+test("a post whose only saver deleted their recipe has no picture", async () => {
+  const webp = new Binary(Buffer.from("webp"));
+  await post("instagram:A", "Shakshuka", { thumbnail: { webp, width: 400, height: 500 } });
+  await save("instagram:A", new ObjectId(), { deletedAt: new Date() });
+
+  expect((await api.get("/api/explore/instagram%3AA/thumbnail")).status).toBe(404);
+});
+
+test("a post's picture asks whether anyone saved it by the recipes index", async () => {
+  const plan = await recipes
+    .find(savedFrom("instagram:A"), { projection: { _id: 1 } })
+    .limit(1)
+    .explain("executionStats");
+
+  expect(JSON.stringify(plan)).toContain("source.linkKey_1_ownerId_1");
+});
+
 test("a preview reads its post's newest answer by the links index", async () => {
   const plan = await findNewestAnswer(links, "instagram:A").explain("executionStats");
 
