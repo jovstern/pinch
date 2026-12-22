@@ -15,14 +15,14 @@ test("a cook picks an avatar by keyboard, and has it after a reload", async ({ p
   await page.keyboard.press("ArrowRight");
   const saved = page.waitForResponse("/api/auth/me");
   await page.keyboard.press("Enter");
-  await expect(picture).toHaveAttribute("src", "/avatars/moustache.svg");
+  await expect(picture).toHaveAttribute("src", "/avatars/leo.svg");
   await expect(
-    page.getByRole("menuitemradio", { name: "Cook with a moustache and a chef's hat" }),
+    page.getByRole("menuitemradio", { name: "Leo, cook with a moustache and a chef's hat" }),
   ).toBeChecked();
   expect((await saved).status()).toBe(200);
 
   await page.reload();
-  await expect(picture).toHaveAttribute("src", "/avatars/moustache.svg");
+  await expect(picture).toHaveAttribute("src", "/avatars/leo.svg");
 });
 
 test("on a screen shorter than the menu, the menu scrolls to its last choice", async ({ page }) => {

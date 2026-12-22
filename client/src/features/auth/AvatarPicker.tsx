@@ -23,8 +23,9 @@ export function AvatarPicker({
   const labelId = useId();
   return (
     <>
-      <DropdownMenuLabel id={labelId} className="pb-1 text-sm text-text-muted">
-        {t("header.avatar")}
+      <DropdownMenuLabel className="flex gap-2 pb-1 text-sm text-text-muted">
+        <span id={labelId}>{t("header.avatar")}</span>
+        <span className="font-semibold text-foreground">{t(`header.avatarNames.${chosen}`)}</span>
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup
         aria-labelledby={labelId}

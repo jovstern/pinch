@@ -437,11 +437,11 @@ test("PATCH me saves the avatar, answers me, and leaves the language as it was",
   const patch = await request(app)
     .patch("/api/auth/me")
     .set("Cookie", sessionCookie(response))
-    .send({ avatar: "beret" });
+    .send({ avatar: "adam" });
   expect(patch.status).toBe(200);
-  expect(patch.body).toEqual({ ...response.body, avatar: "beret" });
+  expect(patch.body).toEqual({ ...response.body, avatar: "adam" });
   expect(await usersCollection(db).findOne({ email })).toMatchObject({
-    avatar: "beret",
+    avatar: "adam",
     language: "en",
   });
 });
