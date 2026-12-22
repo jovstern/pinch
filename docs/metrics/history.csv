@@ -81,3 +81,25 @@ m10,/recipes/:id/edit (he),97,100,2641,0,2,213.0
 m10,/login (he),100,100,754,0,0,211.8
 m10,/recipes (he; new device en cookie),95,100,2845,0,11,186.6
 m10,/recipes/:id (he; new device en cookie),96,100,2609,0,0,186.6
+m11,/login (en; prod),100,100,908,0.031,0,216.0
+m11,/signup (en; prod),100,100,908,0.038,0,215.8
+m11,/privacy (en; prod),100,100,915,0,0,197.0
+m11,/ (en; prod),100,100,913,0.001,1,226.1
+m11,/recipes (en; prod),99,100,2072,0,13,190.5
+m11,/recipes/:id (en; prod),99,100,2061,0,0,190.5
+m11,/recipes/:id/cook (en; prod),99,100,2049,0,0,198.7
+m11,/recipes/new (en; prod),100,100,910,0,6,233.3
+m11,/recipes/:id/edit (en; prod),98,100,2293,0,3,233.3
+m11,/explore (en; prod),99,100,2260,0,0,195.8
+m11,/explore/:key (en; prod),99,100,2056,0,0,194.2
+m11,/login (he; prod),100,100,915,0.031,0,216.0
+m11,/signup (he; prod),100,100,907,0.038,0,215.8
+m11,/privacy (he; prod),100,100,904,0,0,197.0
+m11,/ (he; prod),100,100,917,0.001,3,226.1
+m11,/recipes (he; prod),99,100,2067,0,12,190.5
+m11,/recipes/:id (he; prod),99,100,2062,0,2,190.5
+m11,/recipes/:id/cook (he; prod),99,100,2056,0,0,198.7
+m11,/recipes/new (he; prod),100,100,918,0,4,233.3
+m11,/recipes/:id/edit (he; prod),98,100,2369,0,8,233.3
+m11,/explore (he; prod),99,100,2138,0,2,195.8
+m11,/explore/:key (he; prod),99,100,2085,0,0,194.2
