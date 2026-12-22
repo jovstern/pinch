@@ -6,6 +6,7 @@ import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { ImportList } from "./ImportList.tsx";
 import { importListQuery } from "./importQueries.ts";
 import { LazyImportForm } from "./LazyImportForm.tsx";
+import { Steam } from "./Steam.tsx";
 
 // The Add recipe tab, at / (design §14, D24): paste a link or a post's text, or upload photos of a
 // recipe from the box's picture button, and the queue of what's being turned into recipes.
@@ -27,6 +28,8 @@ export function ImportPage() {
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {t("header.addRecipe")}
       </h1>
+      {/* Outside the block below, which is invisible until the queue is known. */}
+      <Steam />
       {/* In the middle of the height the header leaves (main is a column here: Layout). As the
           queue grows the block grows, and once it no longer fits my-auto is 0: the field is at
           the top and the page scrolls. Not justify-center, which would push the top out of

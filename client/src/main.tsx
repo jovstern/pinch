@@ -10,6 +10,7 @@ import { queueKnown } from "./features/imports/importQueries.ts";
 import { pageIsRtl, pageLanguage, startI18n } from "./i18n.ts";
 import { ApiError } from "./lib/api.ts";
 import { loadDisplayFont } from "./lib/displayFont.ts";
+import { optionalChunkLoading } from "./lib/optionalChunk.ts";
 import { watchTheme } from "./lib/theme.ts";
 import "./globals.css";
 
@@ -39,9 +40,10 @@ const queryClient = new QueryClient({
 // page loads again, as the new version. Once in 10 s, so a chunk that's missing on the new
 // version too shows the page's error (Layout's ErrorBoundary), not a loop of reloads. Not offline,
 // where the chunk is only out of reach: a reload would swap the page for the browser's own error.
+// Nor for a chunk the page is fine without (optionalChunk.ts).
 const reloadedAt = "pinch_reloaded_for_chunk";
 window.addEventListener("vite:preloadError", () => {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || optionalChunkLoading()) return;
   try {
     const last = Number(sessionStorage.getItem(reloadedAt));
     if (Date.now() - last < 10_000) return;
