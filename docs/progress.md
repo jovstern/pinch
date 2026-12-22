@@ -357,7 +357,17 @@ which it needs.
 - [x] X5 e2e and the demo (`e2e/explore.spec.ts`): a post another cook saved is on the grid,
       its preview credits it, Pinch it copies the shared answer; by hand: yt-dlp reads TikTok's
       rebuilt `/@_/video/ID` (a real post)
+- [x] F1 The reviews' copy: "saved" counts, a missing post's page, 60 cards a page
+- [x] F2 A YouTube Short's picture is its portrait cover (`oardefault.jpg`)
+- [x] F3 JS size: the import's review page, the photos dialog and Log in to save lazy; the
+      field's control passed in (`fieldBoxes.tsx`); Log in / Sign up at 212 kB and the editor at
+      216 (the user's budgets)
+- [x] F4 The page that opens takes the focus on its title: a card, a crumb, a toast's View; a
+      title drawn late, once its data is (`useHeadingFocus(drawn)`)
+- [x] F5 The build's brotli copies, sent by the API (the entry 160 kB, against 228); a post's
+      picture asks only whether anyone saved it (`isSaved`)
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
-- [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
-      production URL; a smoke test there (sign up, a real link, a reset email); demo
+- [x] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
+      production URL; a smoke test there (sign up, a real link; the reset email skipped this time,
+      the user's call); demo (`docs/ux/m11.md`, `docs/metrics/m11.md`; their fixes F1–F5)
