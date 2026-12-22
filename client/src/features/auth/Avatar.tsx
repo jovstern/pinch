@@ -8,8 +8,14 @@ export function avatarPicture(id: AvatarId) {
   return `/avatars/${id}.svg`;
 }
 
-// The header's avatar (design §14, D24): the user's Google picture (§8.3), else their drawn avatar
-// (D62), in a 44 px circle (36 px on a phone, where the tabs share its row; the after: keeps
+// Google's address ends with its size, "=s96-c" (96 px, cropped square) or "=s96": 132, cropped, is
+// the 44 px circle on a 3× screen. An address without it is used as it is.
+export function googlePicture(address: string) {
+  return address.replace(/=s\d+(-c)?$/, "=s132-c");
+}
+
+// The header's avatar (design §14, D24): the drawn one the user picked (D62), else their Google
+// picture (§8.3), else the dumpling, in a 44 px circle (36 px on a phone, where the tabs share its row; the after: keeps
 // its touch area 44). A button that opens their menu; the props are the menu's (Radix's trigger,
 // or LazyUserMenu's).
 export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) {
@@ -18,10 +24,8 @@ export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) 
   // name: never a broken-image icon, as Thumbnail.
   const [failed, setFailed] = useState<string[]>([]);
   const pictures = [
-    // Google's address ends with its size, "=s96-c" (96 px, cropped square) or "=s96": 132,
-    // cropped, is the 44 px circle on a 3× screen. An address without it is used as it is.
-    ...(me.picture ? [me.picture.replace(/=s\d+(-c)?$/, "=s132-c")] : []),
-    avatarPicture(me.avatar),
+    ...(me.picture && !me.avatar ? [googlePicture(me.picture)] : []),
+    avatarPicture(me.avatar ?? "dumpling"),
   ];
   const picture = pictures.find((address) => !failed.includes(address));
   return (

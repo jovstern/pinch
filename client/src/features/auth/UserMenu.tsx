@@ -121,13 +121,8 @@ export function UserMenu({ me }: { me: Me }) {
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {/* A Google picture wins over a drawn one, so there'd be nothing to see. */}
-          {!me.picture && (
-            <>
-              <AvatarPicker chosen={avatar} onPick={pickAvatar.mutate} />
-              <DropdownMenuSeparator />
-            </>
-          )}
+          <AvatarPicker me={{ ...me, avatar }} onPick={pickAvatar.mutate} />
+          <DropdownMenuSeparator />
           <DropdownMenuLabel id={languageId} className="pb-1 text-sm text-text-muted">
             {t("header.language")}
           </DropdownMenuLabel>

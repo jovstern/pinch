@@ -63,7 +63,7 @@ export function changeLanguage(language: Language) {
   return sendJson("PATCH", "/api/auth/me", { language } satisfies MePatch, MeSchema);
 }
 
-export function changeAvatar(avatar: AvatarId) {
+export function changeAvatar(avatar: AvatarId | null) {
   return sendJson("PATCH", "/api/auth/me", { avatar } satisfies MePatch, MeSchema);
 }
 

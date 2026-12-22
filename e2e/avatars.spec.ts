@@ -11,6 +11,9 @@ test("a cook picks an avatar by keyboard, and has it after a reload", async ({ p
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu")).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Avatar" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitemradio", { name: "Dumpling" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   const saved = page.waitForResponse("/api/auth/me");

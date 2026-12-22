@@ -82,8 +82,8 @@ export const MeSchema = z.object({
   email: z.string(),
   name: z.string(),
   language: LanguageSchema,
-  // The drawn avatar, shown when there's no picture.
-  avatar: AvatarSchema,
+  // The drawn avatar they picked. null: none, so Google's picture, or the dumpling without one.
+  avatar: AvatarSchema.nullable(),
   // Google's profile picture, for the avatar; none for an account that never signed in with Google.
   // A plain string: the server checks it at sign-in (§8.3), and the avatar's onError covers an
   // address that doesn't load; a stricter parse here would fail me, and with it the whole app.
@@ -91,10 +91,10 @@ export const MeSchema = z.object({
 });
 export type Me = z.infer<typeof MeSchema>;
 
-// The body of PATCH /api/auth/me: the language or the avatar, and nothing else (a 400 for any
-// other field, or for none).
+// The body of PATCH /api/auth/me: the language or the avatar (null: back to Google's picture),
+// and nothing else (a 400 for any other field, or for none).
 export const MePatchSchema = z
-  .strictObject({ language: LanguageSchema.optional(), avatar: AvatarSchema.optional() })
+  .strictObject({ language: LanguageSchema.optional(), avatar: AvatarSchema.nullable().optional() })
   .refine((patch) => Object.keys(patch).length > 0, { path: ["avatar"] });
 export type MePatch = z.infer<typeof MePatchSchema>;
 

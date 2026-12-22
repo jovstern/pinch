@@ -43,6 +43,7 @@ test("the avatar's menu, open, has no accessibility violations in either theme",
   await page.goto("/recipes");
   await expect(page.getByRole("link", { name: /Red lentil soup/ })).toBeVisible();
   await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("menuitem", { name: "Avatar" }).click();
 
   await page.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

@@ -275,8 +275,8 @@ dish's emoji (from the model; else the cuisine's) at 64 px on a cuisine tint
 mark (a small monochrome glyph, 16 px) sits on the card's corner. No stock photos, no hero
 illustration.
 
-**Drawn avatars** (the user, 2026-12-22; design D62): `client/public/avatars/`, for an account with
-no Google picture. Drawing more in this style:
+**Drawn avatars** (the user, 2026-12-22; design D62): `client/public/avatars/`, picked in the
+avatar's menu. Drawing more in this style:
 
 - 96 × 96, flat shapes, no outlines, no gradients. One background colour that no other avatar has.
 - One hard shadow: the right side of every shape in a darker shade of its own colour.

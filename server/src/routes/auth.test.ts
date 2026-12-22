@@ -67,7 +67,7 @@ test("signup makes an account, signed in, and answers 201 me", async () => {
     email: "new@example.com",
     name: "Dana",
     language: "en",
-    avatar: "dumpling",
+    avatar: null,
   });
   const me = await request(app).get("/api/auth/me").set("Cookie", sessionCookie(response));
   expect(me.body).toEqual(response.body);
@@ -423,11 +423,11 @@ test("PATCH me with another field, or another language, answers 400 and changes 
   });
 });
 
-test("an account that never picked an avatar has the dumpling", async () => {
+test("an account that never picked an avatar answers none", async () => {
   const { email, response } = await signUp();
 
   const me = await request(app).get("/api/auth/me").set("Cookie", sessionCookie(response));
-  expect(me.body).toMatchObject({ avatar: "dumpling" });
+  expect(me.body).toMatchObject({ avatar: null });
   expect(await usersCollection(db).findOne({ email })).not.toHaveProperty("avatar");
 });
 
@@ -444,6 +444,13 @@ test("PATCH me saves the avatar, answers me, and leaves the language as it was",
     avatar: "adam",
     language: "en",
   });
+
+  // Back to Google's picture (or the dumpling).
+  const back = await request(app)
+    .patch("/api/auth/me")
+    .set("Cookie", sessionCookie(response))
+    .send({ avatar: null });
+  expect(back.body).toEqual(response.body);
 });
 
 test("PATCH me with an avatar Pinch doesn't have, or with nothing, answers 400", async () => {

@@ -18,7 +18,7 @@ export const testUser: Me = {
   email: "cook@example.com",
   name: "Dana",
   language: "en",
-  avatar: "dumpling",
+  avatar: null,
 };
 
 // Renders the whole app at one address, with what main.tsx provides. No retries, so a failing

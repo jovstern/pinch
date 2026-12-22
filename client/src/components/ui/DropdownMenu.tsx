@@ -93,9 +93,11 @@ export function DropdownMenuRadioPicture({
       <img
         src={src}
         alt=""
+        // Google's image host can refuse a request that names the page it's on (a 403).
+        referrerPolicy="no-referrer"
         width={36}
         height={36}
-        className="size-9 rounded-full group-data-[state=checked]:size-8 group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-popover"
+        className="size-9 rounded-full bg-secondary object-cover group-data-[state=checked]:size-8 group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-popover"
       />
     </DropdownMenuPrimitive.RadioItem>
   );

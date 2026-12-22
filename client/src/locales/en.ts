@@ -17,27 +17,9 @@ export const en = {
     allRecipes: "All recipes",
     writeRecipe: "Write a recipe",
     account: "Your account",
-    // The drawn avatars (AvatarPicker, D62): the chosen one's name shows beside the label;
-    // screen readers hear each one's name with what is drawn.
+    // The drawn avatars (AvatarPicker, D62): names for screen readers, with what is drawn.
     avatar: "Avatar",
-    avatarNames: {
-      dumpling: "Dumpling",
-      leo: "Leo",
-      emma: "Emma",
-      ruby: "Ruby",
-      lina: "Lina",
-      alex: "Alex",
-      rose: "Rose",
-      sam: "Sam",
-      robin: "Robin",
-      bob: "Bob",
-      mia: "Mia",
-      adam: "Adam",
-      aria: "Aria",
-      theo: "Theo",
-      zoe: "Zoe",
-      tomato: "Tomato",
-    },
+    avatarGoogle: "Your Google picture",
     avatars: {
       dumpling: "Dumpling",
       leo: "Leo, cook with a moustache and a chef's hat",
