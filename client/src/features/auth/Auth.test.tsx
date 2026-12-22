@@ -562,9 +562,8 @@ test("an account with a Google picture starts on it, can pick a drawn avatar, an
   const picture = () =>
     within(screen.getByRole("button", { name: "Your account" })).getByRole("presentation");
   await openAvatars(user);
-  expect(
-    screen.getAllByRole("menuitemradio", { name: /google|cook|Dumpling|Tomato/i }),
-  ).toHaveLength(17);
+  const avatars = screen.getByRole("group", { name: "Avatar" });
+  expect(within(avatars).getAllByRole("menuitemradio")).toHaveLength(17);
   const google = screen.getByRole("menuitemradio", { name: "Your Google picture" });
   expect(google).toBeChecked();
 

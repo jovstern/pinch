@@ -88,14 +88,17 @@ export function UserMenu({ me }: { me: Me }) {
       );
     },
   });
-  const avatar = pickAvatar.isPending ? pickAvatar.variables : me.avatar;
+  const shownMe = {
+    ...me,
+    avatar: pickAvatar.isPending ? pickAvatar.variables : me.avatar,
+  };
   const saving = switchLanguage.isPending || switchLanguage.isSuccess;
   return (
     <>
       {/* Not modal, as RecipeMenu: a modal menu hides the page from screen readers (axe). */}
       <DropdownMenu modal={false} defaultOpen>
         <DropdownMenuTrigger asChild>
-          <Avatar ref={avatarRef} me={{ ...me, avatar }} />
+          <Avatar ref={avatarRef} me={shownMe} />
         </DropdownMenuTrigger>
         {/* A fixed width, so a short name doesn't make a narrow menu; never wider than the screen.
           A long name or email is cut, and its title shows it whole. The name reads in its own
@@ -121,7 +124,7 @@ export function UserMenu({ me }: { me: Me }) {
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <AvatarPicker me={{ ...me, avatar }} onPick={pickAvatar.mutate} />
+          <AvatarPicker me={shownMe} onPick={pickAvatar.mutate} />
           <DropdownMenuSeparator />
           <DropdownMenuLabel id={languageId} className="pb-1 text-sm text-text-muted">
             {t("header.language")}

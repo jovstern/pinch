@@ -15,9 +15,9 @@ export function googlePicture(address: string) {
 }
 
 // The header's avatar (design §14, D24): the drawn one the user picked (D62), else their Google
-// picture (§8.3), else the dumpling, in a 44 px circle (36 px on a phone, where the tabs share its row; the after: keeps
-// its touch area 44). A button that opens their menu; the props are the menu's (Radix's trigger,
-// or LazyUserMenu's).
+// picture (§8.3), else the dumpling, in a 44 px circle (36 px on a phone, where the tabs share its
+// row; the after: keeps its touch area 44). A button that opens their menu; the props are the menu's
+// (Radix's trigger, or LazyUserMenu's).
 export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) {
   const { t } = useTranslation();
   // A picture that doesn't load gives way to the next one, and the last to the first letter of the

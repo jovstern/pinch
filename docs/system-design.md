@@ -956,7 +956,7 @@ one that fails to load gives way to the dumpling, and a drawing to the first let
 name, as a recipe's thumbnail does, never a broken image), which opens a menu (not modal, loaded on its first
 press as ⋯ is; it scrolls on a screen shorter than it), 296 px wide, with the name and email (a long
 one cut, whole in its title), then Avatar, folded each time the menu opens (the user's call, 2026-12-22: the menu was long), which unfolds in place (the Google picture, if any, then the sixteen drawn ones, six to a
-row, 36 px in 44 px targets, each with a name and, for screen readers, what is drawn: "Leo, cook with a moustache and a chef's hat"; the chosen one has a ring, a gap apart from it; ← and → move too, by
+row, 36 px in 44 px targets, each named, with what is drawn, for screen readers only (the user's call, 2026-12-22): "Leo, cook with a moustache and a chef's hat"; the chosen one has a ring, a gap apart from it; ← and → move too, by
 the page's direction; a choice shows at once, the menu staying open, and is saved on the account; a
 failed save shows the last one again, with the Couldn't save toast, which the next one saved closes), then Language, its two choices
 each named in itself, "English" and "עברית", the current one checked (M10, §16.1), then Theme
@@ -1292,10 +1292,10 @@ very file it serves and can't drift: no build plugin, no test to keep in step. A
 needs nothing here. The fonts are
 served by the app, and Google sign-in is a page load, not a fetch. **One other origin:** the
 avatar's Google picture (§8.3, §14) comes from Google's image host, so `img-src` must be
-`'self' data: blob: https://*.googleusercontent.com`; without it the avatar falls back to the drawn one
+`'self' data: blob: https://*.googleusercontent.com`; without it the avatar falls back to the dumpling
 (a blocked image is a failed load). And `blob:`: the photos chosen on Add recipe show from the
 browser's own copy of the file (§14) before they're sent. Privacy: the browser fetches the picture from Google, which
-sees the user's IP when the page loads, but not which page (`Referrer-Policy: no-referrer`): the
+sees the user's IP when the picture shows (in the header, or the unfolded picker), but not which page (`Referrer-Policy: no-referrer`): the
 same Google account that signed them in, so it tells Google nothing new about who they are.
 
 ### 15.5 Monitoring and backups

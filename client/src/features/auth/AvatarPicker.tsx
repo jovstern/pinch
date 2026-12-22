@@ -52,7 +52,7 @@ export function AvatarPicker({
             onPick(value === "google" ? null : AvatarSchema.parse(value));
           }}
           onKeyDown={moveSideways}
-          className="grid grid-cols-[repeat(6,2.75rem)] justify-center"
+          className="grid grid-cols-[repeat(6,2.75rem)] justify-center pt-1"
         >
           {me.picture && (
             <DropdownMenuRadioPicture

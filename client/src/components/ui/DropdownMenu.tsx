@@ -76,11 +76,12 @@ export function DropdownMenuRadioItem({
   );
 }
 
-// One choice that is a picture, 36 px in a 44 px circle (the avatar's menu's avatars). The chosen
-// one has a ring, a gap apart from it (32 px then), as some pictures are nearly the ring's colour;
-// the highlighted one (focus, or a pointer over it) an outer one in the text's
-// colour, so the two can be told apart. Important (!): the global focus ring is unlayered, and is
-// the chosen one's colour (hidden, not none: Windows' high contrast still draws it). Its name is its aria-label.
+// One choice that is a picture, 36 px in a 44 px circle (the avatar's menu's avatars), grey until it
+// loads; its name is its aria-label. The chosen one has a ring, a gap apart from it (32 px then), as
+// some pictures are nearly the ring's colour; the highlighted one (focus, or a pointer over it) an
+// outer one in the text's colour, so the two can be told apart. Important (!): the global focus ring
+// is unlayered, and is the chosen one's colour (hidden, not none: Windows' high contrast still draws
+// it).
 export function DropdownMenuRadioPicture({
   src,
   ...props

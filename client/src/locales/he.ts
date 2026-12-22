@@ -17,7 +17,7 @@ export const he: Translation<typeof en> = {
     account: "החשבון שלך",
     // "דמות" (a figure), so what is drawn is never said to be a man or a woman.
     avatar: "אווטאר",
-    avatarGoogle: "התמונה שלך מגוגל",
+    avatarGoogle: "תמונת הפרופיל שלך ב‑Google",
     avatars: {
       dumpling: "כיסון",
       leo: "ליאו, דמות עם שפם וכובע שף",
