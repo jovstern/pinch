@@ -1147,7 +1147,8 @@ The user's calls (2026-12-21), D61:
 - **The page (X3):** My recipes' width, its title and line in the same place, and where My
   recipes has its search, two groups: Popular or Newest, and the page's language or All
   languages (chips from 768 px; on a phone two small bars of joined buttons, as shadcn's Button
-  Group, side by side: the user's calls, 2026-12-22), kept in the address (`?sort=newest&lang=all`, only
+  Group, each chosen one with its ✓, the second under the first when they don't fit: the
+  user's calls, 2026-12-22), kept in the address (`?sort=newest&lang=all`, only
   what isn't the default). The grid and cards are My recipes' (one card picture,
   `CardPicture`), the meta line ending with how many saved it ("3 saved", joined by a no-break space); Show more pages on.
   None in the page's language offers All languages; none at all, Pinch a recipe. A card is one

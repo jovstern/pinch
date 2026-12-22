@@ -31,14 +31,14 @@ const looks = {
   chips: { values: "flex flex-wrap gap-2", label: chip, input: "sr-only" },
   // On a phone the buttons share their borders (each but the first drawn 1 px back over the one
   // before) and only the bar's ends are rounded. 36 px tall, the after: keeping the touch area
-  // 44; the focused one on top, so its ring isn't under its neighbour. Both bars fit one row at
-  // 360 px.
+  // 44 (it starts inside the 1 px borders); the focused one on top, so its ring isn't under its
+  // neighbour. The chosen one keeps its ✓, so it isn't told by colour alone.
   group: {
     values: "flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-0",
     label: cn(
       chip,
       "max-md:min-h-9 max-md:rounded-none max-md:border max-md:border-border max-md:bg-background max-md:px-2.5",
-      "max-md:not-first:-ms-px max-md:first:rounded-s-control max-md:last:rounded-e-control max-md:after:absolute max-md:after:-inset-y-1 max-md:after:inset-x-0 max-md:has-focus-visible:z-10",
+      "max-md:not-first:-ms-px max-md:first:rounded-s-control max-md:last:rounded-e-control max-md:after:absolute max-md:after:-inset-y-[5px] max-md:after:inset-x-0 max-md:has-focus-visible:z-10",
     ),
     input: "sr-only",
   },
@@ -79,14 +79,7 @@ export function ChoiceGroup<Value extends string>({
               }}
             />
             {look !== "list" && (
-              <Check
-                aria-hidden="true"
-                className={cn(
-                  "hidden size-4 group-has-checked:block",
-                  // A phone's bar has no ✓, as a segmented control: the fill says it.
-                  look === "group" && "max-md:group-has-checked:hidden",
-                )}
-              />
+              <Check aria-hidden="true" className="hidden size-4 group-has-checked:block" />
             )}
             {label}
           </label>

@@ -36,10 +36,6 @@ const tabClass = cn(
   "md:aria-[current=page]:bg-background md:aria-[current=page]:text-foreground dark:md:aria-[current=page]:bg-border",
 );
 
-// The tab's icon, first on screen but after the name in the DOM (order-first), so a screen reader
-// says the name, then the count: "Add recipe 2 in the queue".
-const iconClass = "order-first shrink-0";
-
 // Add recipe's count. On a phone, where the tab is its icon, on the circle's top corner (the end
 // one: top right, top left in Hebrew), small, as an app's count, framed in the page so it stands
 // off the circle's edge. From 768 px, where the tab has its name, in the tab after the name (the
@@ -103,14 +99,12 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
         className="flex gap-2 [grid-area:nav] md:gap-0 md:justify-self-center md:rounded-control md:bg-muted md:p-1"
       >
         <Link to="/" aria-current={tab === "new" ? "page" : undefined} className={tabClass}>
-          <span className="max-md:sr-only">{t("header.addRecipe")}</span>{" "}
+          <WandSparkles aria-hidden="true" className="size-5 shrink-0" />
+          <span className="max-md:sr-only">{t("header.addRecipe")}</span>
           {/* A bare "2" says nothing to a screen reader: the hidden words say what it counts
               ("Add recipe 2 in the queue"). Not an aria-label: axe reads the visible text as
               "Add recipe2", which no label contains (label-content-name-mismatch). The spaces
               part the words when read; flex drops them on screen. */}
-          <span className={iconClass}>
-            <WandSparkles aria-hidden="true" className="size-5" />
-          </span>
           {queued > 0 && (
             <>
               {" "}
@@ -126,18 +120,14 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
         >
           {/* No count: on the icon it would read as a notification (the user's call,
               2026-12-22). How many there are is in My recipes' title (RecipeListPage). */}
+          <NotebookText aria-hidden="true" className="size-5 shrink-0" />
           <span className="max-md:sr-only">{t("header.myRecipes")}</span>
-          <span className={iconClass}>
-            <NotebookText aria-hidden="true" className="size-5" />
-          </span>
         </Link>
         {/* The recipes people saved from posts across Pinch (§14.1). Last: the tabs
             go from the user's own work outward. */}
         <Link to="/explore" aria-current={tab === "all" ? "page" : undefined} className={tabClass}>
+          <UserRoundGroup aria-hidden="true" className="size-5 shrink-0" />
           <span className="max-md:sr-only">{t("header.allRecipes")}</span>
-          <span className={iconClass}>
-            <UserRoundGroup aria-hidden="true" className="size-5" />
-          </span>
         </Link>
       </nav>
 

@@ -82,7 +82,7 @@ export function ExplorePage() {
 
       {/* Where My recipes has its search: the order then the language, chips from 768 px; on a
           phone two small button groups, side by side when they fit. */}
-      <div className="flex flex-wrap gap-x-6 gap-y-3 max-md:gap-x-2">
+      <div className="flex flex-wrap gap-x-3 gap-y-3 md:gap-x-6">
         <ChoiceGroup<ExploreSort>
           legend={t("explore.order")}
           hideLegend
