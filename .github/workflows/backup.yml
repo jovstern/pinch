@@ -1,0 +1,39 @@
+# The database's nightly backup (design D38, §15.5): mongodump Atlas, encrypt the archive with age
+# to the user's public key, keep it 14 days as this run's artifact. The repo is public, so only
+# the encrypted file leaves the runner; only the user's private key, on their machine, opens it.
+# To restore: download the artifact, then
+#   age -d -i key.txt pinch.archive.gz.age | mongorestore --uri "<uri>" --archive --gzip
+name: Backup
+
+on:
+  schedule:
+    # 03:00 UTC, the quietest hour for Israel.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install mongodump and age
+        run: |
+          curl -fsSLo tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb
+          sudo apt-get install -y ./tools.deb age
+      # Straight into age: the plain archive is never written to the runner's disk.
+      # AGE_RECIPIENT: the user's public key ("age1…"), a repo variable, as it isn't secret.
+      - name: Dump and encrypt
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          mongodump --uri "$MONGODB_URI" --archive --gzip | age -r "$AGE_RECIPIENT" > pinch.archive.gz.age
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinch-${{ github.run_id }}
+          path: pinch.archive.gz.age
+          retention-days: 14
+          if-no-files-found: error

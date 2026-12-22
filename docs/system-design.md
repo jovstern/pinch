@@ -1300,16 +1300,18 @@ same Google account that signed them in, so it tells Google nothing new about wh
   every minute while its health is 200, and Healthchecks.io emails when the pings stop. Without
   `HEARTBEAT_URL` the worker pings nothing.
 - **Gemini:** each attempt's tokens are already logged (M7); the API logs a warning when the day's
-  global count passes 80% of `GLOBAL_DAILY_IMPORTS`; a budget alert in Google Cloud's billing
+  global count reaches 80% of `GLOBAL_DAILY_IMPORTS`, once a day ("80% of the global daily cap
+  used"); a budget alert in Google Cloud's billing
   (the user's) catches the spend itself.
 - **The data's size:** Atlas's page shows it against M0's 512 MB (§11).
 - **Real users' vitals** aren't collected in M11: the observer measures the production URL at the
   milestone's end.
-- **Backups (D38):** `.github/workflows/backup.yml`, nightly and by hand: `mongodump --uri
-  "$MONGODB_URI" --archive --gzip`, encrypted with `age` to the user's public key (in the
-  workflow; the private key stays on the user's machine), kept 14 days as an artifact. To
-  restore: download it, `age -d -i key.txt backup.age | mongorestore --uri "<uri>" --archive
-  --gzip`. The workflow needs `MONGODB_URI` as a repo secret too.
+- **Backups (D38):** `.github/workflows/backup.yml`, nightly (03:00 UTC) and by hand:
+  `mongodump --uri "$MONGODB_URI" --archive --gzip` piped straight into `age`, encrypted to the
+  user's public key (the repo variable `AGE_RECIPIENT`, as it isn't secret; the private key stays
+  on the user's machine), kept 14 days as the run's artifact. To restore: download it, `age -d
+  -i key.txt pinch.archive.gz.age | mongorestore --uri "<uri>" --archive --gzip`. The workflow
+  needs `MONGODB_URI` as a repo secret too.
 
 ### 15.6 Cloud IPs: the spike and its options (D34)
 
@@ -1388,7 +1390,8 @@ line moves all of it, the account included (the same email and password):
       budget alert on Gemini's billing.
 - [ ] `fly secrets set` the secrets of §15.2.
 - [ ] Add the repo secrets `FLY_API_TOKEN` (`fly tokens create deploy`) and `MONGODB_URI` (for
-      backups); generate the `age` key pair and keep its private key.
+      backups); generate the `age` key pair (`age-keygen -o key.txt`), keep its private key, and
+      add its public key as the repo variable `AGE_RECIPIENT`.
 
 ## 16. English and Hebrew (M10, D39–D47)
 

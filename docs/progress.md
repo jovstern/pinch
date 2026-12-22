@@ -371,7 +371,7 @@ which it needs.
       a ✓ on its card, Open in My recipes on its preview) (the user's call, 2026-12-22)
 - [x] S2 Steam behind Add recipe: a small WebGL shader, a second after the page (the user's call,
       2026-12-22; `docs/ux/plan.md` §6, Motion)
-- [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
+- [x] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [x] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
       production URL; a smoke test there (sign up, a real link; the reset email skipped this time,

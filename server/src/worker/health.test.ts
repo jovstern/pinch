@@ -1,6 +1,7 @@
 import request from "supertest";
-import { expect, test } from "vitest";
-import { healthServer, STUCK_MS } from "./health.ts";
+import { expect, test, vi } from "vitest";
+import { pino } from "pino";
+import { healthServer, heartbeat, STUCK_MS } from "./health.ts";
 
 const now = 10 * STUCK_MS;
 
@@ -29,4 +30,27 @@ test("any other address is a 404", async () => {
   );
   const response = await request(server).get("/");
   expect(response.status).toBe(404);
+});
+
+// The heartbeat (design §15.5).
+const silent = pino({ level: "silent" });
+
+test("a beat pings the heartbeat's address while the worker is healthy", async () => {
+  const ping = vi.fn(() => Promise.resolve());
+  await heartbeat("https://hc-ping.com/abc", () => true, silent, ping)();
+  expect(ping).toHaveBeenCalledWith("https://hc-ping.com/abc");
+});
+
+test("a stuck worker doesn't ping, so the heartbeat goes quiet", async () => {
+  const ping = vi.fn(() => Promise.resolve());
+  await heartbeat("https://hc-ping.com/abc", () => false, silent, ping)();
+  expect(ping).not.toHaveBeenCalled();
+});
+
+test("a ping that fails is logged, and the worker carries on", async () => {
+  const lines: string[] = [];
+  const logger = pino({ level: "warn" }, { write: (line: string) => lines.push(line) });
+  const ping = () => Promise.reject(new Error("offline"));
+  await heartbeat("https://hc-ping.com/abc", () => true, logger, ping)();
+  expect(lines.join("")).toContain("heartbeat ping failed");
 });

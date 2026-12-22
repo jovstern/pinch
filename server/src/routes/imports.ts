@@ -15,6 +15,7 @@ import {
 } from "@pinch/shared";
 import express, { type RequestHandler } from "express";
 import multer from "multer";
+import type { Logger } from "pino";
 import { z } from "zod";
 import { ObjectId, type Binary, type Db, type UpdateFilter } from "mongodb";
 import {
@@ -78,7 +79,7 @@ export function importsRouter(
     // D28). Should its answer land just after this, the import costs one call uncounted.
     const free = key !== undefined && (await isCached(links, key, extractionVersion));
     // Past a cap, kept for tomorrow rather than refused (D57): the user needn't find it again.
-    const held = !free && (await holdOrRefuse(req.userId));
+    const held = !free && (await holdOrRefuse(req.userId, req.log));
     const job = newImport(
       req.userId,
       sent.type === "link" ? { type: "link", url: sent.url, platform: platformOf(sent.url) } : sent,
@@ -116,7 +117,7 @@ export function importsRouter(
     } catch {
       throw invalidScreenshots();
     }
-    const held = await holdOrRefuse(req.userId);
+    const held = await holdOrRefuse(req.userId, req.log);
     const job = newImport(
       req.userId,
       { type: "images", count: images.length, images },
@@ -131,20 +132,24 @@ export function importsRouter(
   // The user's first: one past their own cap stops there, so it can't use up everyone's. One the
   // global cap refuses still counts as one of the user's: nothing is un-counted (as D22), and both
   // start again at midnight UTC anyway.
-  async function capReached(ownerId: ObjectId) {
+  async function capReached(ownerId: ObjectId, log: Logger) {
     const today = now();
-    if (!(await countImport(usage, ownerId, DAILY_IMPORT_CAP, today))) return dailyLimit();
-    if (!(await countImport(usage, "all", globalCap, today))) {
-      return new HttpError(429, "global_limit", globalLimitMessage);
+    if ((await countImport(usage, ownerId, today)) > DAILY_IMPORT_CAP) return dailyLimit();
+    const all = await countImport(usage, "all", today);
+    // Once a day, as the count passes 80% of everyone's cap (design §15.5): a warning in the logs
+    // while there's still room to raise the cap or look at who's pinching.
+    if (all === Math.ceil(globalCap * 0.8)) {
+      log.warn({ count: all, cap: globalCap }, "80% of the global daily cap used");
     }
+    if (all > globalCap) return new HttpError(429, "global_limit", globalLimitMessage);
     return undefined;
   }
 
   // A new import: counted (false), or past a cap, kept for tomorrow (true, D57). At most a day's
   // cap of them kept at once: past that, refused with the cap's 429, so an account can't store
   // imports without end (photos are up to 4 large JPEGs each).
-  async function holdOrRefuse(ownerId: ObjectId) {
-    const reached = await capReached(ownerId);
+  async function holdOrRefuse(ownerId: ObjectId, log: Logger) {
+    const reached = await capReached(ownerId, log);
     if (!reached) return false;
     const kept = await imports.countDocuments({
       ownerId,
@@ -157,8 +162,8 @@ export function importsRouter(
   }
 
   // Retry is asked now: past a cap, it's refused with the cap's 429.
-  async function countOrRefuse(ownerId: ObjectId) {
-    const reached = await capReached(ownerId);
+  async function countOrRefuse(ownerId: ObjectId, log: Logger) {
+    const reached = await capReached(ownerId, log);
     if (reached) throw reached;
   }
 
@@ -266,7 +271,7 @@ export function importsRouter(
     if (found.noRetry) {
       throw new HttpError(409, "import_no_retry", "This import would fail the same way again.");
     }
-    await countOrRefuse(req.userId);
+    await countOrRefuse(req.userId, req.log);
     const retriedAt = new Date();
     const job = await imports.findOneAndUpdate(
       { ...filter, status: "failed" },
