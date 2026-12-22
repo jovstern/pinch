@@ -117,7 +117,7 @@ test.describe("the day's limit", () => {
     const note = page.getByText(/today\. Try again tomorrow\.$/).first();
     await expect(note).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/limit-en.png` });
-    await expect(note).toHaveText("You've pinched 20 recipes today. Try again tomorrow.");
+    await expect(note).toHaveText("You've pinched 100 recipes today. Try again tomorrow.");
   });
 });
 

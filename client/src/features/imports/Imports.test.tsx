@@ -1569,7 +1569,7 @@ test("in Hebrew, past the daily cap, Retry's note is in Hebrew", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "לנסות שוב" }));
 
   expect(
-    await screen.findByText("המכסה היומית של 20 מתכונים כבר נוצלה. אפשר לנסות שוב מחר."),
+    await screen.findByText("המכסה היומית של 100 מתכונים כבר נוצלה. אפשר לנסות שוב מחר."),
   ).toBeInTheDocument();
 });
 
