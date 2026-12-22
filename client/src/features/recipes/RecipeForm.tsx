@@ -23,12 +23,12 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button.tsx";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
+import { combobox, textarea } from "../../components/fieldBoxes.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { ApiError, holdSignOut } from "../../lib/api.ts";
 import { contentLang } from "../../lib/contentLang.ts";
-import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
 import { editorColumns } from "./RecipeFormSkeleton.tsx";
@@ -42,6 +42,13 @@ import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
 // button while it loads, as for Filters (FiltersButton).
 const LeaveDialog = lazy(async () => ({
   default: (await import("./LeaveDialog.tsx")).LeaveDialog,
+}));
+
+// Log in to save is its own chunk too (Radix's Dialog, ~13 kB), fetched when Save finds the
+// session ended, which most edits never do (docs/metrics/m11.md). Its button by Save's message
+// shows once it's here; if it won't load, the message stays without it, as LeaveDialog's.
+const LogInToSave = lazy(async () => ({
+  default: (await import("../auth/LogInToSave.tsx")).LogInToSave,
 }));
 
 // The way out beside Save: Cancel, back to an address, or a draft's Discard, which deletes it.
@@ -260,7 +267,13 @@ export function RecipeForm({
           {markNotes(["title"])}
         </div>
         <form.Field name="description">
-          {(field) => <TextField field={field} label={t("editor.description")} multiline />}
+          {(field) => (
+            <TextField
+              field={field}
+              label={t("editor.description")}
+              control={textarea(field.handleChange)}
+            />
+          )}
         </form.Field>
 
         <form.Field name="ingredients" mode="array">
@@ -318,10 +331,11 @@ export function RecipeForm({
                                 hideLabel
                                 placeholder={example ? t("editor.unitPlaceholder") : undefined}
                                 markId={markId(field.name)}
-                                suggestions={{
-                                  options: t("editor.units", { returnObjects: true }),
-                                  label: t("editor.unitSuggestions"),
-                                }}
+                                control={combobox(
+                                  field.handleChange,
+                                  t("editor.units", { returnObjects: true }),
+                                  t("editor.unitSuggestions"),
+                                )}
                               />
                             )}
                           </form.Field>
@@ -407,7 +421,7 @@ export function RecipeForm({
                           field={field}
                           label={t("editor.step", { position })}
                           hideLabel
-                          multiline
+                          control={textarea(field.handleChange)}
                           markId={markId(field.name)}
                           placeholder={index === 0 ? t("editor.stepPlaceholder") : ""}
                         />
@@ -517,16 +531,20 @@ export function RecipeForm({
                     {signedOut && me && (
                       <>
                         {" "}
-                        <LogInToSave
-                          saved={() => {
-                            saveRef.current?.focus();
-                            void submit();
-                          }}
-                          leaving={() => {
-                            keepUnsaved(pathname, me.id, form.state.values);
-                            kept.current = true;
-                          }}
-                        />
+                        <ErrorBoundary fallback={null}>
+                          <Suspense>
+                            <LogInToSave
+                              saved={() => {
+                                saveRef.current?.focus();
+                                void submit();
+                              }}
+                              leaving={() => {
+                                keepUnsaved(pathname, me.id, form.state.values);
+                                kept.current = true;
+                              }}
+                            />
+                          </Suspense>
+                        </ErrorBoundary>
                       </>
                     )}
                   </p>

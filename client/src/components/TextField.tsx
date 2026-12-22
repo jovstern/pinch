@@ -1,9 +1,7 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { contentLang } from "../lib/contentLang.ts";
 import { FieldError } from "./FieldError.tsx";
-import { Combobox } from "./ui/Combobox.tsx";
 import { Input } from "./ui/Input.tsx";
-import { Textarea } from "./ui/Textarea.tsx";
 
 // What TextField needs from a TanStack Form field, so it fits any text field of any form.
 type TextFieldApi = {
@@ -20,7 +18,6 @@ type TextFieldProps = {
   hideLabel?: boolean;
   // An example, not instructions: the label says what goes in.
   placeholder?: string;
-  multiline?: boolean;
   // "numeric" for numbers: a text input with the number keyboard, so nothing typed is lost.
   inputMode?: "numeric";
   // For Log in and Sign up: the keyboard, hidden typing, and what the browser may fill in.
@@ -31,10 +28,26 @@ type TextFieldProps = {
   // A draft's "thing to look at" (design §14): the id of its note, which the form shows under
   // the field's row. The box is dashed while it's marked, and read with the note.
   markId?: string;
-  // Suggestions under the box as you type (a combobox, design §16.12), and the list's name for
-  // a screen reader; anything else typed is kept.
-  suggestions?: { options: readonly string[]; label: string };
+  // The box, when it isn't an input: a textarea or a combobox (fieldBoxes.tsx), given what ties
+  // it to the label, the hint and the error. Passed in, not chosen here, so Log in's and Sign
+  // up's fields don't load the editor's boxes (docs/metrics/m11.md).
+  control?: (box: FieldBox) => ReactNode;
   className?: string;
+};
+
+// What a field's box takes from TextField: its id, value, direction, language and description.
+export type FieldBox = {
+  id: string;
+  name: string;
+  value: string;
+  placeholder?: string;
+  dir?: "auto" | "ltr";
+  lang?: string;
+  onBlur: () => void;
+  "aria-invalid": boolean;
+  "aria-describedby"?: string;
+  "data-marked"?: true;
+  className: string;
 };
 
 // A label, its input and its error, tied together (react-vite.md): the label names the input,
@@ -44,13 +57,12 @@ export function TextField({
   label,
   hideLabel,
   placeholder,
-  multiline,
   inputMode,
   type,
   autoComplete,
   hint,
   markId,
-  suggestions,
+  control,
   className = "",
 }: TextFieldProps) {
   const id = useId();
@@ -63,7 +75,9 @@ export function TextField({
   if (invalid) describedBy.push(errorId);
   // A user's own words: not an email, a number or an empty box.
   const ownDirection = type !== "email" && inputMode !== "numeric" && field.state.value !== "";
-  const shared = {
+  // A dashed edge, not colour alone; red still wins when the field is invalid.
+  const marked = markId ? "border-2 border-dashed border-check-mark" : "";
+  const box: FieldBox = {
     id,
     name: field.name,
     value: field.state.value,
@@ -81,40 +95,22 @@ export function TextField({
     "aria-describedby": describedBy.length > 0 ? describedBy.join(" ") : undefined,
     // The form's "Go to the first" finds marked boxes by it.
     "data-marked": markId ? true : undefined,
+    className: marked,
   };
-  // A dashed edge, not colour alone; red still wins when the field is invalid.
-  const marked = markId ? "border-2 border-dashed border-check-mark" : "";
 
   return (
     <div className={className}>
       <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1 block text-sm font-semibold"}>
         {label}
       </label>
-      {multiline ? (
-        // Up to a limit, so a long pasted caption doesn't push the button below it far off the
-        // screen.
-        <Textarea
-          {...shared}
-          className={`max-h-80 ${marked}`}
-          onChange={(event) => {
-            field.handleChange(event.target.value);
-          }}
-        />
-      ) : suggestions ? (
-        <Combobox
-          {...shared}
-          className={marked}
-          options={suggestions.options}
-          listLabel={suggestions.label}
-          onValueChange={field.handleChange}
-        />
+      {control ? (
+        control(box)
       ) : (
         <Input
           inputMode={inputMode}
           type={type}
           autoComplete={autoComplete}
-          className={marked}
-          {...shared}
+          {...box}
           onChange={(event) => {
             field.handleChange(event.target.value);
           }}
