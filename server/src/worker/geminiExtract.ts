@@ -148,23 +148,23 @@ export function geminiExtract(ai: GoogleGenAI, youtubeApiKey?: string): Extract 
     // and there's no stream for the other pictures.
     let info: VideoInfo;
     let fromApi = false;
+    // Only a link that names a video has an id (youtube:ID): a channel's or a playlist's is url:….
+    const key = linkKey(input.url);
+    const videoId = key.startsWith("youtube:") ? key.slice("youtube:".length) : undefined;
     try {
       info = await readVideoInfo(input.url, signal);
     } catch (error) {
-      // Only for a link that names a video (youtube:ID): a channel's or a playlist's is url:….
-      const key = linkKey(input.url);
-      if (!(error instanceof BlockedError && youtubeApiKey && key.startsWith("youtube:"))) {
-        throw error;
-      }
+      if (!(error instanceof BlockedError && youtubeApiKey && videoId)) throw error;
       log.info("youtube refused yt-dlp: its info from the Data API");
-      info = await readYouTubeInfo(key.slice("youtube:".length), youtubeApiKey, signal);
+      info = await readYouTubeInfo(videoId, youtubeApiKey, signal);
       fromApi = true;
     }
     const { seconds, caption, thumbnailUrl } = info;
     if (seconds !== undefined && seconds > MAX_VIDEO_SECONDS) {
       throw new NoRetryError(messages.tooLong);
     }
-    await keepThumbnail(thumbnailUrl, signal, setThumbnail);
+    const thumbnail = await youTubeThumbnail(videoId, thumbnailUrl, signal);
+    if (thumbnail) await setThumbnail(thumbnail);
     // Gemini watches a public YouTube video from its link (§4.1), with its caption (D15).
     await setStep("analyzing");
     const answer = await askGemini(
@@ -259,6 +259,22 @@ async function keepThumbnail(
 ) {
   const thumbnail = url && (await makeThumbnail(url, signal));
   if (thumbnail) await setThumbnail(thumbnail);
+}
+
+// A YouTube video's picture. A Short's cover, as yt-dlp and the Data API name it
+// (maxresdefault), is 16:9: the portrait video in the middle and blurred copies of it at the
+// sides, cut to a card's 4:5 or shown whole on a recipe. YouTube also has the video's own shape
+// (oar2, a frame of it): when that is portrait, it's the picture; a landscape video keeps its
+// cover, or without one its own shape. One more fetch a YouTube pinch, a few hundred KB.
+async function youTubeThumbnail(
+  videoId: string | undefined,
+  coverUrl: string | undefined,
+  signal: AbortSignal,
+) {
+  const own =
+    videoId && (await makeThumbnail(`https://i.ytimg.com/vi/${videoId}/oar2.jpg`, signal));
+  if (own && own.height > own.width) return own;
+  return (coverUrl && (await makeThumbnail(coverUrl, signal))) || own || undefined;
 }
 
 // Gemini processes an uploaded video (a few seconds for a reel): it can be asked about only

@@ -43,6 +43,9 @@ const quiet = {
   log: pino({ level: "silent" }),
 };
 const thumbnail = { webp: new Binary(Buffer.from("webp")), width: 400, height: 500 };
+// A YouTube video's own shape (oar2) when it's landscape: its cover is the picture then.
+const landscape = { webp: new Binary(Buffer.from("own")), width: 400, height: 225 };
+const ownShape = "https://i.ytimg.com/vi/abc123/oar2.jpg";
 
 beforeEach(() => {
   // restoreAllMocks doesn't reset an automocked module's own: each test starts with none.
@@ -202,7 +205,9 @@ test("a YouTube video yt-dlp is refused is read from the Data API, then sent to 
     caption: "3 eggs",
     thumbnailUrl: "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
   });
-  vi.mocked(makeThumbnail).mockResolvedValue(thumbnail);
+  vi.mocked(makeThumbnail).mockImplementation((url) =>
+    Promise.resolve(url === ownShape ? landscape : thumbnail),
+  );
   const setThumbnail = vi.fn(() => Promise.resolve());
   const generate = vi
     .spyOn(ai.models, "generateContent")
@@ -400,13 +405,31 @@ test("a YouTube video's picture is made small and saved on the import", async ()
     caption: "",
     thumbnailUrl: "https://i.ytimg.com/vi/abc/hq.jpg",
   });
-  vi.mocked(makeThumbnail).mockResolvedValue(thumbnail);
+  vi.mocked(makeThumbnail).mockImplementation((url) =>
+    Promise.resolve(url === ownShape ? landscape : thumbnail),
+  );
   vi.spyOn(ai.models, "generateContent").mockResolvedValue(answer(JSON.stringify(recipe)));
   const setThumbnail = vi.fn(() => Promise.resolve());
 
   await extract(youtube, noDeadline, { ...quiet, setThumbnail });
 
   expect(makeThumbnail).toHaveBeenCalledWith("https://i.ytimg.com/vi/abc/hq.jpg", noDeadline);
+  expect(setThumbnail).toHaveBeenCalledWith(thumbnail);
+});
+
+// Its cover is 16:9 with blurred bars; its own shape is portrait.
+test("a YouTube Short's picture is the video in its own shape, not its cover", async () => {
+  vi.mocked(readVideoInfo).mockResolvedValue({
+    caption: "",
+    thumbnailUrl: "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
+  });
+  vi.mocked(makeThumbnail).mockResolvedValue(thumbnail);
+  vi.spyOn(ai.models, "generateContent").mockResolvedValue(answer(JSON.stringify(recipe)));
+  const setThumbnail = vi.fn(() => Promise.resolve());
+
+  await extract(youtube, noDeadline, { ...quiet, setThumbnail });
+
+  expect(makeThumbnail).toHaveBeenCalledExactlyOnceWith(ownShape, noDeadline);
   expect(setThumbnail).toHaveBeenCalledWith(thumbnail);
 });
 
@@ -424,12 +447,15 @@ test("when the picture can't be made, nothing is saved and the recipe still is",
   expect(setThumbnail).not.toHaveBeenCalled();
 });
 
-test("a post with no picture fetches none", async () => {
+test("a YouTube video that names no cover keeps its own shape", async () => {
+  vi.mocked(makeThumbnail).mockResolvedValue(landscape);
   vi.spyOn(ai.models, "generateContent").mockResolvedValue(answer(JSON.stringify(recipe)));
+  const setThumbnail = vi.fn(() => Promise.resolve());
 
-  await extract(youtube, noDeadline, quiet);
+  await extract(youtube, noDeadline, { ...quiet, setThumbnail });
 
-  expect(makeThumbnail).not.toHaveBeenCalled();
+  expect(makeThumbnail).toHaveBeenCalledExactlyOnceWith(ownShape, noDeadline);
+  expect(setThumbnail).toHaveBeenCalledWith(landscape);
 });
 
 test("screenshots are sent as images, with no yt-dlp, and the first is the picture", async () => {
