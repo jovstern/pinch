@@ -17,8 +17,7 @@ kill_timeout = 180
   TRUST_PROXY = "1"
   PUBLIC_URL = "https://pinch.co.il"
   EMAIL_FROM = "Pinch <hello@pinch.co.il>"
-  # 300 for the day of the test users' seeding (200 new posts, 2026-12-22); back to 100 after.
-  GLOBAL_DAILY_IMPORTS = "300"
+  GLOBAL_DAILY_IMPORTS = "100"
   WORKER_HEALTH_PORT = "8081"
 
 [processes]
