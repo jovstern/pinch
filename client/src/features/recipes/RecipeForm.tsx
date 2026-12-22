@@ -23,12 +23,12 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button.tsx";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
+import { combobox, textarea } from "../../components/fieldBoxes.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { FieldError } from "../../components/FieldError.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { ApiError, holdSignOut } from "../../lib/api.ts";
 import { contentLang } from "../../lib/contentLang.ts";
-import { LogInToSave } from "../auth/LogInToSave.tsx";
 import { meQuery } from "../auth/authQueries.ts";
 import { emptyIngredient, toInput, type RecipeFormValues } from "./recipeFormValues.ts";
 import { editorColumns } from "./RecipeFormSkeleton.tsx";
@@ -43,6 +43,15 @@ import { forgetUnsaved, keepUnsaved, unsavedFor } from "./unsavedRecipe.ts";
 const LeaveDialog = lazy(async () => ({
   default: (await import("./LeaveDialog.tsx")).LeaveDialog,
 }));
+
+// Log in to save is its own chunk too (Radix's Dialog, ~13 kB), fetched when Save finds the
+// session ended, which most edits never do (docs/metrics/m11.md). Fetched as the editor opens,
+// after its first load: an editor open for long may outlive a deploy (merges deploy, §15), which
+// takes this build's chunks away, and a chunk missing reloads the page (main.tsx), edits and all.
+// Its button by Save's message shows once it's here; if it won't load, the message stays without
+// it, as LeaveDialog's.
+const loadLogInToSave = () => import("../auth/LogInToSave.tsx");
+const LogInToSave = lazy(async () => ({ default: (await loadLogInToSave()).LogInToSave }));
 
 // The way out beside Save: Cancel, back to an address, or a draft's Discard, which deletes it.
 type Leave =
@@ -185,6 +194,11 @@ export function RecipeForm({
   // An effect too: with changes, an ended session doesn't send the user to Log in (lib/api.ts);
   // Save says it (below).
   useEffect(() => (changed ? holdSignOut() : undefined), [changed]);
+  // Log in to save's chunk, while this build's is still on the server (above). An effect: it
+  // starts a download, outside React; once.
+  useEffect(() => {
+    loadLogInToSave().catch(() => undefined);
+  }, []);
   // An effect: the kept values are sessionStorage's. Over the page's, as changes (keeping the
   // page's as the defaults), so "Leave site?", Cancel's question and the sign-out hold all
   // keep them; taken once, so a later visit doesn't bring them back.
@@ -260,7 +274,9 @@ export function RecipeForm({
           {markNotes(["title"])}
         </div>
         <form.Field name="description">
-          {(field) => <TextField field={field} label={t("editor.description")} multiline />}
+          {(field) => (
+            <TextField field={field} label={t("editor.description")} control={textarea} />
+          )}
         </form.Field>
 
         <form.Field name="ingredients" mode="array">
@@ -318,10 +334,10 @@ export function RecipeForm({
                                 hideLabel
                                 placeholder={example ? t("editor.unitPlaceholder") : undefined}
                                 markId={markId(field.name)}
-                                suggestions={{
-                                  options: t("editor.units", { returnObjects: true }),
-                                  label: t("editor.unitSuggestions"),
-                                }}
+                                control={combobox(
+                                  t("editor.units", { returnObjects: true }),
+                                  t("editor.unitSuggestions"),
+                                )}
                               />
                             )}
                           </form.Field>
@@ -407,7 +423,7 @@ export function RecipeForm({
                           field={field}
                           label={t("editor.step", { position })}
                           hideLabel
-                          multiline
+                          control={textarea}
                           markId={markId(field.name)}
                           placeholder={index === 0 ? t("editor.stepPlaceholder") : ""}
                         />
@@ -517,16 +533,20 @@ export function RecipeForm({
                     {signedOut && me && (
                       <>
                         {" "}
-                        <LogInToSave
-                          saved={() => {
-                            saveRef.current?.focus();
-                            void submit();
-                          }}
-                          leaving={() => {
-                            keepUnsaved(pathname, me.id, form.state.values);
-                            kept.current = true;
-                          }}
-                        />
+                        <ErrorBoundary fallback={null}>
+                          <Suspense>
+                            <LogInToSave
+                              saved={() => {
+                                saveRef.current?.focus();
+                                void submit();
+                              }}
+                              leaving={() => {
+                                keepUnsaved(pathname, me.id, form.state.values);
+                                kept.current = true;
+                              }}
+                            />
+                          </Suspense>
+                        </ErrorBoundary>
                       </>
                     )}
                   </p>
