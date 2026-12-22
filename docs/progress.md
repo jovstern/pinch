@@ -354,7 +354,9 @@ which it needs.
 - [x] X4 The preview page and Pinch it (`urlOfKey`, through `POST /api/imports`): a recipe's
       page, read only, with the post credited; Pinch it as the Add recipe box (its toasts,
       `useShowExisting`); the cards are links, and Show more focuses the first new card
-- [ ] X5 e2e and the demo
+- [x] X5 e2e and the demo (`e2e/explore.spec.ts`): a post another cook saved is on the grid,
+      its preview credits it, Pinch it copies the shared answer; by hand: yt-dlp reads TikTok's
+      rebuilt `/@_/video/ID` (a real post)
 - [ ] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [ ] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
