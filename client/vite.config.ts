@@ -2,6 +2,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { LanguageSchema } from "@pinch/shared";
+import { brotliCompressSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -35,9 +36,37 @@ function stringsChunks(): Plugin {
   };
 }
 
+// Each JS and CSS file also kept compressed beside itself (name.br, brotli at its default and
+// best level, 11): the API sends that one to a browser that takes brotli (server/src/app.ts).
+// Fly's proxy compresses on the fly at a quick level, which sent the entry as 228 kB, against
+// 160 kB this way (docs/metrics/m11.md).
+function brotliFiles(): Plugin {
+  return {
+    name: "brotli-files",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (!/\.(js|css)$/.test(file.fileName)) continue;
+        const source = file.type === "chunk" ? file.code : file.source;
+        this.emitFile({
+          type: "asset",
+          fileName: `${file.fileName}.br`,
+          source: brotliCompressSync(source),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // The React Compiler memoizes components, so the code never uses useMemo/useCallback/memo.
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), stringsChunks()],
+  plugins: [
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+    stringsChunks(),
+    brotliFiles(),
+  ],
   // The browser calls the API on the same origin, so no CORS in development (design §8.3).
   // `vite preview` uses the same proxy; the e2e run points it at its own API (API_URL).
   server: { proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" } },

@@ -5,12 +5,13 @@ import {
   type ExplorePost,
 } from "@pinch/shared";
 import { Router } from "express";
-import type { Db, Document } from "mongodb";
+import type { Db } from "mongodb";
 import { z } from "zod";
 import {
   EXPLORE_PAGE_SIZE,
   findExplore,
   findNewestAnswer,
+  isSaved,
   POST_KEY,
   savesOf,
   toExploreItem,
@@ -29,10 +30,10 @@ export function exploreRouter(db: Db) {
 
   // A post on the shelf, or 404: one nobody saved (or no longer does), a url: key (§4.6, its
   // link can name who shared it) and a key that can't be one all read as not there.
-  async function postOnShelf(key: string, projection?: Document) {
+  async function postOnShelf(key: string) {
     if (!POST_KEY.test(key)) throw postNotFound();
     const [link, saves] = await Promise.all([
-      findNewestAnswer(links, key, projection).next(),
+      findNewestAnswer(links, key).next(),
       savesOf(recipes, key),
     ]);
     if (!link || saves === 0) throw postNotFound();
@@ -54,10 +55,16 @@ export function exploreRouter(db: Db) {
     res.json(toExplorePost(link, saves) satisfies ExplorePost);
   });
 
-  // Its picture. Kept a day, not for ever: a newer answer can bring another (D61).
+  // Its picture, on the shelf as the post is, but only asking whether anyone saved it (isSaved).
+  // Kept a day, not for ever: a newer answer can bring another (D61).
   router.get("/:key/thumbnail", async (req, res) => {
-    const { link } = await postOnShelf(req.params.key, { thumbnail: 1 });
-    if (!link.thumbnail) throw postNotFound();
+    const { key } = req.params;
+    if (!POST_KEY.test(key)) throw postNotFound();
+    const [link, saved] = await Promise.all([
+      findNewestAnswer(links, key, { thumbnail: 1 }).next(),
+      isSaved(recipes, key),
+    ]);
+    if (!link?.thumbnail || !saved) throw postNotFound();
     sendThumbnail(req, res, link.thumbnail, "private, max-age=86400");
   });
 
