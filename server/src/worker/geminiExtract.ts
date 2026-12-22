@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import type { Logger } from "pino";
 import { z } from "zod";
-import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { makeThumbnail, shrink } from "./thumbnail.ts";
 import { grabFrames, pictureMoments, secondsOf } from "./frames.ts";
 import {
@@ -217,7 +216,8 @@ async function fromDownload(ai: GoogleGenAI, url: string, signal: AbortSignal, a
     log.info({ ms: Date.now() - downloading, video: Boolean(path) }, "post downloaded");
     // Before the length check, unlike YouTube's: a photo post has no length to check, and a
     // picture saved on an import about to fail costs one fetch.
-    await keepThumbnail(thumbnailUrl, signal, setThumbnail);
+    const thumbnail = thumbnailUrl ? await makeThumbnail(thumbnailUrl, signal) : undefined;
+    if (thumbnail) await setThumbnail(thumbnail);
     if (!path) {
       await setStep("analyzing");
       return await askGemini(ai, log, [postText(caption)], signal);
@@ -251,30 +251,21 @@ async function fromDownload(ai: GoogleGenAI, url: string, signal: AbortSignal, a
   }
 }
 
-// The post's picture, made small and saved on the import, when the platform gives one (§5).
-async function keepThumbnail(
-  url: string | undefined,
-  signal: AbortSignal,
-  setThumbnail: (thumbnail: StoredThumbnail) => Promise<void>,
-) {
-  const thumbnail = url && (await makeThumbnail(url, signal));
-  if (thumbnail) await setThumbnail(thumbnail);
-}
-
-// A YouTube video's picture. A Short's cover, as yt-dlp and the Data API name it
-// (maxresdefault), is 16:9: the portrait video in the middle and blurred copies of it at the
-// sides, cut to a card's 4:5 or shown whole on a recipe. YouTube also has the video's own shape
-// (oar2, a frame of it): when that is portrait, it's the picture; a landscape video keeps its
-// cover, or without one its own shape. One more fetch a YouTube pinch, a few hundred KB.
+// A YouTube video's picture: its cover (§5). A Short's, as yt-dlp and the Data API name it
+// (maxresdefault), is 16:9: the portrait video between blurred copies of it, cut to a card's 4:5
+// or shown whole on a recipe. YouTube keeps the same cover in the video's own shape as
+// oardefault (an undocumented name), there only for a portrait video: a landscape one answers
+// 404, about 1 KB, and keeps its cover.
 async function youTubeThumbnail(
   videoId: string | undefined,
   coverUrl: string | undefined,
   signal: AbortSignal,
 ) {
-  const own =
-    videoId && (await makeThumbnail(`https://i.ytimg.com/vi/${videoId}/oar2.jpg`, signal));
-  if (own && own.height > own.width) return own;
-  return (coverUrl && (await makeThumbnail(coverUrl, signal))) || own || undefined;
+  const portrait = videoId
+    ? await makeThumbnail(`https://i.ytimg.com/vi/${videoId}/oardefault.jpg`, signal)
+    : undefined;
+  if (portrait && portrait.height > portrait.width) return portrait;
+  return coverUrl ? await makeThumbnail(coverUrl, signal) : undefined;
 }
 
 // Gemini processes an uploaded video (a few seconds for a reel): it can be asked about only
