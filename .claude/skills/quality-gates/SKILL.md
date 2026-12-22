@@ -14,7 +14,7 @@ pass: run the command and read the output.
 |---|---|---|
 | Format, lint, types, unit tests, build | `npm run check` (root; runs every workspace) | before every commit |
 | Browser tests (console errors fail them) | `npm run e2e` | in the last PR of a milestone that has UI |
-| Code review | an Opus reviewer subagent (see `ship`) | every PR |
+| Code review | an Opus reviewer subagent (see `next-pr`) | every PR |
 | UI/UX review | the `ui-reviewer` agent | the last PR of a milestone that changes UI |
 | Metrics | the `observer` agent (`metrics` skill) | the last PR of a milestone |
 

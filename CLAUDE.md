@@ -43,7 +43,7 @@ and types used by both). MongoDB through the native driver + Zod. Gemini for ext
 
 ## How work happens
 
-- **`/ship`** builds the next small PR (≤ ~300 lines): Claude writes it, an Opus reviewer
+- **`/next-pr`** builds the next small PR (≤ ~300 lines): Claude writes it, an Opus reviewer
   checks it, the user reads every line and merges. One PR open at a time. **The user merges
   every PR; Claude waits for "merged".**
 - **Simplicity and consistency above all.** The most obvious code that works; one pattern per
@@ -55,7 +55,7 @@ and types used by both). MongoDB through the native driver + Zod. Gemini for ext
   changed), `observer`, `npm run e2e` and a demo GIF (`pr-demo`) in that milestone's last PR.
 - **UX:** `docs/ux/plan.md` holds the personas and the proposals (`U1`, `U2`, ...) with their
   status. `/design-studio` (started only by the user) runs a full design pass; the `designer`
-  agent reviews each milestone and builds only proposals the user approved, through `/ship`.
+  agent reviews each milestone and builds only proposals the user approved, through `/next-pr`.
 
 ## This machine
 
