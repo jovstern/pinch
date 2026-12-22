@@ -312,7 +312,7 @@ never fails an import: no picture, no thumbnail.
 
 | Source | Thumbnail from |
 |---|---|
-| Instagram / Facebook / TikTok / YouTube | The post's own picture (`yt-dlp`'s `thumbnail`: the reel's cover, YouTube's image), fetched at once (the platforms' links expire) and resized. Chosen over a frame cut with `ffmpeg`: the cover is the picture the author chose, and one path serves all four |
+| Instagram / Facebook / TikTok / YouTube | The post's own picture (`yt-dlp`'s `thumbnail`: the reel's cover, YouTube's image), fetched at once (the platforms' links expire) and resized. A YouTube Short's cover as named (`maxresdefault`) is 16:9, the portrait video between blurred copies of it; YouTube keeps the same cover in the video's own shape (`oardefault.jpg`, an undocumented name, there only for a portrait video), so it's asked for first, and a landscape video's 404 (about 1 KB) leaves its cover (M11's UI review). Chosen over a frame cut with `ffmpeg`: the cover is the picture the author chose, and one path serves all four |
 | Screenshots | The first screenshot, resized |
 | Text / manual | None → the recipe's emoji on a soft tile (D25) |
 

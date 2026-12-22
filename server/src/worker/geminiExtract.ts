@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import type { Logger } from "pino";
 import { z } from "zod";
-import type { StoredThumbnail } from "../db/thumbnail.ts";
 import { makeThumbnail, shrink } from "./thumbnail.ts";
 import { grabFrames, pictureMoments, secondsOf } from "./frames.ts";
 import {
@@ -148,23 +147,23 @@ export function geminiExtract(ai: GoogleGenAI, youtubeApiKey?: string): Extract 
     // and there's no stream for the other pictures.
     let info: VideoInfo;
     let fromApi = false;
+    // Only a link that names a video has an id (youtube:ID): a channel's or a playlist's is url:….
+    const key = linkKey(input.url);
+    const videoId = key.startsWith("youtube:") ? key.slice("youtube:".length) : undefined;
     try {
       info = await readVideoInfo(input.url, signal);
     } catch (error) {
-      // Only for a link that names a video (youtube:ID): a channel's or a playlist's is url:….
-      const key = linkKey(input.url);
-      if (!(error instanceof BlockedError && youtubeApiKey && key.startsWith("youtube:"))) {
-        throw error;
-      }
+      if (!(error instanceof BlockedError && youtubeApiKey && videoId)) throw error;
       log.info("youtube refused yt-dlp: its info from the Data API");
-      info = await readYouTubeInfo(key.slice("youtube:".length), youtubeApiKey, signal);
+      info = await readYouTubeInfo(videoId, youtubeApiKey, signal);
       fromApi = true;
     }
     const { seconds, caption, thumbnailUrl } = info;
     if (seconds !== undefined && seconds > MAX_VIDEO_SECONDS) {
       throw new NoRetryError(messages.tooLong);
     }
-    await keepThumbnail(thumbnailUrl, signal, setThumbnail);
+    const thumbnail = await youTubeThumbnail(videoId, thumbnailUrl, signal);
+    if (thumbnail) await setThumbnail(thumbnail);
     // Gemini watches a public YouTube video from its link (§4.1), with its caption (D15).
     await setStep("analyzing");
     const answer = await askGemini(
@@ -217,7 +216,8 @@ async function fromDownload(ai: GoogleGenAI, url: string, signal: AbortSignal, a
     log.info({ ms: Date.now() - downloading, video: Boolean(path) }, "post downloaded");
     // Before the length check, unlike YouTube's: a photo post has no length to check, and a
     // picture saved on an import about to fail costs one fetch.
-    await keepThumbnail(thumbnailUrl, signal, setThumbnail);
+    const thumbnail = thumbnailUrl ? await makeThumbnail(thumbnailUrl, signal) : undefined;
+    if (thumbnail) await setThumbnail(thumbnail);
     if (!path) {
       await setStep("analyzing");
       return await askGemini(ai, log, [postText(caption)], signal);
@@ -251,14 +251,21 @@ async function fromDownload(ai: GoogleGenAI, url: string, signal: AbortSignal, a
   }
 }
 
-// The post's picture, made small and saved on the import, when the platform gives one (§5).
-async function keepThumbnail(
-  url: string | undefined,
+// A YouTube video's picture: its cover (§5). A Short's, as yt-dlp and the Data API name it
+// (maxresdefault), is 16:9: the portrait video between blurred copies of it, cut to a card's 4:5
+// or shown whole on a recipe. YouTube keeps the same cover in the video's own shape as
+// oardefault (an undocumented name), there only for a portrait video: a landscape one answers
+// 404, about 1 KB, and keeps its cover.
+async function youTubeThumbnail(
+  videoId: string | undefined,
+  coverUrl: string | undefined,
   signal: AbortSignal,
-  setThumbnail: (thumbnail: StoredThumbnail) => Promise<void>,
 ) {
-  const thumbnail = url && (await makeThumbnail(url, signal));
-  if (thumbnail) await setThumbnail(thumbnail);
+  const portrait = videoId
+    ? await makeThumbnail(`https://i.ytimg.com/vi/${videoId}/oardefault.jpg`, signal)
+    : undefined;
+  if (portrait && portrait.height > portrait.width) return portrait;
+  return coverUrl ? await makeThumbnail(coverUrl, signal) : undefined;
 }
 
 // Gemini processes an uploaded video (a few seconds for a reel): it can be asked about only
