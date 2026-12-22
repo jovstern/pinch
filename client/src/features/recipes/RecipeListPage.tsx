@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { PageTitle } from "../../components/PageTitle.tsx";
 import i18next from "i18next";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -115,10 +116,11 @@ export function RecipeListPage() {
   return (
     <>
       <title>{`${t("header.myRecipes")} · Pinch`}</title>
-      {/* The selected tab names the page on screen; the heading names it for screen readers. */}
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t("header.myRecipes")}
-      </h1>
+      <PageTitle
+        headingRef={headingRef}
+        title={t("header.myRecipes")}
+        subtitle={t("recipes.intro")}
+      />
 
       {/* From 1024 px the panel's ~35 checkboxes come first, on screen and to the keyboard
           (ui-craft: the keyboard goes in visual order): a skip button, shown (pushing the page

@@ -46,7 +46,7 @@ export const he: Translation<typeof en> = {
     reload: "לטעון מחדש",
   },
   explore: {
-    intro: "מתכונים שאנשים שמרו מפוסטים.",
+    intro: "מתכונים שאנשים שמרו מפוסטים, לעיין ולקחת לעצמך.",
     order: "סדר",
     popular: "פופולריים",
     newest: "חדשים",
@@ -178,6 +178,7 @@ export const he: Translation<typeof en> = {
     couldntRetry: "הניסיון החוזר נכשל. אפשר לנסות שוב.",
   },
   recipes: {
+    intro: "המתכונים ששמרת, מחכים לך.",
     skipFilters: "לדלג על הסינון",
     searchLabel: "חיפוש במתכונים שלי",
     searchPlaceholder: "חיפוש מתכונים",
