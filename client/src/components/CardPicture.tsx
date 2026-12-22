@@ -45,9 +45,10 @@ export function CardPicture({ picture, emoji, fromVideo, label, eager, mine }: C
       {/* At the other top corner, a ✓ in the brand's colour: a short mark, as the site's label
           takes most of a phone card's width (design §14.1). Ringed in the page's colour, so a
           dish of the same colour can't swallow it (WCAG 1.4.11). The comma parts it from the
-          site's name when read. */}
+          site's name when read. Its words also as its title, a tooltip for a mouse, as the app's
+          other hints (the photos button, a queued link). */}
       {mine && (
-        <Badge className="absolute start-2 top-2 size-6 p-0 ring-2 ring-background">
+        <Badge title={mine} className="absolute start-2 top-2 size-6 p-0 ring-2 ring-background">
           <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
           <span className="sr-only">, {mine}</span>
         </Badge>

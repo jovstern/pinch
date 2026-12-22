@@ -45,6 +45,13 @@ test("a card of a post the user has a copy of says so", async () => {
   expect(await screen.findByRole("link", { name: /Shakshuka/ })).toHaveTextContent("In My recipes");
 });
 
+test("the mark on a post the user has says what it means when pointed at", async () => {
+  stubFetch(vi.fn(() => page([{ ...shakshuka, myRecipeId: "6650a1b2c3d4e5f600000009" }])));
+  renderApp("/explore");
+
+  expect(await screen.findByTitle("In My recipes")).toBeInTheDocument();
+});
+
 test("a card opens its post's preview", async () => {
   stubFetch(vi.fn(() => page([shakshuka])));
   renderApp("/explore");

@@ -1138,7 +1138,7 @@ The user's calls (2026-12-21), D61:
   nothing to review. Free: no model is called. One the user has (a recipe, or an import still in
   the queue) is pointed to, a 409 as L1's. A post the user has a copy of says so: on its card a
   ✓ in the brand's colour, ringed in the page's, at the picture's top start corner (read out "In
-  My recipes"), and on
+  My recipes", and its tooltip for a mouse), and on
   its preview **Open in My recipes**, a link to their recipe, in place of Save (the API sends
   `myRecipeId` with each card and preview). Not idempotent as approve is (§4.4): two saves at the
   same moment could make two copies, and the client sends one at a time. The link is
