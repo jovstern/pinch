@@ -106,10 +106,10 @@ function strings(locale: object, prefix = ""): [string, string][] {
   );
 }
 
-// A number (or a variable holding one) and its unit, with a plain space between, which a line
+// A number (or a variable holding one) and its unit (or a count and its word: "3 saved"), with a plain space between, which a line
 // can end at (design §16.9): "10 MB" or "15 דק׳" should be joined by \u00A0.
 const unitAfterSpace =
-  /(\d|\}\}) (MB|min|kcal|g|hours?|minutes?|seconds?|דק׳|דקות|שעות|שניות|קק״ל|גרם)(?=[\s.,)]|$)/;
+  /(\d|\}\}) (MB|min|kcal|g|hours?|minutes?|seconds?|saved|דק׳|דקות|שעות|שניות|קק״ל|גרם)(?=[\s.,)]|$)/;
 
 test("a number and its unit are never split across lines (design §16.9)", () => {
   const split = [...strings(en), ...strings(he)].filter(([, text]) => unitAfterSpace.test(text));

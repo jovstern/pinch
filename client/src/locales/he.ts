@@ -61,7 +61,7 @@ export const he: Translation<typeof en> = {
     noneInLanguageLine: "יש כמה בשפות אחרות.",
     showAllLanguages: "להציג את כל השפות",
     gone: "המתכון הזה כבר לא משותף",
-    goneLine: "אף אחד לא שומר אותו עכשיו. יש עוד בכל המתכונים.",
+    goneLine: "הוא כבר לא שמור אצל אף אחד. אפשר למצוא אחרים בכל המתכונים.",
     backToAll: "לחזור לכל המתכונים",
   },
   auth: {

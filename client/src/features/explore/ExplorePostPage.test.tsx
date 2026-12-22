@@ -170,3 +170,21 @@ test("a post nobody has any more leads back to All recipes", async () => {
     "/explore",
   );
 });
+
+test("a preview that fails to load for another reason offers Try again", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      Promise.resolve(
+        path.startsWith("/api/explore/")
+          ? Response.json({ error: { code: "x", message: "x" } }, { status: 500 })
+          : Response.json({ items: [] }),
+      ),
+    ),
+  );
+  renderApp("/explore/instagram%3AABC");
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "We couldn't load this recipe" }),
+  ).toBeInTheDocument();
+});

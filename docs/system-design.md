@@ -1135,11 +1135,13 @@ The user's calls (2026-12-21), D61:
   Pinch it's toasts are the Add recipe box's: Pinching it with Undo, or past the cap Saved for
   tomorrow; a link the user has is pointed to (`useShowExisting`); under the button, past the
   day's cap a quiet note, as the box's, and any other failure an alert. The ingredients and
-  steps are the recipe page's lists (`IngredientList`, `StepList`). A post nobody has any more is Not found.
+  steps are the recipe page's lists (`IngredientList`, `StepList`). A post nobody has any more (or a key never shared) says so
+  ("This recipe isn't shared any more") with Back to All recipes, in place of the app's Page not
+  found (`NotFoundPage`, its words and way back passed in).
 - **The page (X3):** a line saying what it is, then two rows of chips: Popular or Newest, and
   the page's language or All languages, kept in the address (`?sort=newest&lang=all`, only
   what isn't the default). The grid and cards are My recipes' (one card picture,
-  `CardPicture`), the meta line ending with how many saved it ("3 saved"); Show more pages on.
+  `CardPicture`), the meta line ending with how many saved it ("3 saved", joined by a no-break space); Show more pages on.
   None in the page's language offers All languages; none at all, Pinch a recipe. A card is one
   link to its post's preview (X4), and Show more focuses the first new card, as My recipes.
 - **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.

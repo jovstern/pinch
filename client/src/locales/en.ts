@@ -59,7 +59,8 @@ export const en = {
     language: "Language",
     pageLanguage: "English",
     allLanguages: "All languages",
-    // A no-break space: the count never wraps away from its word (design §16.9).
+    // A no-break space: the count never wraps away from its word (design §16.9, as a number and
+    // its unit).
     savedBy_one: "1\u00A0saved",
     savedBy_other: "{{count}}\u00A0saved",
     loading: "Loading the recipes…",
@@ -72,7 +73,7 @@ export const en = {
     // A preview whose post nobody has saved any more (or never did): its own page, not "Page not
     // found", and the way back to the shelf it came from.
     gone: "This recipe isn't shared any more",
-    goneLine: "Nobody has it saved now. There are more in All recipes.",
+    goneLine: "Nobody has it saved now. There are others in All recipes.",
     backToAll: "Back to All recipes",
   },
   // Log in, Sign up and the session's error (SessionError), with what a failed submit says
