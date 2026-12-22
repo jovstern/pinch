@@ -34,7 +34,7 @@ export function ExplorePostPage() {
   const query = useQuery(explorePostQuery(key));
   const { status, isLoadingError, data: post, error, isFetching } = query;
   const tryAgain = useTryAgain(query);
-  const headingRef = useHeadingFocus();
+  const headingRef = useHeadingFocus(post !== undefined);
   const queryClient = useQueryClient();
   const showExisting = useShowExisting();
   const url = urlOfKey(key);

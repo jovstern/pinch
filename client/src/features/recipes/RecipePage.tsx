@@ -48,7 +48,7 @@ export function RecipePage() {
   });
   const { status, isLoadingError, data: recipe, error, isFetching } = query;
   const tryAgain = useTryAgain(query);
-  const headingRef = useHeadingFocus();
+  const headingRef = useHeadingFocus(recipe !== undefined);
   // Before the early returns (a hook); the recipe's servings once it's here.
   const scale = useScale(recipe?.servings);
   // The recipe in another language, or back (design D56): the answer is the recipe, shown at

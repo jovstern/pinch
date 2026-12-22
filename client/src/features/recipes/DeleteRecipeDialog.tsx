@@ -66,7 +66,7 @@ export function DeleteRecipeDialog({ recipe, onClose, focusOnClose }: DeleteReci
     queryClient.setQueryData(recipeQuery(recipe.id).queryKey, restored);
     await refetchRecipeLists(queryClient);
     toastRestored(restored.title, () => {
-      void navigate(`/recipes/${recipe.id}`);
+      void navigate(`/recipes/${recipe.id}`, { state: focusHeading });
     });
   }
 
