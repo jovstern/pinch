@@ -23,27 +23,31 @@ function tabOf(pathname: string) {
 
 // On a phone each tab is only its icon (the name stays for screen readers), in a circle of its
 // own, as an app's top bar: the circles grey, the selected one tinted with the brand's colour and
-// its icon in it. 40 px, and the after: keeps the touch area 44.
+// its icon in it. 36 px, the avatar's size (the user's call), and the after: keeps the touch area
+// 44.
 // From 768 px shadcn's TabsTrigger look, the icon and the name, without its shadow (one shadow in
 // Pinch, for what floats: plan §6): the selected one is the page's colour on the row's fill, and
 // in dark a step lighter than the row (border), as a near-black page there would look pressed
-// into it. group: the count's frame follows the selected fill.
+// into it.
 const tabClass = cn(
-  "group relative inline-flex items-center justify-center font-medium whitespace-nowrap",
-  "size-10 rounded-full bg-muted text-foreground after:absolute after:-inset-0.5 aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary",
+  "relative inline-flex items-center justify-center font-medium whitespace-nowrap",
+  "size-9 rounded-full bg-muted text-foreground after:absolute after:-inset-1 aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary",
   "md:size-auto md:min-h-11 md:flex-1 md:gap-2 md:rounded-control md:bg-transparent md:px-3 md:text-muted-foreground md:after:hidden",
   "md:aria-[current=page]:bg-background md:aria-[current=page]:text-foreground dark:md:aria-[current=page]:bg-border",
 );
 
 // The tab's icon, first on screen but after the name in the DOM (order-first), so a screen reader
-// says the name before the count that sits on the icon: "Add recipe 2 in the queue".
-const iconClass = "relative order-first shrink-0";
+// says the name, then the count: "Add recipe 2 in the queue".
+const iconClass = "order-first shrink-0";
 
-// Add recipe's count on the icon's top corner (the end one: top right, top left in Hebrew), small, as an
-// app's count, framed in what's behind it (the page on a phone, where it crosses the circle's
-// edge; the row's fill or the selected tab's from 768 px) so it stands off the icon.
-const countClass =
-  "absolute -end-2 -top-1.5 h-3.5 min-w-3.5 px-0.5 py-0 text-[0.5625rem] leading-none font-semibold tabular-nums ring-2 ring-background md:ring-muted md:group-aria-[current=page]:ring-background dark:md:group-aria-[current=page]:ring-border";
+// Add recipe's count. On a phone, where the tab is its icon, on the circle's top corner (the end
+// one: top right, top left in Hebrew), small, as an app's count, framed in the page so it stands
+// off the circle's edge. From 768 px, where the tab has its name, in the tab after the name (the
+// user's call: a count on an icon beside a name read as a notification).
+const countClass = cn(
+  "absolute -end-px top-px h-3.5 min-w-3.5 px-0.5 py-0 text-[0.5625rem] leading-none font-semibold tabular-nums ring-2 ring-background",
+  "md:static md:h-5 md:min-w-5 md:px-1.5 md:text-xs md:ring-0",
+);
 
 // The app's frame, on every page (design §14, D24): the logo, the three tabs, Write a recipe and
 // the avatar, and the imports read for the tab's count. One row: the logo at the start, the
@@ -106,16 +110,11 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
               part the words when read; flex drops them on screen. */}
           <span className={iconClass}>
             <WandSparkles aria-hidden="true" className="size-5" />
-            {queued > 0 && (
-              <>
-                {" "}
-                <Badge className={countClass}>{queued}</Badge>
-              </>
-            )}
           </span>
           {queued > 0 && (
             <>
               {" "}
+              <Badge className={countClass}>{queued}</Badge>{" "}
               <span className="sr-only">{t("header.inQueue")}</span>
             </>
           )}

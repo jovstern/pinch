@@ -961,13 +961,16 @@ My recipes (from 768 px until 2026-11-27: beside the avatar it pushed the tabs t
 start, the tabs, and at the end the avatar (with Write a recipe from 1024 px). Each tab has an
 icon (lucide's, the user's call, 2026-12-22): Add recipe a wand with sparkles (`WandSparkles`),
 My recipes a notebook (`NotebookText`), All recipes a group (`UserRoundGroup`). On a phone (under
-768 px) a tab is only its icon, its name only read out, in a 40 px circle of its own (touch area
-44), at the end beside the avatar, as an app's top bar: the circles grey, the selected one tinted
+768 px) a tab is only its icon, its name only read out, in a 36 px circle of its own, the
+avatar's size (touch area 44; 40 px until the user's call of 2026-12-22), at the end beside the
+avatar, as an app's top bar: the circles grey, the selected one tinted
 with the brand's colour and its icon in it (the user's call, 2026-12-22; until then the three
 labelled tabs shared the row's middle, with a second row under 375 px). Add recipe's icon has a
 count: every import in its queue, whatever its status (the user's call, 2026-12-22: until then
-only the ready ones), a small badge (14 px, the brand's colour) on the icon's top end corner,
-framed in what's behind it so it stands off the icon; hidden words after the name say what it
+only the ready ones), a badge in the brand's colour: on a phone a small one (14 px) on the
+circle's top end corner, framed in the page so it stands off it; from 768 px, where the tab has
+its name, in the tab after the name (the user's call, 2026-12-22: until then on the icon there
+too); hidden words after the name say what it
 counts ("Add recipe 3 in the queue"). My recipes' tab has none, as it would read as a
 notification: how many recipes there are follows the page's title instead, "My recipes – 12"
 (the user's call, 2026-12-22; until then on the tab). From 768 px the tabs are as
@@ -1141,8 +1144,10 @@ The user's calls (2026-12-21), D61:
   steps are the recipe page's lists (`IngredientList`, `StepList`). A post nobody has any more (or a key never shared) says so
   ("This recipe isn't shared any more") with Back to All recipes, in place of the app's Page not
   found (`NotFoundPage`, its words and way back passed in).
-- **The page (X3):** a line saying what it is, then two rows of chips: Popular or Newest, and
-  the page's language or All languages, kept in the address (`?sort=newest&lang=all`, only
+- **The page (X3):** My recipes' width, its title and line in the same place, and where My
+  recipes has its search, two groups: Popular or Newest, and the page's language or All
+  languages (chips from 768 px; on a phone two small bars of joined buttons, as shadcn's Button
+  Group, side by side: the user's calls, 2026-12-22), kept in the address (`?sort=newest&lang=all`, only
   what isn't the default). The grid and cards are My recipes' (one card picture,
   `CardPicture`), the meta line ending with how many saved it ("3 saved", joined by a no-break space); Show more pages on.
   None in the page's language offers All languages; none at all, Pinch a recipe. A card is one
