@@ -1,7 +1,9 @@
 import { DuplicateLinkSchema, ImportSchema, urlOfKey } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
+import { EmptyState } from "../../components/EmptyState.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
@@ -49,6 +51,8 @@ export function ExplorePostPage() {
     },
   });
 
+  // Not "Page not found": the post was on the shelf, and the way back is to the shelf.
+  if (error instanceof ApiError && error.status === 404) return <PostGone />;
   if (isLoadingError || tryAgain.asking) {
     return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
@@ -149,4 +153,26 @@ export function ExplorePostPage() {
 function duplicateOf(error: Error) {
   if (!(error instanceof ApiError && error.status === 409)) return undefined;
   return DuplicateLinkSchema.safeParse(error.body).data;
+}
+
+// A post nobody has saved any more, or never did (a link typed or kept from before): said as
+// such, with the way back to All recipes, in place of the app's Page not found.
+function PostGone() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <title>{`${t("explore.gone")} · Pinch`}</title>
+      <EmptyState
+        icon={SearchX}
+        as="h1"
+        title={t("explore.gone")}
+        subtitle={t("explore.goneLine")}
+        action={
+          <Button asChild>
+            <Link to="/explore">{t("explore.backToAll")}</Link>
+          </Button>
+        }
+      />
+    </>
+  );
 }

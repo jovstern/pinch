@@ -152,11 +152,21 @@ test("Pinch it past the day's cap says so quietly, not as an error", async () =>
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
-test("a post nobody has any more is Not found", async () => {
+test("a post nobody has any more says so", async () => {
   stubApi();
   renderApp("/explore/instagram%3AGONE");
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Page not found" }),
+    await screen.findByRole("heading", { level: 1, name: "This recipe isn't shared any more" }),
   ).toBeInTheDocument();
+});
+
+test("a post nobody has any more leads back to All recipes", async () => {
+  stubApi();
+  renderApp("/explore/instagram%3AGONE");
+
+  expect(await screen.findByRole("link", { name: "Back to All recipes" })).toHaveAttribute(
+    "href",
+    "/explore",
+  );
 });

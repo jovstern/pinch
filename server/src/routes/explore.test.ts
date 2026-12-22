@@ -153,8 +153,8 @@ test("a card has its picture's size, never the picture", async () => {
   expect(JSON.stringify(items)).not.toContain("webp");
 });
 
-test("the shelf comes 50 at a time, the next page where the last one ended", async () => {
-  const keys = Array.from({ length: 51 }, (_, i) => `instagram:${String(i).padStart(2, "0")}`);
+test("the shelf comes 60 at a time, the next page where the last one ended", async () => {
+  const keys = Array.from({ length: 61 }, (_, i) => `instagram:${String(i).padStart(2, "0")}`);
   for (const key of keys) {
     await post(key, key);
     await save(key);
@@ -163,9 +163,9 @@ test("the shelf comes 50 at a time, the next page where the last one ended", asy
   const first = await shelf();
   const second = await shelf(`?cursor=${first.nextCursor ?? ""}`);
 
-  expect(first.items).toHaveLength(50);
-  expect(first.nextCursor).toBe("50");
-  expect(second.items.map((item) => item.key)).toEqual([keys[50]]);
+  expect(first.items).toHaveLength(60);
+  expect(first.nextCursor).toBe("60");
+  expect(second.items.map((item) => item.key)).toEqual([keys[60]]);
   expect(second.nextCursor).toBeNull();
 });
 

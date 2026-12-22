@@ -533,7 +533,7 @@ POST   /api/recipes/:id/restore        Undo of a delete → 200 recipe (404 once
 GET    /api/recipes/:id/similar        → { items }: up to 4 of the user's other recipes like it (D51)
 GET    /api/recipes/:id/thumbnail      image/webp (?size=small: the 160 × 200 tile, §5)
 
-GET    /api/explore?lang=he&sort=popular&cursor=50   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
+GET    /api/explore?lang=he&sort=popular&cursor=60   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
 GET    /api/explore/:key            → a post's preview (X2): its newest answer, read only, with `saves`; 404 when nobody saved it, or the key isn't a site's (`url:…`, §4.6)
 GET    /api/explore/:key/thumbnail  image/webp, as a recipe's (?size=small), kept a day: a newer answer can bring another picture
 
@@ -1114,8 +1114,9 @@ The user's calls (2026-12-21), D61:
   once and there's no counter to keep in step. L1 already stops one user counting twice. The
   cost: every page reads every answer, pictures and all, and counts every post's savers before
   it cuts the page; fine for hundreds or a few thousand posts (§11). A page is an offset into
-  that order, as the order is worked out (at most 10,000 in): a save between two pages can move
-  a post across the cut, so the client drops a card it already has.
+  that order, as the order is worked out (at most 10,000 in), 60 cards (the last row full in
+  every grid): a save between two pages can move a post across the cut, so the client drops a
+  card it already has.
 - **Only a site's key:** a post keyed `url:…` (a share link with no id we read, §4.6) isn't on
   the shelf: its key is the link, which can name who shared it.
 - **Language:** the page's by default, with All languages. An answer's language is the
