@@ -48,6 +48,32 @@ test("a card opens its post's preview", async () => {
   );
 });
 
+// The preview is drawn once it has loaded: its title takes the focus then.
+test("a post opened from its card takes the focus on its title", async () => {
+  const preview = {
+    key: shakshuka.key,
+    platform: "instagram",
+    title: "Shakshuka",
+    ingredients: [{ name: "eggs" }],
+    steps: ["Crack in the eggs."],
+    tags: [],
+    language: "en",
+    saves: 3,
+  };
+  stubFetch(
+    vi.fn((path: string) =>
+      path === "/api/explore/instagram%3AABC"
+        ? Promise.resolve(Response.json(preview))
+        : page([shakshuka]),
+    ),
+  );
+  renderApp("/explore");
+
+  await userEvent.click(await screen.findByRole("link", { name: /Shakshuka/ }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Shakshuka" })).toHaveFocus();
+});
+
 test("the page asks for Popular in its own language first", async () => {
   const fetch = vi.fn(() => page([shakshuka]));
   stubFetch(fetch);

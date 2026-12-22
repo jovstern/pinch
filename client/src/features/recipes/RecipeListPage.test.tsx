@@ -30,6 +30,21 @@ test("lists each recipe as a link to it, with what it needs", async () => {
   expect(link).toHaveTextContent("10 min · 2 ingredients");
 });
 
+test("a recipe opened from its card takes the focus on its title", async () => {
+  stubFetch((path) =>
+    Promise.resolve(
+      path === `/api/recipes/${omelette.id}`
+        ? Response.json(omelette)
+        : Response.json({ items: [omelette], nextCursor: null }),
+    ),
+  );
+  renderApp("/recipes");
+
+  await userEvent.click(await screen.findByRole("link", { name: /Omelette/ }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Omelette" })).toHaveFocus();
+});
+
 test("says how many recipes there are after its title, not on its tab", async () => {
   // Not stubFetch, whose count is 0.
   vi.stubGlobal("fetch", (path: string) =>
