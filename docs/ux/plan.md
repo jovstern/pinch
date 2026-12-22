@@ -208,7 +208,7 @@ the portrait tiles and the dark theme are what keep it from reading as a templat
 |---|---|---|---|
 | `--color-surface` | `#FBF8F2` | `#17130F` | page |
 | `--color-surface-raised` | `#FFFFFF` | `#221C16` | cards, inputs, sheets |
-| `--color-surface-sunken` | `#F3EDE2` | `#0F0C09` | Add recipe's page, under the steam ("Motion" below) |
+| `--color-surface-sunken` | `#F3EDE2` | `#0F0C09` | Add recipe's page in light, under the steam ("Motion" below) |
 | `--color-fill` | `#EFE7DA` | `#2C241D` | chips and secondary buttons at rest, placeholders (added in U4 PR 2: sunken is invisible on the dark page) |
 | `--color-border` | `#E6DED1` | `#3A3029` | 1 px lines, used sparingly |
 | `--color-text` | `#221A12` | `#F3EDE4` | ink |

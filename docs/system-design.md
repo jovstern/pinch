@@ -1209,8 +1209,8 @@ steps of §15.9.
   the entry 228 kB that way, 160 kB this way, M11's metrics); `index.html` with `no-cache`, so a
   deploy reaches the next page load. A tab open since before a deploy asks for its version's lazy chunks, now gone: Vite's
   `vite:preloadError` then loads the page again, as the new version (`main.tsx`), once in 10
-  seconds and only online, so a chunk missing for good shows the page's error, not a loop (never for one the page is fine
-  without, Add recipe's steam: `optionalChunk.ts`); and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
+  seconds and only online, so a chunk missing for good shows the page's error, not a loop (never for
+  Add recipe's steam, which the page is fine without: `optionalChunk.ts`); and any other GET outside `/api` that isn't a file gets `index.html`, for the router's
   pages. An unknown `/api/…` is still the JSON 404. One origin, so the cookies, SameSite=Lax and
   CSRF work as in development (§8.3), with no CORS. In development Vite serves the client, as now.
 - **One address, `https://pinch.co.il`** (`PUBLIC_URL`): Fly holds certificates for it and for

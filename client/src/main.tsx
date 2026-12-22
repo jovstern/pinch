@@ -40,7 +40,7 @@ const queryClient = new QueryClient({
 // page loads again, as the new version. Once in 10 s, so a chunk that's missing on the new
 // version too shows the page's error (Layout's ErrorBoundary), not a loop of reloads. Not offline,
 // where the chunk is only out of reach: a reload would swap the page for the browser's own error.
-// Nor for a chunk the page is fine without (optionalChunk.ts).
+// Nor for Add recipe's steam (optionalChunk.ts).
 const reloadedAt = "pinch_reloaded_for_chunk";
 window.addEventListener("vite:preloadError", () => {
   if (!navigator.onLine || optionalChunkLoading()) return;

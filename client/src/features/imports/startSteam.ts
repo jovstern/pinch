@@ -1,11 +1,12 @@
 // The steam behind Add recipe: one WebGL fragment shader, no library. Noise bent by noise, so it
 // curls and never visibly loops. Drawn small and stretched (steam is blurry anyway), 30 times a
-// second, and not at all while the tab is hidden. With reduced motion, one still frame.
+// second, stopped while the tab is hidden. With reduced motion, one still frame.
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const FRAGMENT = `precision highp float;
 uniform sampler2D n;   // 64x64 random greys, made once
 uniform vec2 px,size;  // the canvas in its own pixels, and in CSS pixels
 uniform float t,a;     // time, strongest alpha
+// N: smooth noise. F: three sizes of it, added up.
 float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(n,(i+f+.5)/64.).r;}
 float F(vec2 p){return N(p)*.55+N(p*2.03+7.3)*.29+N(p*4.1+3.1)*.16;}
 void main(){
@@ -23,7 +24,9 @@ void main(){
   gl_FragColor=vec4(vec3(o),o);  // white, premultiplied
 }`;
 
+// Of its size on the page.
 const SCALE = 0.35;
+// 30 a second, less 4 ms: a frame that comes slightly early isn't skipped.
 const FRAME_MS = 1000 / 30 - 4;
 // "Soft": the strongest the steam gets, per theme. Dark, any stronger and the paste box's red error
 // over the thickest of it would fail AA (4.57:1 here).
@@ -76,8 +79,7 @@ export function startSteam(host: HTMLElement, dark: boolean): () => void {
   let last = 0;
   let frame = 0;
 
-  function draw() {
-    if (!gl) return;
+  const draw = () => {
     const { clientWidth, clientHeight } = canvas;
     const width = Math.max(1, Math.round(clientWidth * SCALE));
     const height = Math.max(1, Math.round(clientHeight * SCALE));
@@ -90,7 +92,7 @@ export function startSteam(host: HTMLElement, dark: boolean): () => void {
     gl.uniform2f(size, clientWidth, clientHeight);
     gl.uniform1f(t, time);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
+  };
   function loop(now: number) {
     frame = requestAnimationFrame(loop);
     if (now - last < FRAME_MS) return;

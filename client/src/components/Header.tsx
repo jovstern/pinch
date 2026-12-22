@@ -71,7 +71,8 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
       className={cn(
         // bg-surface: Add recipe's steam rises behind the page, not the header (Steam).
         "grid items-center gap-x-3 bg-surface px-3 pt-3 md:border-b md:border-border md:px-6 md:py-3",
-        // There on a phone, with no line under it, the page's darker beige is its edge: room above it.
+        // On a phone the header has no line under it: on Add recipe, in light, its edge is where
+        // the darker page starts, so its icons need room above that.
         pathname === "/" && "pb-3",
         // Not on paper, on any page: a printed page is only its content (design D49).
         "print:hidden",
