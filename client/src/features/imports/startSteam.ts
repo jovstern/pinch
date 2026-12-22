@@ -37,7 +37,9 @@ const ALPHA = { light: 0.92, dark: 0.125 };
 // Without WebGL it does nothing: the page is just plain.
 export function startSteam(host: HTMLElement, dark: boolean): () => void {
   const canvas = document.createElement("canvas");
-  canvas.style.cssText = "display:block;width:100%;height:100%";
+  // Fades in, so it doesn't jump onto the page.
+  canvas.className =
+    "block size-full motion-safe:transition-opacity motion-safe:duration-2000 motion-safe:starting:opacity-0";
   const gl = canvas.getContext("webgl", {
     antialias: false,
     depth: false,
