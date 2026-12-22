@@ -30,6 +30,24 @@ test("lists each recipe as a link to it, with what it needs", async () => {
   expect(link).toHaveTextContent("10 min · 2 ingredients");
 });
 
+test("says how many recipes there are after its title, not on its tab", async () => {
+  // Not stubFetch, whose count is 0.
+  vi.stubGlobal("fetch", (path: string) =>
+    Promise.resolve(
+      path === "/api/recipes/count"
+        ? Response.json({ count: 12 })
+        : Response.json({ items: path === "/api/imports" ? [] : [omelette], nextCursor: null }),
+    ),
+  );
+  renderApp("/recipes");
+  // Asked for a second after the page starts (useAfterStart).
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "My recipes – 12" }, { timeout: 3000 }),
+  ).toBeInTheDocument();
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  expect(within(nav).getByRole("link", { name: /^My recipes/ })).toHaveAccessibleName("My recipes");
+});
+
 test("a recipe from a post shows its picture and its site in its card", async () => {
   const fromReel = {
     ...omelette,

@@ -1,4 +1,5 @@
 import type { ExploreSort } from "@pinch/shared";
+import { PageTitle } from "../../components/PageTitle.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CloudOff, Globe, Languages } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -73,14 +74,14 @@ export function ExplorePage() {
   return (
     <>
       <title>{`${t("header.allRecipes")} · Pinch`}</title>
-      {/* The selected tab names the page on screen; the heading names it for screen readers. */}
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t("header.allRecipes")}
-      </h1>
-      <p className="text-muted-foreground">{t("explore.intro")}</p>
+      <PageTitle
+        headingRef={headingRef}
+        title={t("header.allRecipes")}
+        subtitle={t("explore.intro")}
+      />
 
       {/* Two short rows of chips, the order then the language: on a phone they wrap. */}
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
         <ChoiceGroup<ExploreSort>
           legend={t("explore.order")}
           hideLegend

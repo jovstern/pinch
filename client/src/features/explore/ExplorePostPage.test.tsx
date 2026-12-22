@@ -138,7 +138,7 @@ test("Pinch it that doesn't go says so under the button", async () => {
 test("Pinch it past the day's cap says so quietly, not as an error", async () => {
   stubApi(() =>
     Response.json(
-      { error: { code: "daily_limit", message: "You've pinched 20 recipes today." } },
+      { error: { code: "daily_limit", message: "You've pinched 100 recipes today." } },
       { status: 429 },
     ),
   );
@@ -147,7 +147,7 @@ test("Pinch it past the day's cap says so quietly, not as an error", async () =>
   await userEvent.click(await screen.findByRole("button", { name: "Pinch it" }));
 
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "You've pinched 20 recipes today. Try again tomorrow.",
+    "You've pinched 100 recipes today. Try again tomorrow.",
   );
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

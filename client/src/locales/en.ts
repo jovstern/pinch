@@ -11,12 +11,9 @@ export const en = {
     home: "Pinch, Add recipe",
     nav: "Main",
     addRecipe: "Add recipe",
-    // After the tab's count, for a screen reader: "Add recipe 2 ready to review".
-    readyToReview: "ready to review",
+    // After the tab's count, for a screen reader: "Add recipe 2 in the queue".
+    inQueue: "in the queue",
     myRecipes: "My recipes",
-    // After My recipes' count, for a screen reader: "My recipes 12 recipes".
-    recipeCount_one: "recipe",
-    recipeCount_other: "recipes",
     allRecipes: "All recipes",
     writeRecipe: "Write a recipe",
     account: "Your account",
@@ -54,7 +51,8 @@ export const en = {
   },
   // All recipes (design §14.1, D61).
   explore: {
-    intro: "Recipes people pinched from posts.",
+    // Under the page's title (PageTitle), as recipes.intro: what it's for.
+    intro: "Recipes people pinched from posts, to look through and make your own.",
     order: "Order",
     popular: "Popular",
     newest: "Newest",
@@ -218,6 +216,7 @@ export const en = {
   // My recipes, at /recipes (RecipeListPage, ListFilters, TagChips, RecipeCard). Its page title
   // and heading are the header's My recipes.
   recipes: {
+    intro: "The recipes you saved, ready when you are.",
     skipFilters: "Skip the filters",
     // The search box's name, for a screen reader, and what it shows while empty.
     searchLabel: "Search your recipes",

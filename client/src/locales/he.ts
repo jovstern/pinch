@@ -10,10 +10,8 @@ export const he: Translation<typeof en> = {
     home: "Pinch, להוסיף מתכון",
     nav: "ראשי",
     addRecipe: "להוסיף מתכון",
-    readyToReview: "לבדיקה",
+    inQueue: "בתור",
     myRecipes: "המתכונים שלי",
-    recipeCount_one: "מתכון",
-    recipeCount_other: "מתכונים",
     allRecipes: "כל המתכונים",
     writeRecipe: "לכתוב מתכון",
     account: "החשבון שלך",
@@ -46,7 +44,7 @@ export const he: Translation<typeof en> = {
     reload: "לטעון מחדש",
   },
   explore: {
-    intro: "מתכונים שאנשים שמרו מפוסטים.",
+    intro: "מתכונים שאנשים שמרו מפוסטים, לעיין ולקחת לעצמך.",
     order: "סדר",
     popular: "פופולריים",
     newest: "חדשים",
@@ -178,6 +176,7 @@ export const he: Translation<typeof en> = {
     couldntRetry: "הניסיון החוזר נכשל. אפשר לנסות שוב.",
   },
   recipes: {
+    intro: "המתכונים ששמרת, מחכים לך.",
     skipFilters: "לדלג על הסינון",
     searchLabel: "חיפוש במתכונים שלי",
     searchPlaceholder: "חיפוש מתכונים",

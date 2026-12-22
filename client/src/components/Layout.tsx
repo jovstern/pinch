@@ -56,8 +56,8 @@ export function Layout() {
             // launch audit visual-8).
             (pathname === "/recipes" || onRecipe || onEditor) && "max-w-7xl",
             // An inner page starts with its breadcrumbs (D24), close under the header: their
-            // 44 px rows have room in them.
-            !onTabPage && "pt-2",
+            // 44 px rows have room in them. All recipes starts with its title (PageTitle).
+            !onTabPage && pathname !== "/explore" && "pt-2",
             onTabPage && "pb-24 lg:pb-8",
           )}
         >

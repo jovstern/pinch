@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import i18next from "i18next";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,11 +6,13 @@ import { useSearchParams } from "react-router";
 import { CloudOff, SearchX, X } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
+import { PageTitle } from "../../components/PageTitle.tsx";
 import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Skeleton } from "../../components/ui/Skeleton.tsx";
 import { cn } from "../../lib/cn.ts";
+import { useAfterStart } from "../../lib/useAfterStart.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
@@ -24,6 +26,7 @@ import {
   noFilters,
   PAGE_SIZE,
   readFilters,
+  recipeCountQuery,
   recipeListQuery,
   withoutFilters,
   type RecipeFilters,
@@ -32,6 +35,10 @@ import {
 // The My recipes tab, at /recipes (design §14, D24).
 export function RecipeListPage() {
   const { t } = useTranslation();
+  // How many recipes, after the title once known (the user's call, 2026-12-22: on the tab's icon
+  // it read as a notification). Asked a second in (useAfterStart), as the grid comes first.
+  const countWanted = useAfterStart();
+  const recipeCount = useQuery({ ...recipeCountQuery, enabled: countWanted }).data?.count;
   // The filters live in the address, so a reload, Back or a shared link keeps them (ui-craft).
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFilters(searchParams);
@@ -115,10 +122,12 @@ export function RecipeListPage() {
   return (
     <>
       <title>{`${t("header.myRecipes")} · Pinch`}</title>
-      {/* The selected tab names the page on screen; the heading names it for screen readers. */}
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t("header.myRecipes")}
-      </h1>
+      <PageTitle
+        headingRef={headingRef}
+        title={t("header.myRecipes")}
+        count={recipeCount || undefined}
+        subtitle={t("recipes.intro")}
+      />
 
       {/* From 1024 px the panel's ~35 checkboxes come first, on screen and to the keyboard
           (ui-craft: the keyboard goes in visual order): a skip button, shown (pushing the page
