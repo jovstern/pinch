@@ -1232,7 +1232,7 @@ runs, never in the repo.
 | `TRUST_PROXY` | `1`: Fly's proxy, one hop, adds the browser's IP to `X-Forwarded-For` | `fly.toml` |
 | `PUBLIC_URL` | `https://pinch.co.il`: the one address (§15.1), Google's redirect and the reset link | `fly.toml` |
 | `WORKER_HEALTH_PORT` | `8081`: the worker's inner health port (§15.3); unset (development, e2e), none | `fly.toml` |
-| `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500) | `fly.toml` |
+| `GLOBAL_DAILY_IMPORTS` | 100 to start (D30's default is 500); 300 for the day of the test users' seeding (2026-12-22), then 100 again | `fly.toml` |
 | `EMAIL_FROM` | `Pinch <hello@pinch.co.il>`, an address at the domain Resend verified | `fly.toml` |
 | `MONGODB_URI` | Atlas's `mongodb+srv://…`, with its own long password | secret |
 | `GEMINI_API_KEY` | The worker's key, and the API's for translations (D56) | secret |
