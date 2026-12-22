@@ -2,6 +2,8 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { LanguageSchema } from "@pinch/shared";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { brotliCompressSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -39,20 +41,18 @@ function stringsChunks(): Plugin {
 // Each JS and CSS file also kept compressed beside itself (name.br, brotli at its default and
 // best level, 11): the API sends that one to a browser that takes brotli (server/src/app.ts).
 // Fly's proxy compresses on the fly at a quick level, which sent the entry as 228 kB, against
-// 160 kB this way (docs/metrics/m11.md).
+// 160 kB this way (docs/metrics/m11.md). Made from the files once written: Vite's own plugins
+// still change the code after every other plugin's generateBundle (its preloads' list), and a
+// copy made before them broke every lazy chunk.
 function brotliFiles(): Plugin {
   return {
     name: "brotli-files",
     apply: "build",
-    generateBundle(_options, bundle) {
-      for (const file of Object.values(bundle)) {
-        if (!/\.(js|css)$/.test(file.fileName)) continue;
-        const source = file.type === "chunk" ? file.code : file.source;
-        this.emitFile({
-          type: "asset",
-          fileName: `${file.fileName}.br`,
-          source: brotliCompressSync(source),
-        });
+    writeBundle({ dir = "dist" }, bundle) {
+      for (const fileName of Object.keys(bundle)) {
+        if (!/\.(js|css)$/.test(fileName)) continue;
+        const file = join(dir, fileName);
+        writeFileSync(`${file}.br`, brotliCompressSync(readFileSync(file)));
       }
     },
   };

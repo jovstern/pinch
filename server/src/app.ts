@@ -184,17 +184,26 @@ function serveClient(app: express.Express, clientDir: string) {
   );
   app.use(
     "/assets",
-    // A browser that takes brotli gets that file, its type the original's; Fly's proxy passes an
-    // answer already compressed as it is. Vary: a cache keeps the two apart.
+    // A browser that takes brotli is sent that file. Vary: a cache keeps the two apart.
     (req, res, next) => {
       res.vary("Accept-Encoding");
       if (compressed.has(req.path.slice(1)) && req.acceptsEncodings("br") === "br") {
-        res.type(extname(req.path)).set("Content-Encoding", "br");
         req.url = `${req.path}.br`;
       }
       next();
     },
-    express.static(assets, { immutable: true, maxAge: "1y", index: false }),
+    express.static(assets, {
+      immutable: true,
+      maxAge: "1y",
+      index: false,
+      // Only once a file is sent (not on the 404 below): a .br is the original's type, encoded.
+      // Fly's proxy passes an answer already compressed as it is.
+      setHeaders: (res, path) => {
+        if (path.endsWith(".br")) {
+          res.type(extname(path.slice(0, -".br".length))).set("Content-Encoding", "br");
+        }
+      },
+    }),
     notFound,
   );
   app.use(express.static(clientDir, { index: false }));
