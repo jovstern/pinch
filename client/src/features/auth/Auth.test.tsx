@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type { Me } from "@pinch/shared";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { loadPage, reloadPage } from "../../lib/loadPage.ts";
 import { renderApp, renderInHebrew, stubFetch, testUser } from "../../test-utils.tsx";
@@ -304,20 +305,25 @@ test("a picture whose address ends with a size but no crop is asked at the avata
   );
 });
 
-test("without a picture, the avatar shows the name's first letter", () => {
+test("without a Google picture, the avatar is the drawn one, else the name's first letter", () => {
   stubFetch(notFound);
   renderApp("/nope");
   const avatar = screen.getByRole("button", { name: "Your account" });
+  const drawn = within(avatar).getByRole("presentation");
+  expect(drawn).toHaveAttribute("src", "/avatars/dumpling.svg");
+  fireEvent.error(drawn);
   expect(within(avatar).queryByRole("presentation")).toBeNull();
   expect(avatar).toHaveTextContent("D");
 });
 
-test("a picture that doesn't load gives way to the name's first letter, no broken image", () => {
+test("a Google picture that doesn't load gives way to the dumpling, then to the letter", () => {
   stubFetch(notFound);
   renderApp("/nope", {
     me: { ...testUser, picture: "https://lh3.googleusercontent.com/a/gone" },
   });
   const avatar = screen.getByRole("button", { name: "Your account" });
+  fireEvent.error(within(avatar).getByRole("presentation"));
+  expect(within(avatar).getByRole("presentation")).toHaveAttribute("src", "/avatars/dumpling.svg");
   fireEvent.error(within(avatar).getByRole("presentation"));
   expect(within(avatar).queryByRole("presentation")).toBeNull();
   expect(avatar).toHaveTextContent("D");
@@ -428,6 +434,148 @@ test("a language that couldn't be saved says so, with Try again, and doesn't rel
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await vi.waitFor(() => {
     expect(reloadPage).toHaveBeenCalled();
+  });
+});
+
+// The drawn avatars (design §14, D62).
+
+// The avatar's menu, with its avatars unfolded.
+async function openAvatars(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Avatar" }));
+}
+
+test("the avatars are folded until Avatar is pressed, and again after another press", async () => {
+  const user = userEvent.setup();
+  stubFetch(notFound);
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  const fold = await screen.findByRole("menuitem", { name: "Avatar" });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("group", { name: "Avatar" })).not.toBeInTheDocument();
+  await user.click(fold);
+  expect(fold).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("group", { name: "Avatar" })).toBeInTheDocument();
+  await user.click(fold);
+  expect(screen.queryByRole("group", { name: "Avatar" })).not.toBeInTheDocument();
+});
+
+test("picking an avatar shows it at once, saves it on the account and keeps the menu open", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn((path: string) =>
+    path === "/api/auth/me"
+      ? Promise.resolve(Response.json({ ...testUser, avatar: "adam" }))
+      : notFound(),
+  );
+  stubFetch(fetch);
+  renderApp("/nope");
+  await openAvatars(user);
+  const avatars = await screen.findByRole("group", { name: "Avatar" });
+  expect(within(avatars).getAllByRole("menuitemradio")).toHaveLength(16);
+  expect(within(avatars).getByRole("menuitemradio", { name: "Dumpling" })).toBeChecked();
+
+  await user.click(
+    within(avatars).getByRole("menuitemradio", { name: "Adam, cook with a red beret" }),
+  );
+  expect(
+    within(screen.getByRole("button", { name: "Your account" })).getByRole("presentation"),
+  ).toHaveAttribute("src", "/avatars/adam.svg");
+  expect(
+    within(avatars).getByRole("menuitemradio", { name: "Adam, cook with a red beret" }),
+  ).toBeChecked();
+  expect(fetch).toHaveBeenCalledWith("/api/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ avatar: "adam" }),
+  });
+  expect(reloadPage).not.toHaveBeenCalled();
+});
+
+test("an avatar that couldn't be saved gives way to the last one, with Try again", async () => {
+  const user = userEvent.setup();
+  let up = false;
+  stubFetch((path) => {
+    if (path !== "/api/auth/me") return notFound();
+    if (!up) return Promise.reject(new TypeError("Failed to fetch"));
+    return Promise.resolve(Response.json({ ...testUser, avatar: "tomato" }));
+  });
+  renderApp("/nope");
+  await openAvatars(user);
+  await user.click(screen.getByRole("menuitemradio", { name: "Tomato" }));
+  expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+  expect(screen.getByRole("menuitemradio", { name: "Dumpling" })).toBeChecked();
+  up = true;
+  // fireEvent: as for the language, above.
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await vi.waitFor(() => {
+    expect(screen.getByRole("menuitemradio", { name: "Tomato" })).toBeChecked();
+  });
+});
+
+test("an avatar saved after one that failed takes the failure's toast away", async () => {
+  const user = userEvent.setup();
+  stubFetch((path, init) => {
+    if (path !== "/api/auth/me") return notFound();
+    if (init?.body === JSON.stringify({ avatar: "tomato" })) {
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    return Promise.resolve(Response.json({ ...testUser, avatar: "adam" }));
+  });
+  renderApp("/nope");
+  await openAvatars(user);
+  await user.click(screen.getByRole("menuitemradio", { name: "Tomato" }));
+  expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+  await user.click(screen.getByRole("menuitemradio", { name: "Adam, cook with a red beret" }));
+  await vi.waitFor(() => {
+    expect(screen.queryByText("Couldn't save")).not.toBeInTheDocument();
+  });
+  expect(screen.getByRole("menuitemradio", { name: "Adam, cook with a red beret" })).toBeChecked();
+});
+
+test("the avatars are in reach of ← and → too, mirrored in Hebrew", async () => {
+  const user = userEvent.setup();
+  stubFetch(notFound);
+  await renderInHebrew("/nope");
+  await user.click(screen.getByRole("button", { name: "החשבון שלך" }));
+  await user.click(await screen.findByRole("menuitem", { name: "אווטאר" }));
+  const avatars = await screen.findByRole("group", { name: "אווטאר" });
+  const [dumpling, leo] = within(avatars).getAllByRole("menuitemradio");
+  dumpling?.focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(leo).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(dumpling).toHaveFocus();
+});
+
+test("an account with a Google picture starts on it, can pick a drawn avatar, and go back", async () => {
+  const user = userEvent.setup();
+  const me = { ...testUser, picture: "https://lh3.googleusercontent.com/a/photo=s96-c" };
+  const fetch = vi.fn((path: string, init?: RequestInit) =>
+    path === "/api/auth/me"
+      ? Promise.resolve(
+          Response.json({ ...me, ...(JSON.parse(init?.body as string) as Partial<Me>) }),
+        )
+      : notFound(),
+  );
+  stubFetch(fetch);
+  renderApp("/nope", { me });
+  const picture = () =>
+    within(screen.getByRole("button", { name: "Your account" })).getByRole("presentation");
+  await openAvatars(user);
+  const avatars = screen.getByRole("group", { name: "Avatar" });
+  expect(within(avatars).getAllByRole("menuitemradio")).toHaveLength(17);
+  const google = screen.getByRole("menuitemradio", { name: "Your Google picture" });
+  expect(google).toBeChecked();
+
+  await user.click(screen.getByRole("menuitemradio", { name: "Tomato" }));
+  expect(picture()).toHaveAttribute("src", "/avatars/tomato.svg");
+  await user.click(google);
+  expect(picture()).toHaveAttribute("src", "https://lh3.googleusercontent.com/a/photo=s132-c");
+  await vi.waitFor(() => {
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/api/auth/me",
+      expect.objectContaining({ body: JSON.stringify({ avatar: null }) }),
+    );
   });
 });
 

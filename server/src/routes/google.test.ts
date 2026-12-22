@@ -276,6 +276,19 @@ test("a password account linked by Google gets the picture", async () => {
   expect(me.body).toMatchObject({ name: "Cook", picture: PICTURE });
 });
 
+test("a password account linked by Google keeps the avatar it picked", async () => {
+  const user = googleUser();
+  const email = user.email.toLowerCase();
+  await request(app)
+    .post("/api/auth/signup")
+    .send({ email, password: "a long password", name: "Cook" });
+  await usersCollection(db).updateOne({ email }, { $set: { avatar: "adam" } });
+
+  const response = await callBack(await start(), { ...user, picture: PICTURE });
+  const me = await request(app).get("/api/auth/me").set("Cookie", sessionCookie(response));
+  expect(me.body).toMatchObject({ avatar: "adam", picture: PICTURE });
+});
+
 test("an answer whose state isn't this browser's goes back to Log in", async () => {
   const flow = await start();
   const response = await request(app)

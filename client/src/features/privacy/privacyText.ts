@@ -18,7 +18,7 @@ export const privacyText: Record<Language, PrivacyText> = {
       {
         heading: "What Pinch keeps",
         items: [
-          "Your account: your name, email and language. With a password, Pinch keeps only a scrambled form of it (a hash), never the password itself. With Google, it keeps your Google account's ID and the address of your Google profile picture, for your avatar.",
+          "Your account: your name, email, language and chosen avatar. With a password, Pinch keeps only a scrambled form of it (a hash), never the password itself. With Google, it keeps your Google account's ID and the address of your Google profile picture, for your avatar.",
           "Your recipes, with their pictures and the link to the post each one came from.",
           "What you send it to read: a link, text you pasted, or photos you uploaded. Photos are kept only until the recipe is read; the first one, made small, becomes the recipe's picture. The rest is deleted when you save or discard the draft, or after 7 days.",
           "How many recipes you pinched today, for the daily limit. Each day's count is deleted two days later.",
@@ -68,7 +68,7 @@ export const privacyText: Record<Language, PrivacyText> = {
       {
         heading: "מה Pinch שומר",
         items: [
-          "החשבון: השם, האימייל והשפה. בהרשמה עם סיסמה נשמרת רק גרסה מעורבלת שלה (hash), אף פעם לא הסיסמה עצמה. בהתחברות עם Google נשמרים המזהה של חשבון ה‑Google והכתובת של תמונת הפרופיל, בשביל האווטאר.",
+          "החשבון: השם, האימייל, השפה והאווטאר שנבחר. בהרשמה עם סיסמה נשמרת רק גרסה מעורבלת שלה (hash), אף פעם לא הסיסמה עצמה. בהתחברות עם Google נשמרים המזהה של חשבון ה‑Google והכתובת של תמונת הפרופיל, בשביל האווטאר.",
           "המתכונים, עם התמונות שלהם והקישור לפוסט שממנו הגיע כל אחד.",
           "מה ששולחים ל‑Pinch לקריאה: קישור, טקסט שהודבק או תמונות שהועלו. התמונות נשמרות רק עד שהמתכון נקרא; הראשונה, בגודל קטן, הופכת לתמונה של המתכון. כל השאר נמחק כשהטיוטה נשמרת או נמחקת, או אחרי 7 ימים.",
           "כמה מתכונים נשמרו היום, בשביל המכסה היומית. הספירה של כל יום נמחקת יומיים אחר כך.",

@@ -237,7 +237,7 @@ test("the draft's picture shows, from the import", async () => {
   renderApp(`/imports/${ready.id}`);
 
   // Twice: first on a phone, in the right column from 1024 px (CSS shows one; jsdom has no CSS).
-  for (const picture of await screen.findAllByRole("presentation")) {
+  for (const picture of await within(screen.getByRole("main")).findAllByRole("presentation")) {
     expect(picture).toHaveAttribute("src", `/api/imports/${ready.id}/thumbnail`);
   }
 });

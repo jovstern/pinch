@@ -1,5 +1,5 @@
 import { LanguageSchema, type Me } from "@pinch/shared";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,18 +16,15 @@ import {
 import { contentLang } from "../../lib/contentLang.ts";
 import { loadPage, reloadPage } from "../../lib/loadPage.ts";
 import { setTheme, useTheme, type Theme } from "../../lib/theme.ts";
-import { toastCouldntSave } from "../../lib/toasts.tsx";
+import { dismissToast, toastCouldntSave } from "../../lib/toasts.tsx";
 import { Avatar } from "./Avatar.tsx";
-import { changeLanguage, logOut } from "./authQueries.ts";
+import { changeAvatar, changeLanguage, logOut, meQuery } from "./authQueries.ts";
+import { AvatarPicker } from "./AvatarPicker.tsx";
 import { DeleteAccountDialog } from "./DeleteAccountDialog.tsx";
+import { keepOpen } from "./keepOpen.ts";
 
-// The avatar's menu (design §14): who is signed in, the language, the theme, Delete account and
-// Log out. Loaded on its first press (LazyUserMenu), and open as it appears.
-// A language picked keeps the menu open: it shows the save under way, until the page reloads. A
-// theme picked too: it shows at once around the menu, so another can be tried beside it.
-function keepOpen(event: Event) {
-  event.preventDefault();
-}
+// The avatar's menu (design §14): who is signed in, their avatar, the language, the theme, Delete
+// account and Log out. Loaded on its first press (LazyUserMenu), and open as it appears.
 
 // The theme's choices, each with its picture: the screen, the sun, the moon.
 const themes = [
@@ -70,20 +67,45 @@ export function UserMenu({ me }: { me: Me }) {
       });
     },
   });
+  // Shown at once, while it saves (variables): a failed save shows the last one saved again, beside
+  // its toast. In a scope, so quick picks are saved one after another and the last one wins.
+  const queryClient = useQueryClient();
+  const pickAvatar = useMutation({
+    mutationFn: changeAvatar,
+    scope: { id: "avatar" },
+    onSuccess: (saved) => {
+      // An earlier pick's failure: its Try again would undo this one.
+      dismissToast("avatar");
+      queryClient.setQueryData(meQuery.queryKey, saved);
+    },
+    onError: (_error, avatar) => {
+      toastCouldntSave(
+        () => {
+          pickAvatar.mutate(avatar);
+        },
+        "Couldn't save",
+        "avatar",
+      );
+    },
+  });
+  const shownMe = {
+    ...me,
+    avatar: pickAvatar.isPending ? pickAvatar.variables : me.avatar,
+  };
   const saving = switchLanguage.isPending || switchLanguage.isSuccess;
   return (
     <>
       {/* Not modal, as RecipeMenu: a modal menu hides the page from screen readers (axe). */}
       <DropdownMenu modal={false} defaultOpen>
         <DropdownMenuTrigger asChild>
-          <Avatar ref={avatarRef} me={me} />
+          <Avatar ref={avatarRef} me={shownMe} />
         </DropdownMenuTrigger>
         {/* A fixed width, so a short name doesn't make a narrow menu; never wider than the screen.
           A long name or email is cut, and its title shows it whole. The name reads in its own
           direction, the email left to right, so it's cut at its end in Hebrew too (D43); each sits
           at the menu's start all the same, as a column's item (a block would align by its own
           direction, an English name to the left of a Hebrew menu). */}
-        <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
+        <DropdownMenuContent align="end" className="w-74 max-w-[calc(100vw-2rem)]">
           <DropdownMenuLabel className="flex flex-col items-start">
             <span
               title={me.name}
@@ -101,6 +123,8 @@ export function UserMenu({ me }: { me: Me }) {
               {me.email}
             </span>
           </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <AvatarPicker me={shownMe} onPick={pickAvatar.mutate} />
           <DropdownMenuSeparator />
           <DropdownMenuLabel id={languageId} className="pb-1 text-sm text-text-muted">
             {t("header.language")}

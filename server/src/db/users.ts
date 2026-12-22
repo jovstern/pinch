@@ -1,4 +1,4 @@
-import type { Language, Me } from "@pinch/shared";
+import type { AvatarId, Language, Me } from "@pinch/shared";
 import { MongoServerError, ObjectId, type Db } from "mongodb";
 import { importsCollection } from "./imports.ts";
 import { passwordResetsCollection } from "./passwordResets.ts";
@@ -20,6 +20,9 @@ export type UserDocument = {
   picture?: string;
   // The interface's language (§16.1, M10); an account from before M10 has none: English.
   language?: Language;
+  // The drawn avatar the user picked (D62), shown before Google's picture; none (or null, once they
+  // go back to Google's) is that picture, else the dumpling.
+  avatar?: AvatarId | null;
   createdAt: Date;
 };
 
@@ -34,6 +37,7 @@ export function toMe(user: UserDocument): Me {
     email: user.email,
     name: user.name,
     language: user.language ?? "en",
+    avatar: user.avatar ?? null,
     ...(user.picture && { picture: user.picture }),
   };
 }

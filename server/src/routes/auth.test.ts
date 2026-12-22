@@ -62,7 +62,13 @@ test("signup makes an account, signed in, and answers 201 me", async () => {
   expect(response.status).toBe(201);
   const { id } = MeSchema.parse(response.body);
   // The email is stored lowercase (design §8.3).
-  expect(response.body).toEqual({ id, email: "new@example.com", name: "Dana", language: "en" });
+  expect(response.body).toEqual({
+    id,
+    email: "new@example.com",
+    name: "Dana",
+    language: "en",
+    avatar: null,
+  });
   const me = await request(app).get("/api/auth/me").set("Cookie", sessionCookie(response));
   expect(me.body).toEqual(response.body);
 });
@@ -415,6 +421,52 @@ test("PATCH me with another field, or another language, answers 400 and changes 
     name: "Cook",
     language: "en",
   });
+});
+
+test("an account that never picked an avatar answers none", async () => {
+  const { email, response } = await signUp();
+
+  const me = await request(app).get("/api/auth/me").set("Cookie", sessionCookie(response));
+  expect(me.body).toMatchObject({ avatar: null });
+  expect(await usersCollection(db).findOne({ email })).not.toHaveProperty("avatar");
+});
+
+test("PATCH me saves the avatar, answers me, and leaves the language as it was", async () => {
+  const { email, response } = await signUp();
+
+  const patch = await request(app)
+    .patch("/api/auth/me")
+    .set("Cookie", sessionCookie(response))
+    .send({ avatar: "adam" });
+  expect(patch.status).toBe(200);
+  expect(patch.body).toEqual({ ...response.body, avatar: "adam" });
+  expect(await usersCollection(db).findOne({ email })).toMatchObject({
+    avatar: "adam",
+    language: "en",
+  });
+
+  // Back to Google's picture (or the dumpling).
+  const back = await request(app)
+    .patch("/api/auth/me")
+    .set("Cookie", sessionCookie(response))
+    .send({ avatar: null });
+  expect(back.body).toEqual(response.body);
+});
+
+test("PATCH me with an avatar Pinch doesn't have, or with nothing, answers 400", async () => {
+  const { email, response } = await signUp();
+  const cookie = sessionCookie(response);
+
+  const unknown = await request(app)
+    .patch("/api/auth/me")
+    .set("Cookie", cookie)
+    .send({ avatar: "../logo" });
+  const nothing = await request(app).patch("/api/auth/me").set("Cookie", cookie).send({});
+  expect(unknown.status).toBe(400);
+  expect(unknown.body).toMatchObject({ error: { code: "invalid_input" } });
+  expect(nothing.status).toBe(400);
+  expect(nothing.body).toMatchObject({ error: { code: "invalid_input" } });
+  expect(await usersCollection(db).findOne({ email })).not.toHaveProperty("avatar");
 });
 
 test("PATCH me signed out answers 401", async () => {

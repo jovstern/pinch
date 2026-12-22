@@ -343,7 +343,7 @@ test("shows the post's picture at the top, at its size, when the recipe has one"
 
   await screen.findByRole("heading", { level: 1, name: "Omelette" });
   // Decorative (alt=""), so a presentation, not an image.
-  const picture = screen.getByRole("presentation");
+  const picture = within(screen.getByRole("main")).getByRole("presentation");
   expect(picture).toHaveAttribute("src", `/api/recipes/${omelette.id}/thumbnail`);
   expect(picture).toHaveAttribute("width", "281");
   expect(picture).toHaveAttribute("height", "500");
@@ -354,7 +354,7 @@ test("a recipe with no picture shows none", async () => {
   renderApp(`/recipes/${omelette.id}`);
 
   await screen.findByRole("heading", { level: 1, name: "Omelette" });
-  expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("main")).queryByRole("presentation")).not.toBeInTheDocument();
 });
 
 test("a picture that doesn't load is left out, with no broken image", async () => {
@@ -363,9 +363,9 @@ test("a picture that doesn't load is left out, with no broken image", async () =
   );
   renderApp(`/recipes/${omelette.id}`);
 
-  fireEvent.error(await screen.findByRole("presentation"));
+  fireEvent.error(await within(screen.getByRole("main")).findByRole("presentation"));
 
-  expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("main")).queryByRole("presentation")).not.toBeInTheDocument();
 });
 
 test("⋯ holds Edit, Print, Share (coming soon) and Delete", async () => {

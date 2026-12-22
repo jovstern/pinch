@@ -21,7 +21,8 @@ export function DropdownMenuContent({
     <DropdownMenuPrimitive.Content
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-48 rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-sheet",
+        // On a screen shorter than the menu, it scrolls.
+        "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-sheet",
         className,
       )}
       {...props}
@@ -71,6 +72,34 @@ export function DropdownMenuRadioItem({
         <Check aria-hidden="true" className="size-4" />
       </DropdownMenuPrimitive.ItemIndicator>
       {children}
+    </DropdownMenuPrimitive.RadioItem>
+  );
+}
+
+// One choice that is a picture, 36 px in a 44 px circle (the avatar's menu's avatars), grey until it
+// loads; its name is its aria-label. The chosen one has a ring, a gap apart from it (32 px then), as
+// some pictures are nearly the ring's colour; the highlighted one (focus, or a pointer over it) an
+// outer one in the text's colour, so the two can be told apart. Important (!): the global focus ring
+// is unlayered, and is the chosen one's colour (hidden, not none: Windows' high contrast still draws
+// it).
+export function DropdownMenuRadioPicture({
+  src,
+  ...props
+}: Omit<ComponentProps<typeof DropdownMenuPrimitive.RadioItem>, "children"> & { src: string }) {
+  return (
+    <DropdownMenuPrimitive.RadioItem
+      className="group flex size-11 cursor-default items-center justify-center rounded-full outline-hidden! select-none data-highlighted:inset-ring-2 data-highlighted:inset-ring-foreground"
+      {...props}
+    >
+      <img
+        src={src}
+        alt=""
+        // Google's image host can refuse a request that names the page it's on (a 403).
+        referrerPolicy="no-referrer"
+        width={36}
+        height={36}
+        className="size-9 rounded-full bg-secondary object-cover group-data-[state=checked]:size-8 group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-popover"
+      />
     </DropdownMenuPrimitive.RadioItem>
   );
 }

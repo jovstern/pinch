@@ -207,8 +207,8 @@ export function authRouter(db: Db, { secureCookies, now, sendEmail, publicUrl }:
     res.json(toMe(user) satisfies Me);
   });
 
-  // The avatar menu's language picker (§16.1): saves it and sets the cookie; the page then
-  // reloads in it. Only the language: any other field is a 400.
+  // The avatar menu's pickers: the language (§16.1), which also sets the cookie (the page then
+  // reloads in it), and the drawn avatar (D62). Any other field is a 400.
   router.patch("/me", async (req, res) => {
     requireJson(req);
     const user = await currentUser(db, req);
@@ -216,9 +216,9 @@ export function authRouter(db: Db, { secureCookies, now, sendEmail, publicUrl }:
       clearSignedInHint(req, res, secureCookies);
       throw new HttpError(401, "signed_out", "Log in to continue.");
     }
-    const { language } = parseInput(MePatchSchema, req.body);
-    await users.updateOne({ _id: user._id }, { $set: { language } });
-    const changed = { ...user, language };
+    const patch = parseInput(MePatchSchema, req.body);
+    await users.updateOne({ _id: user._id }, { $set: patch });
+    const changed = { ...user, ...patch };
     setLanguageCookie(res, changed, secureCookies);
     res.json(toMe(changed) satisfies Me);
   });

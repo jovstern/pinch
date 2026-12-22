@@ -280,8 +280,9 @@ export function toastDismissed(undo: () => Promise<void>) {
 
 // A change that couldn't reach the server, with Try again. Only for one-click actions, which can
 // simply be sent again; a form keeps its error by its fields.
-export function toastCouldntSave(tryAgain: () => void, title = "Couldn't save") {
+export function toastCouldntSave(tryAgain: () => void, title = "Couldn't save", id?: string) {
   showToast("error", title, {
+    id,
     description: "Check your connection",
     duration: untilClosed,
     closeButton: true,

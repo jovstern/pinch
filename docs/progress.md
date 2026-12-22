@@ -371,6 +371,8 @@ which it needs.
       a ✓ on its card, Open in My recipes on its preview) (the user's call, 2026-12-22)
 - [x] S2 Steam behind Add recipe: a small WebGL shader, a second after the page (the user's call,
       2026-12-22; `docs/ux/plan.md` §6, Motion)
+- [x] S3 Drawn avatars (D62), folded in the avatar's menu for every account; the default is Google's
+      picture, or the dumpling without one; `avatar` on the account, `PATCH /api/auth/me`
 - [x] O1 Monitoring and backups: the 80% warning, the worker's `HEARTBEAT_URL` ping,
       `backup.yml` (nightly, `age`-encrypted)
 - [x] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
