@@ -21,7 +21,12 @@ import {
 } from "../db/explore.ts";
 import { linksCollection } from "../db/links.ts";
 import { importsCollection } from "../db/imports.ts";
-import { findRecipeOfLink, recipesCollection, toRecipe } from "../db/recipes.ts";
+import {
+  findRecipeOfLink,
+  recipesCollection,
+  toRecipe,
+  type RecipeDocument,
+} from "../db/recipes.ts";
 import { HttpError, parseInput } from "../errors.ts";
 import { linkPinchedBefore, pinchedBefore } from "./pinchedBefore.ts";
 import { sendThumbnail } from "./thumbnail.ts";
@@ -72,7 +77,9 @@ export function exploreRouter(db: Db) {
   // Save: the post's newest answer, as it is, a recipe of the user's at once (§14.1, D61), with
   // no review and no import: it was read and saved before, and the user can edit their copy
   // later. One they have already, or still have in the queue, is pointed to (409), as Pinch it
-  // on Add recipe does. Free: no model is called, so it counts against no cap.
+  // on Add recipe does. Free: no model is called, so it counts against no cap. Not idempotent as
+  // approve is (§4.4): two saves at the same moment could make two copies, and the client sends
+  // one at a time (a POC's trade; a unique field per post would close it).
   router.post("/:key/save", async (req, res) => {
     const { key } = req.params;
     // The whole answer, picture and all: the recipe keeps its own copy of the picture.
@@ -81,7 +88,7 @@ export function exploreRouter(db: Db) {
     if (existing) throw linkPinchedBefore(existing);
     const { draft } = link;
     const savedAt = new Date();
-    const recipe = {
+    const recipe: RecipeDocument = {
       // The form's fields of the draft (its marks and language dropped: nothing to review).
       ...RecipeInputSchema.parse(draft),
       _id: new ObjectId(),

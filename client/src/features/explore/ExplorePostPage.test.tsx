@@ -139,7 +139,7 @@ test("a post the user has already opens their recipe, with no Save", async () =>
   expect(screen.queryByRole("button", { name: "Save to My recipes" })).not.toBeInTheDocument();
 });
 
-test("Save of a post still in the user's queue points to it, not an error", async () => {
+test("Save of a post already in My recipes points to it, not an error", async () => {
   stubApi(() =>
     Response.json(
       {
@@ -154,6 +154,24 @@ test("Save of a post still in the user's queue points to it, not an error", asyn
   await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
 
   expect(await screen.findByText(toastTitled("Already in My recipes"))).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("Save of a post still in the user's queue says it's being pinched, not an error", async () => {
+  stubApi(() =>
+    Response.json(
+      {
+        error: { code: "link_pinched_before", message: "You've pinched this link before." },
+        existing: { kind: "import", id: "6650a1b2c3d4e5f600000001", status: "pending" },
+      },
+      { status: 409 },
+    ),
+  );
+  renderApp("/explore/instagram%3AABC");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save to My recipes" }));
+
+  expect(await screen.findByText(toastTitled("Already pinching it"))).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 

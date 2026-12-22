@@ -48,8 +48,8 @@ export function ExplorePostPage() {
     mutationFn: () => sendJson("POST", `${postPath(key)}/save`, undefined, RecipeSchema),
     onSuccess: (recipe) => {
       queryClient.setQueryData(recipeQuery(recipe.id).queryKey, recipe);
-      // The page and the shelf say it's the user's now, and count them among its savers.
       focusOpen.current = true;
+      // The page and the shelf say it's the user's now, and count them among its savers.
       queryClient.setQueryData(
         explorePostQuery(key).queryKey,
         (old) => old && { ...old, myRecipeId: recipe.id, saves: old.saves + 1 },
@@ -60,7 +60,12 @@ export function ExplorePostPage() {
     },
     onError: (failure) => {
       const duplicate = duplicateOf(failure);
-      if (duplicate) showExisting(duplicate.existing);
+      if (!duplicate) return;
+      showExisting(duplicate.existing);
+      // A copy made in another tab: the page opens it from now on, in Save's place.
+      if (duplicate.existing.kind === "recipe") {
+        void queryClient.invalidateQueries({ queryKey: explorePostQuery(key).queryKey });
+      }
     },
   });
   const myRecipeId = post?.myRecipeId;

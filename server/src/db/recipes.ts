@@ -24,14 +24,14 @@ import { WITHOUT_MEDIA, type StoredThumbnail } from "./thumbnail.ts";
 export type RecipeDocument = RecipeInput & {
   _id: ObjectId;
   ownerId: ObjectId;
-  // Gemini's estimate, from the import's draft (design D14).
+  // Gemini's estimate, from the import's draft or a post's shared answer (design D14, §14.1).
   nutritionPerServing?: Nutrition;
   // The dish's face when there's no picture (D25): the model's, from the draft, or for a recipe
   // written by hand one its title names (titleEmoji.ts). Older recipes have none.
   emoji?: string;
-  // From the import's draft (§5); a recipe written by hand has none.
+  // From the import's draft (§5) or a post's shared answer; a recipe written by hand has none.
   thumbnail?: StoredThumbnail;
-  // linkKey: the post its link points to (§4.6), from the import; stored, not sent: the client
+  // linkKey: the post its link points to (§4.6), from the import or All recipes' Save; stored, not sent: the client
   // has no use for it.
   source: Recipe["source"] & { linkKey?: string };
   // The language it's in, from the draft (D56), sent as language; a recipe from before, or

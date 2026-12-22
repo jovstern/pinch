@@ -6,6 +6,7 @@ import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../app.ts";
 import { createIndexes } from "../db/indexes.ts";
 import { findExplore, findNewestAnswer, savedFrom } from "../db/explore.ts";
+import { importsCollection } from "../db/imports.ts";
 import { linksCollection, type LinkDocument } from "../db/links.ts";
 import { recipesCollection, type RecipeDocument } from "../db/recipes.ts";
 import { createTestDb } from "../testDb.ts";
@@ -18,10 +19,12 @@ const { cookie, userId } = await createTestUser(db);
 const api = request.agent(app).set("Cookie", cookie);
 const links = linksCollection(db);
 const recipes = recipesCollection(db);
+const imports = importsCollection(db);
 
 beforeEach(async () => {
   await links.deleteMany({});
   await recipes.deleteMany({});
+  await imports.deleteMany({});
 });
 
 // A post's shared answer (§4.6), as the worker keeps it.
@@ -258,6 +261,7 @@ test("Save makes the post's newest answer a recipe of the user's, with its pictu
       tags: ["meal:breakfast"],
       emoji: "🍳",
       language: "en",
+      nutritionPerServing: { calories: 300, proteinG: 20, carbsG: 10, fatG: 15 },
       uncertain: [{ path: "title", reason: "Hard to read" }],
     },
     thumbnail: { webp, width: 400, height: 500 },
@@ -272,14 +276,60 @@ test("Save makes the post's newest answer a recipe of the user's, with its pictu
   expect(recipe).toMatchObject({
     title: "Shakshuka",
     ingredients: [{ name: "eggs", quantity: "4" }],
+    steps: ["Cook."],
     tags: ["meal:breakfast"],
     emoji: "🍳",
+    nutritionPerServing: { calories: 300, proteinG: 20, carbsG: 10, fatG: 15 },
     writtenIn: "en",
     thumbnail: { webp, width: 400, height: 500 },
     source: { type: "instagram", url: "https://www.instagram.com/p/A/", linkKey: "instagram:A" },
   });
   // Nothing to review: the marks stay with the shared answer.
   expect(recipe).not.toHaveProperty("uncertain");
+  // Not edited yet (D50).
+  expect(recipe?.updatedAt).toEqual(recipe?.createdAt);
+});
+
+test("Save of a post still in the user's queue points to the import, and makes no recipe", async () => {
+  await post("instagram:A", "Shakshuka");
+  await save("instagram:A");
+  const now = new Date();
+  await imports.insertOne({
+    _id: new ObjectId(),
+    ownerId: userId,
+    status: "pending",
+    input: { type: "link", url: "https://www.instagram.com/p/A/", platform: "instagram" },
+    linkKey: "instagram:A",
+    attempts: 0,
+    nextAttemptAt: now,
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: new Date(now.getTime() + 86_400_000),
+  });
+
+  const response = await api.post("/api/explore/instagram%3AA/save");
+
+  expect(response.status).toBe(409);
+  expect(response.body).toMatchObject({ existing: { kind: "import", status: "pending" } });
+  expect(await recipes.countDocuments({ ownerId: userId })).toBe(0);
+});
+
+test("a copy the user deleted doesn't mark the post, and Save makes a new one", async () => {
+  await post("instagram:A", "Shakshuka");
+  await save("instagram:A");
+  await save("instagram:A", userId, { deletedAt: new Date() });
+
+  const { items } = await shelf();
+  const preview = ExplorePostSchema.parse((await api.get("/api/explore/instagram%3AA")).body);
+  const response = await api.post("/api/explore/instagram%3AA/save");
+
+  expect(items[0]).not.toHaveProperty("myRecipeId");
+  expect(preview).not.toHaveProperty("myRecipeId");
+  expect(response.status).toBe(201);
+});
+
+test("signed out, Save answers 401", async () => {
+  expect((await request(app).post("/api/explore/instagram%3AA/save")).status).toBe(401);
 });
 
 test("Save of a post the user has already points to their recipe, and makes no other", async () => {

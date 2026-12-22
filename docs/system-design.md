@@ -248,7 +248,7 @@ as `url:` plus its host (lower case, without `www.` or `m.`), its path and its q
 hash and the share and tracking parameters (`utm_*`, `igsh`, `si`, `fbclid`, `mibextid`,
 `feature`, `ref`…), the rest sorted: the query may name the post, and merging two posts would
 stop the user pinching the second, while splitting one only costs a Gemini call. Approve copies
-it to the recipe's `source.linkKey`. The key is stored, and sent only by All recipes (D61), and
+it to the recipe's `source.linkKey`, as All recipes' Save does (§14.1). The key is stored, and sent only by All recipes (D61), and
 there only a site's key (`instagram:…`, `youtube:…`, `facebook:…`, `tiktok:…`): a `url:` key is
 the link itself, less its tracking, and can name who shared it, so such a post isn't on the shelf.
 (It's read with a pattern, not `URL`: `shared/` is plain ES.)
@@ -1134,9 +1134,11 @@ The user's calls (2026-12-21), D61:
   and picture, and the post as its source, with the key; not the answer's marks, as there's
   nothing to review. Free: no model is called. One the user has (a recipe, or an import still in
   the queue) is pointed to, a 409 as L1's. A post the user has a copy of says so: on its card a
-  ✓ in the brand's colour at the picture's top start corner (read out "In My recipes"), and on
+  ✓ in the brand's colour, ringed in the page's, at the picture's top start corner (read out "In
+  My recipes"), and on
   its preview **Open in My recipes**, a link to their recipe, in place of Save (the API sends
-  `myRecipeId` with each card and preview). The link is
+  `myRecipeId` with each card and preview). Not idempotent as approve is (§4.4): two saves at the
+  same moment could make two copies, and the client sends one at a time. The link is
   rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted: Instagram's
   `/p/ID/`, YouTube's `watch?v=ID`, Facebook's `watch/?v=ID`, TikTok's `/@_/video/ID` (the
   author isn't kept: `_` in their place, as yt-dlp writes it; yt-dlp reads such a link, tried

@@ -43,11 +43,13 @@ export function CardPicture({ picture, emoji, fromVideo, label, eager, mine }: C
         {label}
       </Badge>
       {/* At the other top corner, a ✓ in the brand's colour: a short mark, as the site's label
-          takes most of a phone card's width (design §14.1). */}
+          takes most of a phone card's width (design §14.1). Ringed in the page's colour, so a
+          dish of the same colour can't swallow it (WCAG 1.4.11). The comma parts it from the
+          site's name when read. */}
       {mine && (
-        <Badge className="absolute start-2 top-2 size-6 p-0">
+        <Badge className="absolute start-2 top-2 size-6 p-0 ring-2 ring-background">
           <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
-          <span className="sr-only">{mine}</span>
+          <span className="sr-only">, {mine}</span>
         </Badge>
       )}
     </div>
