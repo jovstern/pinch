@@ -77,15 +77,17 @@ export function DropdownMenuRadioItem({
 }
 
 // One choice that is a picture, 36 px in a 44 px circle (the avatar's menu's avatars). The chosen
-// one has a ring; the highlighted one (focus, or a pointer over it) an outer one in the text's
-// colour, so the two can be told apart. Its name is its aria-label.
+// one has a ring, a gap apart from it (32 px then), as some pictures are nearly the ring's colour;
+// the highlighted one (focus, or a pointer over it) an outer one in the text's
+// colour, so the two can be told apart. Important (!): the global focus ring is unlayered, and is
+// the chosen one's colour (hidden, not none: Windows' high contrast still draws it). Its name is its aria-label.
 export function DropdownMenuRadioPicture({
   src,
   ...props
 }: Omit<ComponentProps<typeof DropdownMenuPrimitive.RadioItem>, "children"> & { src: string }) {
   return (
     <DropdownMenuPrimitive.RadioItem
-      className="group flex size-11 cursor-default items-center justify-center rounded-full outline-none select-none data-highlighted:inset-ring-2 data-highlighted:inset-ring-foreground"
+      className="group flex size-11 cursor-default items-center justify-center rounded-full outline-hidden! select-none data-highlighted:inset-ring-2 data-highlighted:inset-ring-foreground"
       {...props}
     >
       <img
@@ -93,7 +95,7 @@ export function DropdownMenuRadioPicture({
         alt=""
         width={36}
         height={36}
-        className="size-9 rounded-full group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary"
+        className="size-9 rounded-full group-data-[state=checked]:size-8 group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-popover"
       />
     </DropdownMenuPrimitive.RadioItem>
   );

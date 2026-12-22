@@ -6,6 +6,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioPicture,
 } from "../../components/ui/DropdownMenu.tsx";
+import { pageIsRtl } from "../../i18n.ts";
 import { avatarPicture } from "./Avatar.tsx";
 import { keepOpen } from "./keepOpen.ts";
 
@@ -29,7 +30,8 @@ export function AvatarPicker({
         aria-labelledby={labelId}
         value={chosen}
         onValueChange={(value) => {
-          onPick(AvatarSchema.parse(value));
+          const avatar = AvatarSchema.parse(value);
+          if (avatar !== chosen) onPick(avatar);
         }}
         onKeyDown={moveSideways}
         className="grid grid-cols-[repeat(6,2.75rem)] justify-center"
@@ -53,8 +55,7 @@ export function AvatarPicker({
 function moveSideways(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   const current = event.target as HTMLElement;
-  const rtl = getComputedStyle(current).direction === "rtl";
-  const next = (event.key === "ArrowRight") !== rtl;
+  const next = (event.key === "ArrowRight") !== pageIsRtl();
   const sibling = next ? current.nextElementSibling : current.previousElementSibling;
   if (sibling instanceof HTMLElement) sibling.focus();
 }

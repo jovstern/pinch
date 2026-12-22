@@ -458,6 +458,9 @@ test("PATCH me with an avatar Pinch doesn't have, or with nothing, answers 400",
   expect(unknown.status).toBe(400);
   expect(unknown.body).toMatchObject({ error: { code: "invalid_input" } });
   expect(nothing.status).toBe(400);
+  expect(nothing.body).toMatchObject({
+    error: { fields: { avatar: "Send a language or an avatar." } },
+  });
   expect(await usersCollection(db).findOne({ email })).not.toHaveProperty("avatar");
 });
 

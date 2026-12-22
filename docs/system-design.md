@@ -955,9 +955,9 @@ one that fails to load gives way to the drawn avatar, and that one to the first 
 name, as a recipe's thumbnail does, never a broken image), which opens a menu (not modal, loaded on its first
 press as ⋯ is; it scrolls on a screen shorter than it), 296 px wide, with the name and email (a long
 one cut, whole in its title), then, with no Google picture, Avatar (the sixteen drawn ones, six to a
-row, 36 px in 44 px targets, each named by what is drawn; the chosen one has a ring; ← and → move too, by
+row, 36 px in 44 px targets, each named by what is drawn; the chosen one has a ring, a gap apart from it; ← and → move too, by
 the page's direction; a choice shows at once, the menu staying open, and is saved on the account; a
-failed save shows the last one again, with the Couldn't save toast), then Language, its two choices
+failed save shows the last one again, with the Couldn't save toast, which the next one saved closes), then Language, its two choices
 each named in itself, "English" and "עברית", the current one checked (M10, §16.1), then Theme
 (below), then Delete account… in the danger colour, which asks first (§8.3, D54), then Log out
 (§8.3). **Write a recipe** is on every page

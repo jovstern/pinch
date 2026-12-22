@@ -16,7 +16,7 @@ test("the theme follows the system, then a choice in the menu, kept over a reloa
   await expect(logo).toHaveAttribute("src", "/logo-dark.svg");
 
   await page.getByRole("button", { name: "Your account" }).click();
-  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await page.getByRole("menuitemradio", { name: "Light", exact: true }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(251, 248, 242)");
   await expect(logo).toHaveAttribute("src", "/logo.svg");
@@ -44,12 +44,12 @@ test("the avatar's menu, open, has no accessibility violations in either theme",
   await expect(page.getByRole("link", { name: /Red lentil soup/ })).toBeVisible();
   await page.getByRole("button", { name: "Your account" }).click();
 
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect((await scan(page)).violations).toEqual([]);
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await page.getByRole("menuitemradio", { name: "Light", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect((await scan(page)).violations).toEqual([]);
 });
@@ -60,7 +60,7 @@ test("the toasts follow the theme chosen, against the system's", async ({ page }
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await page.getByRole("button", { name: "Your account" }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
   await page.keyboard.press("Escape");
   await page
     .getByLabel("Pinch a recipe from a reel")

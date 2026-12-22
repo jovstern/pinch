@@ -489,6 +489,26 @@ test("an avatar that couldn't be saved gives way to the last one, with Try again
   });
 });
 
+test("an avatar saved after one that failed takes the failure's toast away", async () => {
+  const user = userEvent.setup();
+  stubFetch((path, init) => {
+    if (path !== "/api/auth/me") return notFound();
+    if (init?.body === JSON.stringify({ avatar: "tomato" })) {
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    return Promise.resolve(Response.json({ ...testUser, avatar: "beret" }));
+  });
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Tomato" }));
+  expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+  await user.click(screen.getByRole("menuitemradio", { name: "Cook with a red beret" }));
+  await vi.waitFor(() => {
+    expect(screen.queryByText("Couldn't save")).not.toBeInTheDocument();
+  });
+  expect(screen.getByRole("menuitemradio", { name: "Cook with a red beret" })).toBeChecked();
+});
+
 test("the avatars are in reach of ← and → too, mirrored in Hebrew", async () => {
   const user = userEvent.setup();
   stubFetch(notFound);

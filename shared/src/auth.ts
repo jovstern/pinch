@@ -95,7 +95,10 @@ export type Me = z.infer<typeof MeSchema>;
 // other field, or for none).
 export const MePatchSchema = z
   .strictObject({ language: LanguageSchema.optional(), avatar: AvatarSchema.optional() })
-  .refine((patch) => Object.keys(patch).length > 0);
+  .refine((patch) => Object.keys(patch).length > 0, {
+    path: ["avatar"],
+    error: "Send a language or an avatar.",
+  });
 export type MePatch = z.infer<typeof MePatchSchema>;
 
 // GET /api/auth/providers: the ways to sign in besides a password. Google is on only when the

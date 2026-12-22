@@ -1,4 +1,4 @@
-import { LanguageSchema, type AvatarId, type Me } from "@pinch/shared";
+import { LanguageSchema, type Me } from "@pinch/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import {
 import { contentLang } from "../../lib/contentLang.ts";
 import { loadPage, reloadPage } from "../../lib/loadPage.ts";
 import { setTheme, useTheme, type Theme } from "../../lib/theme.ts";
-import { toastCouldntSave } from "../../lib/toasts.tsx";
+import { dismissToast, toastCouldntSave } from "../../lib/toasts.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { changeAvatar, changeLanguage, logOut, meQuery } from "./authQueries.ts";
 import { AvatarPicker } from "./AvatarPicker.tsx";
@@ -74,12 +74,18 @@ export function UserMenu({ me }: { me: Me }) {
     mutationFn: changeAvatar,
     scope: { id: "avatar" },
     onSuccess: (saved) => {
+      // An earlier pick's failure: its Try again would undo this one.
+      dismissToast("avatar");
       queryClient.setQueryData(meQuery.queryKey, saved);
     },
-    onError: (_error, avatar: AvatarId) => {
-      toastCouldntSave(() => {
-        pickAvatar.mutate(avatar);
-      });
+    onError: (_error, avatar) => {
+      toastCouldntSave(
+        () => {
+          pickAvatar.mutate(avatar);
+        },
+        "Couldn't save",
+        "avatar",
+      );
     },
   });
   const avatar = pickAvatar.isPending ? pickAvatar.variables : me.avatar;
