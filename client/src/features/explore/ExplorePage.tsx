@@ -1,6 +1,7 @@
 import type { ExploreSort } from "@pinch/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CloudOff, Globe, Languages } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -38,10 +39,33 @@ export function ExplorePage() {
   const headingRef = useHeadingFocus();
   const posts = data && uniquePosts(data.pages);
   const empty = !isPlaceholderData && posts?.length === 0;
+  const listRef = useRef<HTMLUListElement>(null);
+  // The first post of the page Show more asked for, to focus once it's drawn.
+  const firstNewRef = useRef<number | null>(null);
+
+  // As My recipes (design §14): focus goes to the first new card, so the keyboard carries on from
+  // there. In an effect, as fetchNextPage resolves before React draws the page (one link a card).
+  useEffect(() => {
+    if (firstNewRef.current === null) return;
+    listRef.current?.querySelectorAll("a")[firstNewRef.current]?.focus();
+    firstNewRef.current = null;
+  }, [data]);
+
+  function showMore() {
+    // Not disabled while loading: a disabled button loses focus, and the keyboard with it.
+    if (isFetchingNextPage) return;
+    firstNewRef.current = posts?.length ?? 0;
+    void fetchNextPage().then((result) => {
+      // Nothing new to focus; focus stays on the button, next to the alert.
+      if (result.isError) firstNewRef.current = null;
+    });
+  }
   // The first load, or another choice loading after an empty answer (nothing to dim).
   const loading = (status === "pending" && !failed) || (isPlaceholderData && posts?.length === 0);
 
   function change(next: ExploreChoices) {
+    // A Show more still on its way belongs to the list being left.
+    firstNewRef.current = null;
     // replace: a choice changes the address in place; Back leaves the page.
     setSearchParams(choiceParams(next), { replace: true });
   }
@@ -153,6 +177,7 @@ export function ExplorePage() {
 
       {posts !== undefined && posts.length > 0 && (
         <ul
+          ref={listRef}
           aria-busy={isPlaceholderData}
           className={cn(gridClasses, isPlaceholderData && "opacity-60")}
         >
@@ -174,10 +199,7 @@ export function ExplorePage() {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => {
-            // Not disabled while loading: a disabled button loses focus, and the keyboard with it.
-            if (!isFetchingNextPage) void fetchNextPage();
-          }}
+          onClick={showMore}
           aria-disabled={isFetchingNextPage}
           aria-busy={isFetchingNextPage}
           className="mt-6 self-start"

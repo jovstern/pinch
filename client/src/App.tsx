@@ -19,9 +19,12 @@ const LoginPage = lazy(async () => ({
 const SignupPage = lazy(async () => ({
   default: (await import("./features/auth/SignupPage.tsx")).SignupPage,
 }));
-// All recipes' placeholder (design §14.1): its own chunk too, as nothing else needs it.
+// All recipes and a post's preview (design §14.1): their own chunks too, as nothing else needs them.
 const ExplorePage = lazy(async () => ({
   default: (await import("./features/explore/ExplorePage.tsx")).ExplorePage,
+}));
+const ExplorePostPage = lazy(async () => ({
+  default: (await import("./features/explore/ExplorePostPage.tsx")).ExplorePostPage,
 }));
 
 // Privacy (D55): its own chunk, with its text in both languages, so no other page pays for it.
@@ -75,6 +78,14 @@ export function App() {
             element={
               <Suspense>
                 <ExplorePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="explore/:key"
+            element={
+              <Suspense>
+                <ExplorePostPage />
               </Suspense>
             }
           />

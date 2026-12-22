@@ -1,4 +1,4 @@
-import { linkKey } from "@pinch/shared";
+import { ImportInputSchema, linkKey, urlOfKey } from "@pinch/shared";
 import { expect, test } from "vitest";
 
 // shared/ has no tests of its own: its code is tested here, as emojiSchema.test.ts does.
@@ -71,4 +71,21 @@ test("two Facebook stories are two posts; one with and without fbclid is one", (
 
   expect(first).not.toBe(second);
   expect(tracked).toBe(first);
+});
+
+// All recipes rebuilds a post's link from its key (D61): Pinch it must find the same answer.
+test.each([
+  ["instagram:C9xAbc_1-z", "https://www.instagram.com/p/C9xAbc_1-z/"],
+  ["youtube:dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+  ["facebook:1234567890", "https://www.facebook.com/watch/?v=1234567890"],
+  ["tiktok:7460496337373596970", "https://www.tiktok.com/@_/video/7460496337373596970"],
+])("%s's link is %s, a link an import takes, and its key again", (key, url) => {
+  expect(urlOfKey(key)).toBe(url);
+  expect(ImportInputSchema.safeParse({ type: "link", url }).success).toBe(true);
+  expect(linkKey(url)).toBe(key);
+});
+
+test("a url: key, or one that isn't a post's, has no link", () => {
+  expect(urlOfKey("url:fb.watch/abc")).toBeUndefined();
+  expect(urlOfKey("instagram:a/b")).toBeUndefined();
 });

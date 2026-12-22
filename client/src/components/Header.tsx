@@ -19,7 +19,7 @@ function tabOf(pathname: string) {
     return "new";
   }
   if (pathname === "/recipes" || pathname.startsWith("/recipes/")) return "recipes";
-  if (pathname === "/explore") return "all";
+  if (pathname === "/explore" || pathname.startsWith("/explore/")) return "all";
   return null;
 }
 

@@ -1,5 +1,10 @@
-import { ExploreListSchema, type ExploreItem, type ExploreSort } from "@pinch/shared";
-import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
+import {
+  ExploreListSchema,
+  ExplorePostSchema,
+  type ExploreItem,
+  type ExploreSort,
+} from "@pinch/shared";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { getJson } from "../../lib/api.ts";
 
 // All recipes' choices (design §14.1, D61), as the address keeps them: the order, and the page's
@@ -48,4 +53,17 @@ export function uniquePosts(pages: { items: ExploreItem[] }[]) {
     posts.push(item);
   }
   return posts;
+}
+
+// A post's preview (X4): its newest answer, read only. A 404 when nobody has it any more.
+export function explorePostQuery(key: string) {
+  return queryOptions({
+    queryKey: ["explore", "post", key],
+    queryFn: () => getJson(postPath(key), ExplorePostSchema),
+  });
+}
+
+// A post's page and picture: its key in one segment of the address ("instagram%3AC9x").
+export function postPath(key: string) {
+  return `/api/explore/${encodeURIComponent(key)}`;
 }

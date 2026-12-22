@@ -70,3 +70,17 @@ function postId(host: string, path: string, query: string) {
 function videoParam(query: string) {
   return new RegExp(`(?:^|&)v=${ID}`).exec(query)?.[1];
 }
+
+// A post's link, rebuilt from its key: All recipes' credit and Pinch it (D61), as the cache never
+// keeps the link pasted. linkKey of it is the key again, so Pinch it finds the shared answer
+// (§4.6). None for a url: key: that is a link someone shared, never shown.
+export function urlOfKey(key: string): string | undefined {
+  const [, site, id = ""] = /^(instagram|youtube|facebook|tiktok):([\w-]+)$/.exec(key) ?? [];
+  if (site === "instagram") return `https://www.instagram.com/p/${id}/`;
+  if (site === "youtube") return `https://www.youtube.com/watch?v=${id}`;
+  if (site === "facebook") return `https://www.facebook.com/watch/?v=${id}`;
+  // TikTok's link names the author, which the key doesn't keep: "_" in their place, as yt-dlp
+  // does; the site finds the video by its id.
+  if (site === "tiktok") return `https://www.tiktok.com/@_/video/${id}`;
+  return undefined;
+}
