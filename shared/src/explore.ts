@@ -22,6 +22,8 @@ export const ExploreItemSchema = z.object({
   language: z.string(),
   // How many people have it in My recipes (not deleted): Popular's order.
   saves: z.number().int().positive(),
+  // The user's own copy, when they have one (not deleted): the card is marked (§14.1).
+  myRecipeId: z.string().optional(),
 });
 
 // A post on the shelf, as its preview shows it (X2, §14.1): its newest answer, read only, with
@@ -34,6 +36,8 @@ export const ExplorePostSchema = RecipeInputSchema.extend({
   thumbnail: ThumbnailSchema.optional(),
   language: z.string(),
   saves: z.number().int().positive(),
+  // The user's own copy, as on its card: the preview opens it instead of saving another.
+  myRecipeId: z.string().optional(),
 });
 
 // GET /api/explore, a page at a time; nextCursor is null on the last page.

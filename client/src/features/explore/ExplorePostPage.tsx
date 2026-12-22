@@ -1,7 +1,9 @@
-import { DuplicateLinkSchema, ImportSchema, urlOfKey } from "@pinch/shared";
+import { DuplicateLinkSchema, RecipeSchema, urlOfKey } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { NotFoundPage } from "../../components/NotFoundPage.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
@@ -10,23 +12,24 @@ import { Button } from "../../components/ui/Button.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
 import { contentLang } from "../../lib/contentLang.ts";
 import { isolate } from "../../lib/isolate.ts";
-import { toastPinchingOrHeld } from "../../lib/toasts.tsx";
-import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
+import { toastSaved } from "../../lib/toasts.tsx";
+import { focusHeading, useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
-import { cancelImport, importListQuery, limitNote } from "../imports/importQueries.ts";
 import { useShowExisting } from "../imports/useShowExisting.ts";
 import { IngredientList } from "../recipes/IngredientList.tsx";
 import { recipeDetails } from "../recipes/recipeDetails.ts";
 import { RecipeLoadError } from "../recipes/RecipeLoadError.tsx";
+import { recipeQuery, refetchRecipeLists } from "../recipes/recipeQueries.ts";
 import { RecipeSkeleton } from "../recipes/RecipeSkeleton.tsx";
 import { RecipeSource } from "../recipes/RecipeSource.tsx";
 import { StepList } from "../recipes/StepList.tsx";
 import { explorePostQuery, postPath } from "./exploreQueries.ts";
 
 // A post's preview, at /explore/:key (design §14.1, D61): what Pinch read from it, read only, as a
-// recipe's page shows it, with a link to the post. Pinch it sends the post's link as the Add
-// recipe box does, so the user reviews and saves a draft of their own: a shared answer makes it
-// ready at once (L2), and one they have already is pointed to (L1).
+// recipe's page shows it, with a link to the post. Save to My recipes makes it the user's recipe
+// at once, with no review: they can edit their copy later (the user's call, 2026-12-22; until
+// then Pinch it sent the link to be reviewed). One they have already is opened instead, and one
+// still in their queue pointed to (L1).
 export function ExplorePostPage() {
   const { t } = useTranslation();
   // The route is "explore/:key", so the key is always there (decoded by the router).
@@ -38,17 +41,34 @@ export function ExplorePostPage() {
   const queryClient = useQueryClient();
   const showExisting = useShowExisting();
   const url = urlOfKey(key);
-  const pinch = useMutation({
-    mutationFn: () => sendJson("POST", "/api/imports", { type: "link", url }, ImportSchema),
-    onSuccess: (job) => {
-      void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
-      toastPinchingOrHeld(job, () => cancelImport(queryClient, job.id));
+  // The button goes once the copy is made: focus to the link that takes its place, once drawn.
+  const openRef = useRef<HTMLAnchorElement>(null);
+  const focusOpen = useRef(false);
+  const save = useMutation({
+    mutationFn: () => sendJson("POST", `${postPath(key)}/save`, undefined, RecipeSchema),
+    onSuccess: (recipe) => {
+      queryClient.setQueryData(recipeQuery(recipe.id).queryKey, recipe);
+      // The page and the shelf say it's the user's now, and count them among its savers.
+      focusOpen.current = true;
+      queryClient.setQueryData(
+        explorePostQuery(key).queryKey,
+        (old) => old && { ...old, myRecipeId: recipe.id, saves: old.saves + 1 },
+      );
+      void queryClient.invalidateQueries({ queryKey: ["explore"] });
+      void refetchRecipeLists(queryClient);
+      toastSaved(recipe.title);
     },
     onError: (failure) => {
       const duplicate = duplicateOf(failure);
       if (duplicate) showExisting(duplicate.existing);
     },
   });
+  const myRecipeId = post?.myRecipeId;
+  useEffect(() => {
+    if (!focusOpen.current || !myRecipeId) return;
+    openRef.current?.focus();
+    focusOpen.current = false;
+  }, [myRecipeId]);
 
   if (isLoadingError || tryAgain.asking) {
     // A post nobody has saved any more, or never did (a key typed or kept from before): said
@@ -68,10 +88,8 @@ export function ExplorePostPage() {
   if (status === "pending") return <RecipeSkeleton />;
 
   const details = [recipeDetails(post), t("explore.savedBy", { count: post.saves })].join(" · ");
-  // Under the button, as under Add recipe's box (design §14): past the day's cap a quiet note,
-  // not an error; any other failure an alert. Not a link already had: a toast points to it.
-  const limit = limitNote(pinch.error);
-  const failed = pinch.error && !limit && !duplicateOf(pinch.error);
+  // Under the button, an alert; not for a post already had: a toast points to it.
+  const failed = save.error && !duplicateOf(save.error);
   return (
     <article>
       <title>{`${isolate(post.title)} · Pinch`}</title>
@@ -112,29 +130,32 @@ export function ExplorePostPage() {
             </p>
           )}
           <div className="mt-5">
-            <Button
-              type="button"
-              className="w-full sm:w-48"
-              onClick={() => {
-                // Not disabled while sending: a disabled button loses focus.
-                if (!pinch.isPending) pinch.mutate();
-              }}
-              aria-disabled={pinch.isPending}
-              aria-busy={pinch.isPending}
-            >
-              {/* In English in Hebrew too, as on Add recipe (design §16.8). */}
-              {pinch.isPending ? t("imports.sending") : <span lang="en">Pinch it</span>}
-            </Button>
+            {myRecipeId ? (
+              <Button asChild variant="secondary" className="w-full sm:w-auto">
+                <Link ref={openRef} to={`/recipes/${myRecipeId}`} state={focusHeading}>
+                  <Check aria-hidden="true" className="size-4" />
+                  {t("explore.openMine")}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  // Not disabled while saving: a disabled button loses focus.
+                  if (!save.isPending) save.mutate();
+                }}
+                aria-disabled={save.isPending}
+                aria-busy={save.isPending}
+              >
+                {save.isPending ? t("editor.saving") : t("editor.saveToMyRecipes")}
+              </Button>
+            )}
             {failed && (
               <p role="alert" className="mt-2 text-sm text-danger">
-                {t("imports.couldntSend")}
+                {t("editor.couldntSave")}
               </p>
             )}
-            {/* Always on the page, empty until then: a live region must be there before its
-                text, or screen readers may miss it (as ImportForm's). */}
-            <p role="status" className="text-sm text-text-muted not-empty:mt-2">
-              {limit}
-            </p>
           </div>
         </div>
       </div>

@@ -63,6 +63,8 @@ export const he: Translation<typeof en> = {
     gone: "המתכון הזה כבר לא משותף",
     goneLine: "הוא כבר לא שמור אצל אף אחד. אפשר למצוא אחרים בכל המתכונים.",
     backToAll: "לחזור לכל המתכונים",
+    inMine: "במתכונים שלי",
+    openMine: "לפתוח במתכונים שלי",
   },
   auth: {
     logInTitle: "התחברות",

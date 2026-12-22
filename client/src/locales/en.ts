@@ -75,6 +75,10 @@ export const en = {
     gone: "This recipe isn't shared any more",
     goneLine: "Nobody has it saved now. There are others in All recipes.",
     backToAll: "Back to All recipes",
+    // A post the user has a copy of: its card's mark (read out, a ✓ on screen), and on its
+    // preview the link to their recipe in place of Save.
+    inMine: "In My recipes",
+    openMine: "Open in My recipes",
   },
   // Log in, Sign up and the session's error (SessionError), with what a failed submit says
   // (submitError). A field's own messages are the shared schemas' (validation, design §16.7).
