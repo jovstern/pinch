@@ -1118,7 +1118,8 @@ The user's calls (2026-12-21), D61:
   once and free, and the user reviews and saves it as any draft: no new save. The link is
   rebuilt from the key (`urlOfKey`), as the cache never keeps the link pasted: Instagram's
   `/p/ID/`, YouTube's `watch?v=ID`, Facebook's `watch/?v=ID`, TikTok's `/@_/video/ID` (the
-  author isn't kept; `_` in their place, as yt-dlp does); `linkKey` of it is the key again.
+  author isn't kept; `_` in their place, as yt-dlp does, which reads it: X5 tried a real
+  post); `linkKey` of it is the key again.
   The page (X4) is a recipe's page, read only: the crumb back to All recipes (its tab stays
   selected), the picture, the title, the post credited (`RecipeSource`) · serves, times · how
   many saved it, the description, Pinch it (in English, §16.8), the ingredients and steps.
@@ -1141,7 +1142,8 @@ The user's calls (2026-12-21), D61:
 
 Slices: **X1** `GET /api/explore` and its indexes; **X2** a post's preview and picture
 (`GET /api/explore/:key`, `…/thumbnail`); **X3** the grid page; **X4** the preview page and
-Pinch it; **X5** e2e and the demo. Search and filters come after.
+Pinch it; **X5** e2e and the demo (`e2e/explore.spec.ts`: a post another cook saved, its
+preview, Pinch it ready from the shared answer). Search and filters come after.
 
 ## 15. Running in production (M11, D31–D38)
 
