@@ -69,7 +69,8 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
     // grid follows dir, so Hebrew needs no classes of its own.
     <header
       className={cn(
-        "grid items-center gap-x-3 px-3 pt-3 md:border-b md:border-border md:px-6 md:py-3",
+        // bg-surface: Add recipe's steam rises behind the page, not the header (Steam).
+        "grid items-center gap-x-3 border-b border-border bg-surface px-3 py-3 md:px-6",
         // Not on paper, on any page: a printed page is only its content (design D49).
         "print:hidden",
         // On a phone: the logo, a gap, then the tabs and the avatar together at the end.

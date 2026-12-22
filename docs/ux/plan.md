@@ -208,7 +208,7 @@ the portrait tiles and the dark theme are what keep it from reading as a templat
 |---|---|---|---|
 | `--color-surface` | `#FBF8F2` | `#17130F` | page |
 | `--color-surface-raised` | `#FFFFFF` | `#221C16` | cards, inputs, sheets |
-| `--color-surface-sunken` | `#F3EDE2` | `#0F0C09` | the capture bar's well |
+| `--color-surface-sunken` | `#F3EDE2` | `#0F0C09` | Add recipe's page in light, under the steam ("Motion" below) |
 | `--color-fill` | `#EFE7DA` | `#2C241D` | chips and secondary buttons at rest, placeholders (added in U4 PR 2: sunken is invisible on the dark page) |
 | `--color-border` | `#E6DED1` | `#3A3029` | 1 px lines, used sparingly |
 | `--color-text` | `#221A12` | `#F3EDE4` | ink |
@@ -277,7 +277,13 @@ illustration.
 
 **Motion.** 180 ms ease-out for enter/expand; the "Making…" row shimmers; a card's thumbnail
 → recipe header uses the View Transition API where supported; all off under
-`prefers-reduced-motion`.
+`prefers-reduced-motion`. **The one exception** (the user's call, 2026-12-22): white steam rises
+slowly behind Add recipe, fading in over 2 s, and only there: never cook mode, where the page
+is read from a distance. A small WebGL shader (`startSteam.ts`), on `surface-sunken` in light and the page's own
+`surface` in dark, with the header above it in `surface`. One still frame under
+`prefers-reduced-motion`; it stops while the tab is hidden. Text straight on the page passes AA
+over the thickest of it (the lowest: the dark theme's red error, 4.57:1). The paste box's border is
+3:1 against the box's own fill, no longer against the page (light 2.93:1, dark 2.47:1 at worst).
 
 **Mark.** The user's own (2026-11-11): a "Pinch" script wordmark in `#A33612`
 (`--color-accent-strong`) and its "P" as the favicon; they replace the pinched-fingers glyph

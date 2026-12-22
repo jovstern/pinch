@@ -37,6 +37,8 @@ export function renderApp(
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+  // jsdom has no canvas, and logs an error when asked for one: Add recipe's steam asks (Steam).
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (me !== "ask") queryClient.setQueryData(meQuery.queryKey, me);
   render(

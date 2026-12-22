@@ -52,7 +52,8 @@
      in both themes, darker in light and lighter in dark, so its shape shows. */
   --color-fill: #efe7da;
   --color-border: #e6ded1;
-  /* A field's edge: 3:1 against the page, so an empty field can be seen (WCAG 1.4.11). */
+  /* A field's edge: 3:1 against the page, so an empty field can be seen (WCAG 1.4.11).
+     On Add recipe, only against the box's own fill (docs/ux/plan.md §6, Motion). */
   --color-border-field: #968979;
   --color-text: #221a12;
   --color-text-muted: #6e6257;
