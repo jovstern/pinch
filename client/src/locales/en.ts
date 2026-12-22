@@ -33,7 +33,7 @@ export const en = {
       fringe: "Cook with a black bob and a fringe",
       beret: "Cook with a red beret",
       blonde: "Cook with long blonde hair",
-      locs: "Cook with long locs and a striped hat",
+      locs: "Cook with long locs tied up and a full beard",
       pink: "Cook with short pink hair",
       tomato: "Tomato",
     },
