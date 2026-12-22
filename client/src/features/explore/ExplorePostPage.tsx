@@ -2,6 +2,7 @@ import { DuplicateLinkSchema, ImportSchema, urlOfKey } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { NotFoundPage } from "../../components/NotFoundPage.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
@@ -50,6 +51,18 @@ export function ExplorePostPage() {
   });
 
   if (isLoadingError || tryAgain.asking) {
+    // A post nobody has saved any more, or never did (a key typed or kept from before): said
+    // as such, and the way back is to the shelf it was on. Only on loading: a preview open when
+    // its last saver deletes it still reads fine.
+    if (error instanceof ApiError && error.status === 404) {
+      return (
+        <NotFoundPage
+          title={t("explore.gone")}
+          line={t("explore.goneLine")}
+          back={{ to: "/explore", label: t("explore.backToAll") }}
+        />
+      );
+    }
     return <RecipeLoadError error={error} retry={tryAgain.retry} retrying={isFetching} />;
   }
   if (status === "pending") return <RecipeSkeleton />;

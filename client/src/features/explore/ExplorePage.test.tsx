@@ -83,7 +83,7 @@ test("the address keeps the choices, so a reload or a shared link has them", asy
 test("a post a later page brings again is shown once", async () => {
   const falafel = { ...shakshuka, key: "youtube:F", title: "Falafel" };
   const fetch = vi.fn((path: string) =>
-    path.includes("cursor=50") ? page([shakshuka, falafel]) : page([shakshuka], "50"),
+    path.includes("cursor=60") ? page([shakshuka, falafel]) : page([shakshuka], "60"),
   );
   stubFetch(fetch);
   renderApp("/explore");
@@ -97,7 +97,7 @@ test("a post a later page brings again is shown once", async () => {
 test("Show more focuses the first new card, so the keyboard carries on from there", async () => {
   const falafel = { ...shakshuka, key: "youtube:F", title: "Falafel" };
   const fetch = vi.fn((path: string) =>
-    path.includes("cursor=50") ? page([falafel]) : page([shakshuka], "50"),
+    path.includes("cursor=60") ? page([falafel]) : page([shakshuka], "60"),
   );
   stubFetch(fetch);
   renderApp("/explore");
@@ -158,5 +158,5 @@ test("in Hebrew, a card says how many saved it", async () => {
   stubFetch(vi.fn(() => page([{ ...shakshuka, title: "שקשוקה", language: "he", saves: 2 }])));
   await renderInHebrew("/explore");
 
-  expect(await screen.findByText(/2 שמרו/)).toBeInTheDocument();
+  expect(await screen.findByText(/שמרו: 2/)).toBeInTheDocument();
 });

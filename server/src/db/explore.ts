@@ -11,8 +11,9 @@ import type { LinkDocument } from "./links.ts";
 import { languageOf, type RecipeDocument } from "./recipes.ts";
 import { NOT_DELETED } from "./softDelete.ts";
 
-// All recipes (design §14.1, D61), a page of cards at a time.
-export const EXPLORE_PAGE_SIZE = 50;
+// All recipes (design §14.1, D61), a page of cards at a time: 60, which fills the last row in
+// every grid (2, 3, 4 or 5 columns).
+export const EXPLORE_PAGE_SIZE = 60;
 
 // A post's card as the query answers it, before the API's shape.
 type ExploreRow = Omit<ExploreItem, "thumbnail"> & { width?: number; height?: number };

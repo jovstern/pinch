@@ -4,19 +4,29 @@ import { Link } from "react-router";
 import { EmptyState } from "./EmptyState.tsx";
 import { Button } from "./ui/Button.tsx";
 
-export function NotFoundPage() {
+type NotFoundPageProps = {
+  // A page that knows what's missing says so, and leads back to where it was found: a post's
+  // preview, to All recipes (design §14.1). Without, the app's Page not found, to My recipes.
+  title?: string;
+  line?: string;
+  back?: { to: string; label: string };
+};
+
+export function NotFoundPage({ title, line, back }: NotFoundPageProps) {
   const { t } = useTranslation();
+  const heading = title ?? t("frame.notFound");
+  const { to, label } = back ?? { to: "/recipes", label: t("frame.backToRecipes") };
   return (
     <>
-      <title>{`${t("frame.notFound")} · Pinch`}</title>
+      <title>{`${heading} · Pinch`}</title>
       <EmptyState
         icon={MapPinOff}
         as="h1"
-        title={t("frame.notFound")}
-        subtitle={t("frame.nothingHere")}
+        title={heading}
+        subtitle={line ?? t("frame.nothingHere")}
         action={
           <Button asChild>
-            <Link to="/recipes">{t("frame.backToRecipes")}</Link>
+            <Link to={to}>{label}</Link>
           </Button>
         }
       />

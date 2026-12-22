@@ -533,7 +533,7 @@ POST   /api/recipes/:id/restore        Undo of a delete → 200 recipe (404 once
 GET    /api/recipes/:id/similar        → { items }: up to 4 of the user's other recipes like it (D51)
 GET    /api/recipes/:id/thumbnail      image/webp (?size=small: the 160 × 200 tile, §5)
 
-GET    /api/explore?lang=he&sort=popular&cursor=50   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
+GET    /api/explore?lang=he&sort=popular&cursor=60   → { items, nextCursor }: All recipes, the posts people saved (D61, §14.1); lang en, he or all (the default), sort popular (the default) or newest, cursor an offset
 GET    /api/explore/:key            → a post's preview (X2): its newest answer, read only, with `saves`; 404 when nobody saved it, or the key isn't a site's (`url:…`, §4.6)
 GET    /api/explore/:key/thumbnail  image/webp, as a recipe's (?size=small), kept a day: a newer answer can bring another picture
 
@@ -1114,8 +1114,9 @@ The user's calls (2026-12-21), D61:
   once and there's no counter to keep in step. L1 already stops one user counting twice. The
   cost: every page reads every answer, pictures and all, and counts every post's savers before
   it cuts the page; fine for hundreds or a few thousand posts (§11). A page is an offset into
-  that order, as the order is worked out (at most 10,000 in): a save between two pages can move
-  a post across the cut, so the client drops a card it already has.
+  that order, as the order is worked out (at most 10,000 in), 60 cards (the last row full in
+  every grid): a save between two pages can move a post across the cut, so the client drops a
+  card it already has.
 - **Only a site's key:** a post keyed `url:…` (a share link with no id we read, §4.6) isn't on
   the shelf: its key is the link, which can name who shared it.
 - **Language:** the page's by default, with All languages. An answer's language is the
@@ -1134,11 +1135,13 @@ The user's calls (2026-12-21), D61:
   Pinch it's toasts are the Add recipe box's: Pinching it with Undo, or past the cap Saved for
   tomorrow; a link the user has is pointed to (`useShowExisting`); under the button, past the
   day's cap a quiet note, as the box's, and any other failure an alert. The ingredients and
-  steps are the recipe page's lists (`IngredientList`, `StepList`). A post nobody has any more is Not found.
+  steps are the recipe page's lists (`IngredientList`, `StepList`). A post nobody has any more (or a key never shared) says so
+  ("This recipe isn't shared any more") with Back to All recipes, in place of the app's Page not
+  found (`NotFoundPage`, its words and way back passed in).
 - **The page (X3):** a line saying what it is, then two rows of chips: Popular or Newest, and
   the page's language or All languages, kept in the address (`?sort=newest&lang=all`, only
   what isn't the default). The grid and cards are My recipes' (one card picture,
-  `CardPicture`), the meta line ending with how many saved it ("3 saved"); Show more pages on.
+  `CardPicture`), the meta line ending with how many saved it ("3 saved", joined by a no-break space); Show more pages on.
   None in the page's language offers All languages; none at all, Pinch a recipe. A card is one
   link to its post's preview (X4), and Show more focuses the first new card, as My recipes.
 - **Moderation:** `npm run links:forget <url>` takes a wrong answer off (§4.6); Report later.
