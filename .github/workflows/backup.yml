@@ -1,0 +1,45 @@
+# The database's nightly backup (design D38, §15.5): mongodump Atlas, encrypt the archive with age
+# to the user's public key, keep it 14 days as this run's artifact. The repo is public, so only
+# the encrypted file leaves the runner; only the user's private key, on their machine, opens it.
+# To restore: download the artifact, then
+#   age -d -i key.txt pinch.archive.gz.age | mongorestore --uri "<uri>" --archive --gzip --drop
+# (--drop: each collection replaces the one there, or a database with data would refuse the
+# duplicates.) GitHub turns a schedule off after 60 days without a commit, and emails to say so.
+name: Backup
+
+on:
+  schedule:
+    # 03:00 UTC, the quietest hour for Israel.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install mongodump and age
+        run: |
+          curl -fsSLo tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb
+          sudo apt-get update
+          sudo apt-get install -y ./tools.deb age
+      # Straight into age: the plain archive is never written to the runner's disk.
+      # AGE_RECIPIENT: the user's public key ("age1…"), a repo variable, as it isn't secret.
+      # --quiet: the repo is public, and so is this log; mongodump's progress would show every
+      # collection and how many users there are. Errors still print.
+      - name: Dump and encrypt
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          : "${MONGODB_URI:?the MONGODB_URI secret is not set}" "${AGE_RECIPIENT:?the AGE_RECIPIENT variable is not set}"
+          mongodump --uri "$MONGODB_URI" --archive --gzip --quiet | age -r "$AGE_RECIPIENT" > pinch.archive.gz.age
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pinch-${{ github.run_id }}
+          path: pinch.archive.gz.age
+          retention-days: 14
+          if-no-files-found: error

@@ -34,6 +34,9 @@ const ConfigSchema = z.object({
   // The YouTube Data API's, for a YouTube video's length, caption and picture when YouTube
   // refuses yt-dlp (D60). A secret, so no default; without it such a video fails as refused.
   YOUTUBE_API_KEY: z.string().min(1).optional(),
+  // The worker's heartbeat (design §15.5): Healthchecks.io's address, pinged every minute while
+  // the worker is healthy; it emails when the pings stop. Unset (development, e2e): no pings.
+  HEARTBEAT_URL: z.httpUrl().optional(),
   // Google sign-in (design §8.3): off unless both are set, in .env, by the user. Secrets, so no
   // defaults.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),

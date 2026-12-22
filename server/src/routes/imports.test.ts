@@ -680,6 +680,23 @@ test("past the daily cap, an import kept for tomorrow doesn't count toward the g
   expect(await usage.findOne({ ownerId: "all" })).toBeNull();
 });
 
+test("as the day's imports pass 80% of everyone's cap, the API warns once in its log", async () => {
+  const lines: string[] = [];
+  const logger = pino({ level: "warn" }, { write: (line: string) => lines.push(line) });
+  const capped = request
+    .agent(createApp({ logger, db, globalDailyImports: 5 }))
+    .set("Cookie", cookie);
+  const text = { type: "text", text: "Mix the flour and the eggs, then bake for an hour." };
+  const warnings = () => lines.filter((line) => line.includes("80% of the global daily cap"));
+
+  for (let n = 1; n <= 3; n++) await capped.post("/api/imports").send(text);
+  expect(warnings()).toHaveLength(0);
+  await capped.post("/api/imports").send(text);
+  expect(warnings()).toHaveLength(1);
+  await capped.post("/api/imports").send(text);
+  expect(warnings()).toHaveLength(1);
+});
+
 // The global cap (D30): everyone's imports a day, together. A small one here, and a clock the
 // test moves, so it can see a new UTC day. Starting now: a count's TTL is worked out from this
 // clock, and Mongo would delete one that's long past.

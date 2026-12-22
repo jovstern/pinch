@@ -8,7 +8,7 @@ import { linksCollection } from "./db/links.ts";
 import { EXTRACTION } from "./extraction.ts";
 import { fakeExtract } from "./worker/fakeExtract.ts";
 import { geminiExtract } from "./worker/geminiExtract.ts";
-import { healthServer } from "./worker/health.ts";
+import { healthServer, heartbeat, isHealthy } from "./worker/health.ts";
 import { workLoop, type Extract } from "./worker/workLoop.ts";
 
 // The import worker: a process of its own, so a slow or crashing import never touches the API
@@ -58,6 +58,11 @@ const loops = lastRounds.map((_, i) =>
 const health = config.WORKER_HEALTH_PORT
   ? healthServer(() => lastRounds).listen(config.WORKER_HEALTH_PORT)
   : undefined;
+// Pings Healthchecks.io every minute while the loops are healthy (§15.5).
+const beat = config.HEARTBEAT_URL
+  ? heartbeat(config.HEARTBEAT_URL, () => isHealthy(lastRounds, Date.now()), logger)
+  : undefined;
+const beating = beat && setInterval(() => void beat(), 60_000);
 logger.info({ extractor: config.EXTRACTOR, version: cache.version }, "worker started");
 
 // As the API: on SIGTERM, take no new jobs, finish the ones in hand, then close the database. A
@@ -67,4 +72,5 @@ logger.info("SIGTERM: finishing the jobs in hand");
 stop.abort();
 await Promise.all(loops);
 health?.close();
+clearInterval(beating);
 await client.close();
