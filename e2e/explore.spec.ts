@@ -1,52 +1,40 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import type { APIRequestContext } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
 // All recipes (design §14.1, D61), and the demo for it (pr-demo skill): a post another cook saved
-// is on the grid; its preview credits the post; Pinch it copies it from the shared answer
-// (§4.6), so it is ready to review at once, with no second read of the video. The pauses let a
-// viewer follow the video.
+// is on the grid; its preview credits the post; Pinch it copies the shared answer (§4.6) rather
+// than reading the post again. The pauses let a viewer follow the video.
 
-// Another cook, through the API as the app does: pinches the post and saves its draft. Signs up
-// from an address of its own, as fixtures.ts does (the sign-up limit).
+// Another cook, through the API as the app does: pinches the post and saves its draft. request
+// has cookies of its own, so this is not the page's user; it signs up from an address of its own
+// (the sign-up limit, e2e/fixtures.ts).
 async function savedByAnotherCook(request: APIRequestContext, url: string) {
   const signup = await request.post("/api/auth/signup", {
     data: { email: `e2e-${randomUUID()}@example.com`, password: "an e2e password", name: "Dana" },
-    headers: { "X-Forwarded-For": "10.250.0.1" },
+    headers: { "X-Forwarded-For": `10.${String(randomInt(256))}.${String(randomInt(256))}.4` },
   });
   expect(signup.status()).toBe(201);
   const created = await request.post("/api/imports", { data: { type: "link", url } });
   expect(created.status()).toBe(202);
   const { id } = (await created.json()) as { id: string };
+  const job = () => request.get(`/api/imports/${id}`).then((response) => response.json());
   // The fake extractor takes about 4 s with the worker's claim.
-  let job: { status: string; draft?: object } | undefined;
   await expect
-    .poll(
-      async () => {
-        job = (await (await request.get(`/api/imports/${id}`)).json()) as typeof job;
-        return job?.status;
-      },
-      { timeout: 15_000 },
-    )
+    .poll(async () => ((await job()) as { status: string }).status, { timeout: 15_000 })
     .toBe("ready");
-  const approved = await request.post(`/api/imports/${id}/approve`, { data: job?.draft });
-  expect(approved.status()).toBe(201);
+  const { draft } = (await job()) as { draft: object };
+  expect((await request.post(`/api/imports/${id}/approve`, { data: draft })).status()).toBe(201);
 }
 
-test("a post another cook saved: its preview, then Pinch it", async ({
-  page,
-  playwright,
-  baseURL,
-}) => {
+test("a post another cook saved: its preview, then Pinch it", async ({ page, request }) => {
   // A post of this run's own: the other files' saved posts share the fake extractor's title, so
-  // the card is found by its link (its key).
+  // the card is found by its link, which ends with the post's id.
   const id = `e2e-explore-${randomUUID().slice(0, 8)}`;
-  const anotherCook = await playwright.request.newContext({ baseURL });
-  await savedByAnotherCook(anotherCook, `https://www.instagram.com/reel/${id}/`);
-  await anotherCook.dispose();
+  await savedByAnotherCook(request, `https://www.instagram.com/reel/${id}/`);
 
   await page.goto("/explore?sort=newest");
-  const card = page.locator(`a[href="/explore/instagram%3A${id}"]`);
+  const card = page.locator(`a[href$="${id}"]`);
   await expect(card).toContainText("Tomato pasta (from instagram)");
   await expect(card).toContainText("1 saved");
   await page.waitForTimeout(1500);
@@ -67,9 +55,12 @@ test("a post another cook saved: its preview, then Pinch it", async ({
   await expect(page.getByRole("listitem").filter({ hasText: "Pinching it" })).toBeVisible();
   await page.waitForTimeout(1000);
 
-  // From the shared answer, so no second read of the post (the worker logs a cache hit).
   await page.getByRole("link", { name: /^Add recipe/ }).click();
   const job = page.getByRole("listitem").filter({ hasText: `instagram.com/p/${id}` });
-  await expect(job.getByRole("link", { name: /Ready to review/ })).toBeVisible();
+  await job.getByRole("link", { name: /Ready to review/ }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Tomato pasta (from instagram)");
+  // The shared answer, not a second read: it keeps the cover only, so there are no frames to
+  // choose from, which a read of the post makes (the fake extractor's five, D58).
+  await expect(page.getByRole("group", { name: "Other pictures" })).toHaveCount(0);
   await page.waitForTimeout(1500);
 });
