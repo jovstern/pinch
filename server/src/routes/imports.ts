@@ -136,7 +136,7 @@ export function importsRouter(
     const today = now();
     if ((await countImport(usage, ownerId, today)) > DAILY_IMPORT_CAP) return dailyLimit();
     const all = await countImport(usage, "all", today);
-    // Once a day, as the count passes 80% of everyone's cap (design §15.5): a warning in the logs
+    // Once a day, as the count reaches 80% of everyone's cap (design §15.5): a warning in the logs
     // while there's still room to raise the cap or look at who's pinching.
     if (all === Math.ceil(globalCap * 0.8)) {
       log.warn({ count: all, cap: globalCap }, "80% of the global daily cap used");

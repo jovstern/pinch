@@ -34,8 +34,7 @@ export function heartbeat(
   url: string,
   healthy: () => boolean,
   logger: Logger,
-  ping: (url: string) => Promise<unknown> = (address) =>
-    fetch(address, { signal: AbortSignal.timeout(10_000) }),
+  ping: (url: string) => Promise<unknown> = pingAddress,
 ) {
   return async () => {
     if (!healthy()) return;
@@ -45,4 +44,12 @@ export function heartbeat(
       logger.warn({ err: error }, "heartbeat ping failed");
     }
   };
+}
+
+// An answer that isn't 2xx (a wrong address, a 429) is a failed ping too, so the log says why the
+// pings stopped. The body is dropped, so the connection is freed at once.
+async function pingAddress(address: string) {
+  const response = await fetch(address, { signal: AbortSignal.timeout(10_000) });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error(`Healthchecks.io answered ${String(response.status)}`);
 }

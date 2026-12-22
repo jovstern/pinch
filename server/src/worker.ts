@@ -58,7 +58,7 @@ const loops = lastRounds.map((_, i) =>
 const health = config.WORKER_HEALTH_PORT
   ? healthServer(() => lastRounds).listen(config.WORKER_HEALTH_PORT)
   : undefined;
-// Every minute, Healthchecks.io's address while the loops are healthy (§15.5).
+// Pings Healthchecks.io every minute while the loops are healthy (§15.5).
 const beat = config.HEARTBEAT_URL
   ? heartbeat(config.HEARTBEAT_URL, () => isHealthy(lastRounds, Date.now()), logger)
   : undefined;

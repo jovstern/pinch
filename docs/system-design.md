@@ -1310,8 +1310,10 @@ same Google account that signed them in, so it tells Google nothing new about wh
   `mongodump --uri "$MONGODB_URI" --archive --gzip` piped straight into `age`, encrypted to the
   user's public key (the repo variable `AGE_RECIPIENT`, as it isn't secret; the private key stays
   on the user's machine), kept 14 days as the run's artifact. To restore: download it, `age -d
-  -i key.txt pinch.archive.gz.age | mongorestore --uri "<uri>" --archive --gzip`. The workflow
-  needs `MONGODB_URI` as a repo secret too.
+  -i key.txt pinch.archive.gz.age | mongorestore --uri "<uri>" --archive --gzip --drop`
+  (`--drop`, so a database with data takes it). The workflow needs `MONGODB_URI` as a repo
+  secret too. GitHub turns a schedule off after 60 days without a commit, and emails to say so:
+  a quiet stretch needs a run by hand or a commit.
 
 ### 15.6 Cloud IPs: the spike and its options (D34)
 
