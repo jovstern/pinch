@@ -30,9 +30,14 @@ import { getWaiting, setWaiting, useWaiting } from "./waiting.ts";
 // recipe's first load it put the page over its JS budget (docs/metrics/m11.md). The button, the
 // photos waiting and their send are here, so the paste box's Pinch it can send them unopened. No
 // busy cue on the button while it loads, as for Filters (FiltersButton).
+const loadContent = () => import("./PhotosDialogContent.tsx");
 const PhotosDialogContent = lazy(async () => ({
-  default: (await import("./PhotosDialogContent.tsx")).PhotosDialogContent,
+  default: (await loadContent()).PhotosDialogContent,
 }));
+// As the menus' (LazyRecipeMenu): fetched as a press nears, so it opens without a wait.
+function preloadContent() {
+  loadContent().catch(() => undefined);
+}
 
 // The photos' send, by its key: the paste box's Pinch it is busy while it runs, wherever it was
 // pressed.
@@ -78,7 +83,7 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
     // after the user left / and came back.
     onSuccess: (job, sent) => {
       setPhotos(getWaiting().photos.filter((photo) => !sent.includes(photo)));
-      // Radix puts focus back on the picture button.
+      // Focus goes back to the picture button (focusOnClose).
       setOpen(false);
       // The new import shows in the list, which starts polling.
       void queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
@@ -147,6 +152,8 @@ export function PhotosDialog({ ref }: { ref?: Ref<{ send: () => void }> }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         className="relative size-11 shrink-0 px-0"
+        onPointerEnter={preloadContent}
+        onFocus={preloadContent}
         // Not opened while they send, from the box's Pinch it after the user came back: its
         // answer is said where it was sent from.
         onClick={() => {

@@ -35,7 +35,8 @@ type TextFieldProps = {
   className?: string;
 };
 
-// What a field's box takes from TextField: its id, value, direction, language and description.
+// What a field's box takes from TextField: its id, value, direction, language and description,
+// and what to tell the form as it changes.
 export type FieldBox = {
   id: string;
   name: string;
@@ -44,6 +45,7 @@ export type FieldBox = {
   dir?: "auto" | "ltr";
   lang?: string;
   onBlur: () => void;
+  onValueChange: (value: string) => void;
   "aria-invalid": boolean;
   "aria-describedby"?: string;
   "data-marked"?: true;
@@ -91,6 +93,7 @@ export function TextField({
     // it in that language's voice; the label is its own element, in the page's (§16.5).
     lang: ownDirection ? contentLang(field.state.value) : undefined,
     onBlur: field.handleBlur,
+    onValueChange: field.handleChange,
     "aria-invalid": invalid,
     "aria-describedby": describedBy.length > 0 ? describedBy.join(" ") : undefined,
     // The form's "Go to the first" finds marked boxes by it.
@@ -106,15 +109,7 @@ export function TextField({
       {control ? (
         control(box)
       ) : (
-        <Input
-          inputMode={inputMode}
-          type={type}
-          autoComplete={autoComplete}
-          {...box}
-          onChange={(event) => {
-            field.handleChange(event.target.value);
-          }}
-        />
+        <Input inputMode={inputMode} type={type} autoComplete={autoComplete} {...inputProps(box)} />
       )}
       {/* Not beside an error: the error says it again ("Use at least 8 characters."). */}
       {hint && !invalid && (
@@ -125,4 +120,14 @@ export function TextField({
       <FieldError errors={field.state.meta.errors} id={errorId} />
     </div>
   );
+}
+
+// A box's props for an input or a textarea, whose change is an event, not a value.
+export function inputProps({ onValueChange, ...box }: FieldBox) {
+  return {
+    ...box,
+    onChange: (event: { target: { value: string } }) => {
+      onValueChange(event.target.value);
+    },
+  };
 }

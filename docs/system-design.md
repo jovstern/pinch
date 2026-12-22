@@ -1695,6 +1695,11 @@ that adds a string:
   +2.2 kB everywhere, the editor 201.5 → 203.7 of 205, with I7's editor and cook strings still to
   come. Kept over per-chunk English (`addResourceBundle`) or lazy pages, which change §16.3 or
   the LCP.
+- **Raised for two routes** (the user, 2026-12-22, M11): Log in and Sign up 210 → **212** kB, the
+  editor 210 → **216** kB. M11's observer found them at 216.7 and 234.0; F3 loaded the dialogs,
+  a draft's review and the editor's textarea and combobox only when used (/ 226.8 → 209.6), which
+  left Log in at 211.9 and the editor at 215.4: TanStack Form (16.3) and the shared entry
+  (188.3). Kept over lazy Translate (a late line on a recipe's page) or a hand-made Log in form.
 - **The English strings out of the entry** (the user, 2026-11-13, after M10; §16.3). Vite's gzip
   figures, the entry plus the route's chunks, against master at 71ff2bd: the entry 181.9 → **178.4**
   (−3.5 kB, not the 6.5 estimated from the source: minified beside the rest, the strings compressed

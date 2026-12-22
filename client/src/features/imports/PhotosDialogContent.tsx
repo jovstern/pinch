@@ -192,6 +192,8 @@ export function PhotosDialogContent({
                     aria-disabled={sending}
                     className="absolute end-1 top-1 size-7 min-h-7 rounded-full p-0 ring-1 ring-surface after:absolute after:-inset-2 after:content-['']"
                     onClick={() => {
+                      // Nothing goes while they send, and focus stays on the ✕.
+                      if (sending) return;
                       remove(index);
                       pickerRef.current?.focus();
                     }}
