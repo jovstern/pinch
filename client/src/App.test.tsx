@@ -114,7 +114,7 @@ test("a page of no tab selects none", () => {
 
 // The imports GET /api/imports answers; anything else is 404. fetch is stubbed directly:
 // stubFetch always answers no imports.
-function stubImports(statuses: ("ready" | "failed")[]) {
+function stubImports(statuses: ("ready" | "processing" | "failed")[]) {
   const items = statuses.map((status, n) => ({
     id: `6650a1b2c3d4e5f60000000${String(n)}`,
     status,
@@ -132,34 +132,19 @@ function stubImports(statuses: ("ready" | "failed")[]) {
   );
 }
 
-test("Add recipe counts the drafts ready to review, on every page", async () => {
-  stubImports(["ready", "ready", "failed"]);
+test("Add recipe counts every import in the queue, on every page", async () => {
+  stubImports(["ready", "processing", "failed"]);
   renderApp("/nope");
-  expect(await screen.findByRole("link", { name: "Add recipe 2 ready to review" })).toHaveAttribute(
+  expect(await screen.findByRole("link", { name: "Add recipe 3 in the queue" })).toHaveAttribute(
     "href",
     "/",
   );
 });
 
-test("with no draft ready, Add recipe has no count", async () => {
-  stubImports(["failed"]);
+test("with an empty queue, Add recipe has no count", async () => {
+  stubImports([]);
   renderApp("/");
-  // The queue shows the imports, so the header has them too.
-  expect(await screen.findByText("No recipe in this post.")).toBeInTheDocument();
+  // The page shows once the queue is known, so the header has it too.
+  expect(await screen.findByLabelText("Pinch a recipe from a reel")).toBeVisible();
   expect(tab("Add recipe")).toHaveAccessibleName("Add recipe");
-});
-
-test("My recipes shows how many recipes there are, on every page", async () => {
-  vi.stubGlobal("fetch", (path: string) =>
-    Promise.resolve(
-      path === "/api/recipes/count"
-        ? Response.json({ count: 12 })
-        : new Response(null, { status: 404 }),
-    ),
-  );
-  renderApp("/nope");
-  // Asked for a second after the app starts (Header).
-  expect(
-    await screen.findByRole("link", { name: "My recipes 12 recipes" }, { timeout: 3000 }),
-  ).toHaveAttribute("href", "/recipes");
 });

@@ -1,12 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { NotebookText, PenLine, UserRoundGroup, WandSparkles } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { LazyUserMenu } from "../features/auth/LazyUserMenu.tsx";
 import { meQuery } from "../features/auth/authQueries.ts";
 import { importListQuery } from "../features/imports/importQueries.ts";
-import { recipeCountQuery } from "../features/recipes/recipeQueries.ts";
 import { cn } from "../lib/cn.ts";
 import { Logo } from "./Logo.tsx";
 import { Badge } from "./ui/Badge.tsx";
@@ -38,10 +36,10 @@ const tabClass = cn(
 );
 
 // The tab's icon, first on screen but after the name in the DOM (order-first), so a screen reader
-// says the name before the count that sits on the icon: "Add recipe 2 ready to review".
+// says the name before the count that sits on the icon: "Add recipe 2 in the queue".
 const iconClass = "relative order-first shrink-0";
 
-// A count on the icon's top corner (the end one: top right, top left in Hebrew), small, as an
+// Add recipe's count on the icon's top corner (the end one: top right, top left in Hebrew), small, as an
 // app's count, framed in what's behind it (the page on a phone, where it crosses the circle's
 // edge; the row's fill or the selected tab's from 768 px) so it stands off the icon.
 const countClass =
@@ -56,12 +54,11 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const tab = tabOf(pathname);
-  // The same query as the queue on Add recipe, so the count moves as it polls (§4.2).
+  // The same query as the queue on Add recipe, so the count moves as it polls (§4.2). Every
+  // import in the queue, whatever its status (the user's call, 2026-12-22: until then only the
+  // ready ones): each wants the user back on Add recipe sooner or later.
   const { data } = useQuery(importListQuery);
-  const ready = data?.items.filter((job) => job.status === "ready").length ?? 0;
-  // Not awaited by anything: the tab shows its count once it's there, a second in (useAfterStart).
-  const countWanted = useAfterStart();
-  const recipeCount = useQuery({ ...recipeCountQuery, enabled: countWanted }).data?.count;
+  const queued = data?.items.length ?? 0;
   const me = useQuery(meQuery).data;
 
   return (
@@ -104,22 +101,22 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
         <Link to="/" aria-current={tab === "new" ? "page" : undefined} className={tabClass}>
           <span className="max-md:sr-only">{t("header.addRecipe")}</span>{" "}
           {/* A bare "2" says nothing to a screen reader: the hidden words say what it counts
-              ("Add recipe 2 ready to review"). Not an aria-label: axe reads the visible text as
+              ("Add recipe 2 in the queue"). Not an aria-label: axe reads the visible text as
               "Add recipe2", which no label contains (label-content-name-mismatch). The spaces
               part the words when read; flex drops them on screen. */}
           <span className={iconClass}>
             <WandSparkles aria-hidden="true" className="size-5" />
-            {ready > 0 && (
+            {queued > 0 && (
               <>
                 {" "}
-                <Badge className={countClass}>{ready}</Badge>
+                <Badge className={countClass}>{queued}</Badge>
               </>
             )}
           </span>
-          {ready > 0 && (
+          {queued > 0 && (
             <>
               {" "}
-              <span className="sr-only">{t("header.readyToReview")}</span>
+              <span className="sr-only">{t("header.inQueue")}</span>
             </>
           )}
         </Link>
@@ -128,24 +125,12 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
           aria-current={tab === "recipes" ? "page" : undefined}
           className={tabClass}
         >
-          <span className="max-md:sr-only">{t("header.myRecipes")}</span>{" "}
-          {/* How many there are, said as the ready count is, with hidden words: "My recipes 12
-              recipes". */}
+          {/* No count: on the icon it would read as a notification (the user's call,
+              2026-12-22). How many there are is in My recipes' title (RecipeListPage). */}
+          <span className="max-md:sr-only">{t("header.myRecipes")}</span>
           <span className={iconClass}>
             <NotebookText aria-hidden="true" className="size-5" />
-            {recipeCount !== undefined && recipeCount > 0 && (
-              <>
-                {" "}
-                <Badge className={countClass}>{recipeCount}</Badge>
-              </>
-            )}
           </span>
-          {recipeCount !== undefined && recipeCount > 0 && (
-            <>
-              {" "}
-              <span className="sr-only">{t("header.recipeCount", { count: recipeCount })}</span>
-            </>
-          )}
         </Link>
         {/* The recipes people saved from posts across Pinch (§14.1). Last: the tabs
             go from the user's own work outward. */}
@@ -185,21 +170,4 @@ export function Header({ onTabPage }: { onTabPage: boolean }) {
       </div>
     </header>
   );
-}
-
-// The count isn't urgent: asked for a second after the app starts, it keeps out of the way of
-// the page's own first requests, on every page (cook and the editor too). Asked with them, it
-// cost My recipes 0.2 s of LCP (docs/metrics/m08.md). A timer: something outside React.
-const countDelay = 1000;
-function useAfterStart() {
-  const [started, setStarted] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setStarted(true);
-    }, countDelay);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
-  return started;
 }

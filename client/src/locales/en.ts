@@ -11,12 +11,9 @@ export const en = {
     home: "Pinch, Add recipe",
     nav: "Main",
     addRecipe: "Add recipe",
-    // After the tab's count, for a screen reader: "Add recipe 2 ready to review".
-    readyToReview: "ready to review",
+    // After the tab's count, for a screen reader: "Add recipe 2 in the queue".
+    inQueue: "in the queue",
     myRecipes: "My recipes",
-    // After My recipes' count, for a screen reader: "My recipes 12 recipes".
-    recipeCount_one: "recipe",
-    recipeCount_other: "recipes",
     allRecipes: "All recipes",
     writeRecipe: "Write a recipe",
     account: "Your account",

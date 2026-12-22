@@ -28,9 +28,10 @@ function unauthorized(page: Page) {
   return urls;
 }
 
-// The header asks for the recipe count a second in: the last of a page's first requests.
-function counted(page: Page) {
-  return page.waitForResponse((response) => response.url().endsWith("/api/recipes/count"));
+// The last of a page's first requests: the queue (the header's count), or on My recipes the
+// recipe count, asked a second in (useAfterStart).
+function read(page: Page, path: "/api/imports" | "/api/recipes/count") {
+  return page.waitForResponse((response) => response.url().endsWith(path));
 }
 
 // A user whose email the test knows, signed up through the API as the fixture does, from an
@@ -60,7 +61,7 @@ test("a new user signs up, logs out, and logs back in", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   seen.length = 0;
-  let count = counted(page);
+  let count = read(page, "/api/recipes/count");
   await page.getByRole("button", { name: "Sign up" }).click();
   // Back to the page it was going to, as a new page whose requests all carry the new cookie.
   await expect(page).toHaveURL(/\/recipes$/);
@@ -77,7 +78,7 @@ test("a new user signs up, logs out, and logs back in", async ({ page }) => {
   await logIn(page, email, "not the password");
   await expect(page.getByRole("alert")).toHaveText("That email and password don't match.");
   seen.length = 0;
-  count = counted(page);
+  count = read(page, "/api/imports");
   await logIn(page, email);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByLabel("Pinch a recipe from a reel")).toBeVisible();
@@ -89,8 +90,8 @@ test("a session that ends mid-visit goes to Log in and comes back", async ({ pag
   const email = await signUpUser(request);
   await newVisitor(page);
   await page.goto("/login");
-  // Once the count is in, nothing else is on its way that a cleared cookie would turn into a 401.
-  const count = counted(page);
+  // Once the queue is in, nothing else is on its way that a cleared cookie would turn into a 401.
+  const count = read(page, "/api/imports");
   await logIn(page, email);
   await count;
 
@@ -120,7 +121,7 @@ test("after Log out, the next user sees nothing of the last one's", async ({ pag
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   const next = await signUpUser(request);
-  const count = counted(page);
+  const count = read(page, "/api/imports");
   await logIn(page, next);
   await expect(page).toHaveURL(/\/$/);
   await count;
@@ -157,9 +158,9 @@ test("a save after the session ends keeps the recipe, and Log in by it saves", a
   const email = await signUpUser(request);
   await newVisitor(page);
   await page.goto("/login");
-  // Once the count is in, nothing else is on its way that the cleared cookie would turn into a
+  // Once the queue is in, nothing else is on its way that the cleared cookie would turn into a
   // 401: only the save meets the ended session.
-  const count = counted(page);
+  const count = read(page, "/api/imports");
   await logIn(page, email);
   await count;
   await page.getByRole("link", { name: "Write a recipe" }).click();
@@ -167,6 +168,8 @@ test("a save after the session ends keeps the recipe, and Log in by it saves", a
   await page.getByLabel("Ingredient", { exact: true }).fill("carrots");
   await page.getByRole("textbox", { name: "Step 1" }).fill("Simmer.");
 
+  // The queue is fresh for 2 s (importListQuery), then asked again when the tab comes back.
+  await page.waitForTimeout(2000);
   await newVisitor(page);
   // Back on the tab (as after a Log out in another one): its reads are asked again, and answer 401.
   const reread = page.waitForResponse((response) => response.status() === 401);
