@@ -21,7 +21,8 @@ export function DropdownMenuContent({
     <DropdownMenuPrimitive.Content
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-48 rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-sheet",
+        // On a screen shorter than the menu, it scrolls.
+        "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-sheet",
         className,
       )}
       {...props}
@@ -71,6 +72,29 @@ export function DropdownMenuRadioItem({
         <Check aria-hidden="true" className="size-4" />
       </DropdownMenuPrimitive.ItemIndicator>
       {children}
+    </DropdownMenuPrimitive.RadioItem>
+  );
+}
+
+// One choice that is a picture, 36 px in a 44 px circle (the avatar's menu's avatars). The chosen
+// one has a ring; the highlighted one (focus, or a pointer over it) an outer one in the text's
+// colour, so the two can be told apart. Its name is its aria-label.
+export function DropdownMenuRadioPicture({
+  src,
+  ...props
+}: Omit<ComponentProps<typeof DropdownMenuPrimitive.RadioItem>, "children"> & { src: string }) {
+  return (
+    <DropdownMenuPrimitive.RadioItem
+      className="group flex size-11 cursor-default items-center justify-center rounded-full outline-none select-none data-highlighted:inset-ring-2 data-highlighted:inset-ring-foreground"
+      {...props}
+    >
+      <img
+        src={src}
+        alt=""
+        width={36}
+        height={36}
+        className="size-9 rounded-full group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-primary"
+      />
     </DropdownMenuPrimitive.RadioItem>
   );
 }

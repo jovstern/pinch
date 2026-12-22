@@ -275,6 +275,17 @@ dish's emoji (from the model; else the cuisine's) at 64 px on a cuisine tint
 mark (a small monochrome glyph, 16 px) sits on the card's corner. No stock photos, no hero
 illustration.
 
+**Drawn avatars** (the user, 2026-12-22; design D62): `client/public/avatars/`, for an account with
+no Google picture. Drawing more in this style:
+
+- 96 × 96, flat shapes, no outlines, no gradients. One background colour that no other avatar has.
+- One hard shadow: the right side of every shape in a darker shade of its own colour.
+- The face is the same on all cooks: eyes are ellipses `rx 2.3 ry 2.9` at (39.7, 49.5) and
+  (56.3, 49.5), nose a short line, a small smile. No whites, no highlights, no blush: Jov found big
+  shiny eyes childish and turned down a detailed-eye version.
+- Whites are cream `#fffaf0`, shaded `#e6d9c3`. Scarves and hats use Pinch's rust, mustard and olive.
+- Variety comes from hair, headwear, age, skin and clothes. Check it at 36 px, in both themes.
+
 **Motion.** 180 ms ease-out for enter/expand; the "Making…" row shimmers; a card's thumbnail
 → recipe header uses the View Transition API where supported; all off under
 `prefers-reduced-motion`. **The one exception** (the user's call, 2026-12-22): white steam rises

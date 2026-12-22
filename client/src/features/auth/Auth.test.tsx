@@ -304,20 +304,25 @@ test("a picture whose address ends with a size but no crop is asked at the avata
   );
 });
 
-test("without a picture, the avatar shows the name's first letter", () => {
+test("without a Google picture, the avatar is the drawn one, else the name's first letter", () => {
   stubFetch(notFound);
   renderApp("/nope");
   const avatar = screen.getByRole("button", { name: "Your account" });
+  const drawn = within(avatar).getByRole("presentation");
+  expect(drawn).toHaveAttribute("src", "/avatars/dumpling.svg");
+  fireEvent.error(drawn);
   expect(within(avatar).queryByRole("presentation")).toBeNull();
   expect(avatar).toHaveTextContent("D");
 });
 
-test("a picture that doesn't load gives way to the name's first letter, no broken image", () => {
+test("a Google picture that doesn't load gives way to the drawn avatar, then to the letter", () => {
   stubFetch(notFound);
   renderApp("/nope", {
-    me: { ...testUser, picture: "https://lh3.googleusercontent.com/a/gone" },
+    me: { ...testUser, avatar: "beret", picture: "https://lh3.googleusercontent.com/a/gone" },
   });
   const avatar = screen.getByRole("button", { name: "Your account" });
+  fireEvent.error(within(avatar).getByRole("presentation"));
+  expect(within(avatar).getByRole("presentation")).toHaveAttribute("src", "/avatars/beret.svg");
   fireEvent.error(within(avatar).getByRole("presentation"));
   expect(within(avatar).queryByRole("presentation")).toBeNull();
   expect(avatar).toHaveTextContent("D");
@@ -429,6 +434,84 @@ test("a language that couldn't be saved says so, with Try again, and doesn't rel
   await vi.waitFor(() => {
     expect(reloadPage).toHaveBeenCalled();
   });
+});
+
+// The drawn avatars (design §14, D62).
+
+test("picking an avatar shows it at once, saves it on the account and keeps the menu open", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn((path: string) =>
+    path === "/api/auth/me"
+      ? Promise.resolve(Response.json({ ...testUser, avatar: "beret" }))
+      : notFound(),
+  );
+  stubFetch(fetch);
+  renderApp("/nope");
+  const avatar = screen.getByRole("button", { name: "Your account" });
+  await user.click(avatar);
+  const avatars = await screen.findByRole("group", { name: "Avatar" });
+  expect(within(avatars).getAllByRole("menuitemradio")).toHaveLength(16);
+  expect(within(avatars).getByRole("menuitemradio", { name: "Dumpling" })).toBeChecked();
+
+  await user.click(within(avatars).getByRole("menuitemradio", { name: "Cook with a red beret" }));
+  expect(
+    within(screen.getByRole("button", { name: "Your account" })).getByRole("presentation"),
+  ).toHaveAttribute("src", "/avatars/beret.svg");
+  expect(
+    within(avatars).getByRole("menuitemradio", { name: "Cook with a red beret" }),
+  ).toBeChecked();
+  expect(fetch).toHaveBeenCalledWith("/api/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ avatar: "beret" }),
+  });
+  expect(reloadPage).not.toHaveBeenCalled();
+});
+
+test("an avatar that couldn't be saved gives way to the last one, with Try again", async () => {
+  const user = userEvent.setup();
+  let up = false;
+  stubFetch((path) => {
+    if (path !== "/api/auth/me") return notFound();
+    if (!up) return Promise.reject(new TypeError("Failed to fetch"));
+    return Promise.resolve(Response.json({ ...testUser, avatar: "tomato" }));
+  });
+  renderApp("/nope");
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Tomato" }));
+  expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+  expect(screen.getByRole("menuitemradio", { name: "Dumpling" })).toBeChecked();
+  up = true;
+  // fireEvent: as for the language, above.
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await vi.waitFor(() => {
+    expect(screen.getByRole("menuitemradio", { name: "Tomato" })).toBeChecked();
+  });
+});
+
+test("the avatars are in reach of ← and → too, mirrored in Hebrew", async () => {
+  const user = userEvent.setup();
+  stubFetch(notFound);
+  await renderInHebrew("/nope");
+  await user.click(screen.getByRole("button", { name: "החשבון שלך" }));
+  const avatars = await screen.findByRole("group", { name: "אווטאר" });
+  const [dumpling, moustache] = within(avatars).getAllByRole("menuitemradio");
+  dumpling?.focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(moustache).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(dumpling).toHaveFocus();
+});
+
+test("an account with a Google picture has no avatars to pick", async () => {
+  const user = userEvent.setup();
+  stubFetch(notFound);
+  renderApp("/nope", {
+    me: { ...testUser, picture: "https://lh3.googleusercontent.com/a/photo=s96-c" },
+  });
+  await user.click(screen.getByRole("button", { name: "Your account" }));
+  expect(await screen.findByRole("group", { name: "Language" })).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Avatar" })).not.toBeInTheDocument();
 });
 
 // The theme (design §14): saved on this device, applied at once. Each test ends on System, the

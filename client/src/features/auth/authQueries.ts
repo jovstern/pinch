@@ -1,6 +1,7 @@
 import {
   MeSchema,
   ProvidersSchema,
+  type AvatarId,
   type Language,
   type LoginInput,
   type Me,
@@ -60,6 +61,10 @@ export function signUp(input: SignupInput) {
 
 export function changeLanguage(language: Language) {
   return sendJson("PATCH", "/api/auth/me", { language } satisfies MePatch, MeSchema);
+}
+
+export function changeAvatar(avatar: AvatarId) {
+  return sendJson("PATCH", "/api/auth/me", { avatar } satisfies MePatch, MeSchema);
 }
 
 export function logOut() {

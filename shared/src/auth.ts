@@ -14,6 +14,27 @@ const EmailSchema = z
 export const LanguageSchema = z.enum(["en", "he"]);
 export type Language = z.infer<typeof LanguageSchema>;
 
+// The drawn avatars (design §14, D62), in the picker's order: each is client/public/avatars/<id>.svg.
+export const AvatarSchema = z.enum([
+  "dumpling",
+  "moustache",
+  "curls",
+  "bob",
+  "hijab",
+  "headband",
+  "bun",
+  "beard",
+  "kerchief",
+  "bald",
+  "fringe",
+  "beret",
+  "blonde",
+  "locs",
+  "pink",
+  "tomato",
+]);
+export type AvatarId = z.infer<typeof AvatarSchema>;
+
 // The body of POST /api/auth/signup. At least 8 characters and no other rules (§8.3); the cap
 // keeps hashing cheap.
 export const SignupInputSchema = z.object({
@@ -61,6 +82,8 @@ export const MeSchema = z.object({
   email: z.string(),
   name: z.string(),
   language: LanguageSchema,
+  // The drawn avatar, shown when there's no picture.
+  avatar: AvatarSchema,
   // Google's profile picture, for the avatar; none for an account that never signed in with Google.
   // A plain string: the server checks it at sign-in (§8.3), and the avatar's onError covers an
   // address that doesn't load; a stricter parse here would fail me, and with it the whole app.
@@ -68,8 +91,11 @@ export const MeSchema = z.object({
 });
 export type Me = z.infer<typeof MeSchema>;
 
-// The body of PATCH /api/auth/me: the language, and nothing else (a 400 for any other field).
-export const MePatchSchema = z.strictObject({ language: LanguageSchema });
+// The body of PATCH /api/auth/me: the language or the avatar, and nothing else (a 400 for any
+// other field, or for none).
+export const MePatchSchema = z
+  .strictObject({ language: LanguageSchema.optional(), avatar: AvatarSchema.optional() })
+  .refine((patch) => Object.keys(patch).length > 0);
 export type MePatch = z.infer<typeof MePatchSchema>;
 
 // GET /api/auth/providers: the ways to sign in besides a password. Google is on only when the

@@ -1,17 +1,29 @@
-import type { Me } from "@pinch/shared";
+import type { AvatarId, Me } from "@pinch/shared";
 import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button.tsx";
 
-// The header's avatar (design §14, D24): the user's Google picture (§8.3), else the first letter of
-// their name, in a 44 px circle (36 px on a phone, where the tabs share its row; the after: keeps
+// A drawn avatar's file, in public/ as the logo's: a full square, made round where it's shown.
+export function avatarPicture(id: AvatarId) {
+  return `/avatars/${id}.svg`;
+}
+
+// The header's avatar (design §14, D24): the user's Google picture (§8.3), else their drawn avatar
+// (D62), in a 44 px circle (36 px on a phone, where the tabs share its row; the after: keeps
 // its touch area 44). A button that opens their menu; the props are the menu's (Radix's trigger,
 // or LazyUserMenu's).
 export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) {
   const { t } = useTranslation();
-  // A picture that doesn't load is as none, as Thumbnail's: the letter, no broken-image icon.
-  const [failedPicture, setFailedPicture] = useState<string>();
-  const picture = me.picture === failedPicture ? undefined : me.picture;
+  // A picture that doesn't load gives way to the next one, and the last to the first letter of the
+  // name: never a broken-image icon, as Thumbnail.
+  const [failed, setFailed] = useState<string[]>([]);
+  const pictures = [
+    // Google's address ends with its size, "=s96-c" (96 px, cropped square) or "=s96": 132,
+    // cropped, is the 44 px circle on a 3× screen. An address without it is used as it is.
+    ...(me.picture ? [me.picture.replace(/=s\d+(-c)?$/, "=s132-c")] : []),
+    avatarPicture(me.avatar),
+  ];
+  const picture = pictures.find((address) => !failed.includes(address));
   return (
     <Button
       type="button"
@@ -23,9 +35,7 @@ export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) 
     >
       {picture ? (
         <img
-          // Google's address ends with its size, "=s96-c" (96 px, cropped square) or "=s96": 132,
-          // cropped, is the 44 px circle on a 3× screen. An address without it is used as it is.
-          src={picture.replace(/=s\d+(-c)?$/, "=s132-c")}
+          src={picture}
           // The button has the name; the picture adds nothing to it.
           alt=""
           // Google's image host can refuse a request that names the page it's on (a 403).
@@ -34,7 +44,7 @@ export function Avatar({ me, ...props }: { me: Me } & ComponentProps<"button">) 
           width={44}
           height={44}
           onError={() => {
-            setFailedPicture(picture);
+            setFailed([...failed, picture]);
           }}
           // The button's hover and press, which its background can't show under the picture.
           className="size-full rounded-full object-cover group-hover:opacity-90 group-active:opacity-80"
