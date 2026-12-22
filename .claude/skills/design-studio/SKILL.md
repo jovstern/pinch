@@ -20,7 +20,7 @@ that points to evidence: a research finding (with its source), a persona, or a r
 alternatives in a line.
 
 This skill writes **design docs and wireframes only, never app code**. Changes to the app
-reach the code through `/ship`, one small PR at a time.
+reach the code through `/next-pr`, one small PR at a time.
 
 ## Read first
 
@@ -67,7 +67,7 @@ hates as a reference. Otherwise state your reading of the focus at the top of th
    Then **proposed new features**, only where a persona or a research finding shows a gap:
    the problem, the evidence, effort (S/M/L), and MoSCoW priority for the next milestone.
    Say which existing ones to cut or simplify, and why. Proposals are proposals: anything
-   accepted goes into `system-design.md` §1/§14 through `/ship`, not here.
+   accepted goes into `system-design.md` §1/§14 through `/next-pr`, not here.
 
 5. **Information architecture and responsive behaviour.** Screen inventory against §14,
    the main flows (a Mermaid diagram in the pass file), and per screen: what changes at
@@ -104,7 +104,7 @@ hates as a reference. Otherwise state your reading of the focus at the top of th
    features with no persona, decisions with no evidence, failed contrast, screens missing a
    phone or desktop frame, and breaks of `ui-craft`. Fix what it finds. Then tell the user,
    briefly: what changed, the files, the top 3 proposals, and 3 questions worth testing with
-   real users. Suggest the first `/ship` slice that would carry the design into the app.
+   real users. Suggest the first `/next-pr` slice that would carry the design into the app.
 
 ## Rules
 

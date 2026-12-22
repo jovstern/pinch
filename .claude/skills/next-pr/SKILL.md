@@ -1,10 +1,10 @@
 ---
-name: ship
-description: Build and open Pinch's next small PR - pick the next slice from the build plan, write it simply, review it, and open the PR for the user to read and merge. Use when the user says "next", "next PR", "ship", or names a slice to build.
+name: next-pr
+description: Build and open Pinch's next small PR - pick the next slice from the build plan, write it simply, review it, and open the PR for the user to read and merge. Use when the user says "next", "next PR", or names a slice to build.
 argument-hint: "[what to build, or empty for the next slice in the plan]"
 ---
 
-# /ship — one small PR
+# /next-pr — one small PR
 
 The user reads every line and merges every PR. Your job is to make that reading easy.
 
@@ -71,5 +71,5 @@ Push and `gh pr create --base master --title "M<N>: <what>" --body-file <tmp>`:
 Then tick the slice in `docs/progress.md` (on the branch, in the same PR), post the PR link and
 "Read it and reply **merged**, or leave comments on the PR." **Wait.** Never merge.
 
-On **merged**: `git switch master && git pull --ff-only`, then the next `/ship`.
+On **merged**: `git switch master && git pull --ff-only`, then the next `/next-pr`.
 On comments: `gh pr view <N> --comments`, fix on the branch, rerun checks, push, answer each.
