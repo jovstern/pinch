@@ -80,11 +80,13 @@ export function ExplorePage() {
         subtitle={t("explore.intro")}
       />
 
-      {/* Two short rows of chips, the order then the language: on a phone they wrap. */}
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
+      {/* Where My recipes has its search: the order then the language, chips from 768 px; on a
+          phone two small button groups, side by side when they fit. */}
+      <div className="flex flex-wrap gap-x-3 gap-y-3 md:gap-x-6">
         <ChoiceGroup<ExploreSort>
           legend={t("explore.order")}
           hideLegend
+          look="group"
           type="radio"
           choices={[
             { value: "popular", label: t("explore.popular") },
@@ -98,6 +100,7 @@ export function ExplorePage() {
         <ChoiceGroup<"page" | "all">
           legend={t("explore.language")}
           hideLegend
+          look="group"
           type="radio"
           choices={[
             { value: "page", label: t("explore.pageLanguage") },
@@ -212,7 +215,7 @@ export function ExplorePage() {
   );
 }
 
-// As My recipes' grid without its Filters panel: 2 columns on a phone, 3 at 768, 4 at 1024 and 5
-// from 1280 (design §14).
+// As My recipes' grid, at its width (Layout) without its Filters panel: 2 columns on a phone, 3 at
+// 768, 4 at 1024 and 5 from 1280 (design §14).
 const gridClasses =
   "mt-6 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";

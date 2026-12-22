@@ -54,7 +54,9 @@ export function Layout() {
             // The editor's two columns too (what you edit, and the rest with Save), so its
             // breadcrumbs start where its recipe's do; the form narrows inside (RecipeForm,
             // launch audit visual-8).
-            (pathname === "/recipes" || onRecipe || onEditor) && "max-w-7xl",
+            // All recipes is My recipes' width, its title in the same place (the user's call).
+            (pathname === "/recipes" || pathname === "/explore" || onRecipe || onEditor) &&
+              "max-w-7xl",
             // An inner page starts with its breadcrumbs (D24), close under the header: their
             // 44 px rows have room in them. All recipes starts with its title (PageTitle).
             !onTabPage && pathname !== "/explore" && "pt-2",
