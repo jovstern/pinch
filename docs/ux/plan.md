@@ -8,7 +8,9 @@ revised every milestone (`m<NN>.md` holds each pass). Evidence lives in `researc
 the user says so**. Approved on 2026-11-09: **U4** and **U2**; the rest are `proposed`, to be
 built after M6 with the answers in §9.
 
-Last revised: 2026-11-09, pass 02 (`pass-02.md`): §2 personas, §4 analogues, §6 tokens, §8
+Last revised: 2026-12-22, the M11 review (`m11.md`): §8's statuses brought up to what is
+live (U2, U4, U6, U7, U10–U14, U16 `done`; U3 built in part), U17–U20 proposed, TikTok and
+the Hebrew face noted in §1 and §6. Before that: 2026-11-09, pass 02 (`pass-02.md`): §2 personas, §4 analogues, §6 tokens, §8
 U13–U16 proposed and U1/U5 replaced. Before that, the same day: the user's approvals and
 answers (§8, §9).
 
@@ -32,7 +34,7 @@ trust a recipe from social media, 40% trust one written by generative AI (A5).
 
 Platform split: the youngest arrive from TikTok and Instagram (women especially), the
 30-somethings and men from YouTube (A1, A3, A5). Pinch covers Instagram, Facebook and
-YouTube; **TikTok, the largest Gen Z source, is the gap** (a question for the user, §9).
+YouTube, and since M11 TikTok (design D59; until then the gap this section named).
 
 `[ASSUMPTION]` Pinch's first real users are the developer's own household and friends in
 Israel: bilingual, Hebrew recipes common (the seed has one, the spike had four of twelve), a
@@ -245,7 +247,9 @@ Latin, `wght` 500–700. Built (U4 PR 1): 29.5 kB, with the optical size
 fixed at 36 (with the `opsz` axis it was 55 kB); for `h1`, `h2`, the
 wordmark and the cook-mode step. Hebrew titles fall back to the system serif via the stack
 (`"Fraunces", "Frank Ruhl Libre", Georgia, serif` — Frank Ruhl Libre only if a Hebrew subset
-is wanted later; not in the first PR). Body: the system sans as today (zero bytes). Scale
+is wanted later; not in the first PR). Since M11 (design D45): Hebrew titles are **Rubik**, a
+Hebrew-only subset, 600 on an `h1` and 500 on smaller titles; Frank Ruhl Libre was hard to
+read as a title. Body: the system sans as today (zero bytes). Scale
 1.25 from 16 px: 16 / 20 / 25 / 31 / 39; cook mode body 22 px, step 25–31 px; `text-wrap:
 balance` on headings, `pretty` on paragraphs; tabular numbers on quantities. Budget: the
 display font is the one new download and must fit the 165 kB SPA budget with the entry
@@ -372,7 +376,8 @@ state is text, not a dot; the mood chips are checkboxes as today's TagPicker.
 ## 8. Proposals
 
 Ranked by impact over effort. Effort in PRs of ≤ ~300 lines. Impact is on the primary
-persona unless named. **Status:** `proposed` for all; only the user moves one.
+persona unless named. **Status:** only the user moves one to `approved`; the designer marks what a milestone built
+as `done` (last checked against the live app in `m11.md`, 2026-12-22).
 
 ### U1 — The library is the home; capture is a bar — `flow` + `look` — **high** — 2 PRs — `replaced by U13 (pass 02)`
 
@@ -389,7 +394,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   `Layout.tsx`, `ListFilters.tsx`; design §14 (`/`'s description). No server change.
 - **Depends on:** U4 tokens first (one PR), else it is restyled twice.
 
-### U2 — Cook mode — `feature` — **high** — 3 PRs — `approved` (2026-11-09)
+### U2 — Cook mode — `feature` — **high** — 3 PRs — `done` (approved 2026-11-09; built after M5, timers and two columns since)
 
 - **Problem:** N3 and D3: the recipe is a 16 px document; the screen locks; Edit/Delete sit
   where the thumb lands; no two-column layout at any width (`m05.md` §7,
@@ -408,7 +413,9 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   + tests), `RecipePage.tsx`, `App.tsx`; design §14 (new screen), §1 (cook mode is a new
   functional requirement). No server change; no stored media.
 
-### U3 — Check, don't retype: review as a marked-up preview — `flow` + `feature` — **high** (Daniel: very high) — 3 PRs — `proposed`
+### U3 — Check, don't retype: review as a marked-up preview — `flow` + `feature` — **high** (Daniel: very high) — 3 PRs — `built in part` (M8 F2: the model's doubts as things to look at, marked in the
+editor; a fixed Save bar; the post a tap away. The review is still the form, not a marked-up
+preview, and the caption isn't shown)
 
 - **Problem:** D1: review is the New-recipe form (`review-360-full.png`, 2,610 px for three
   ingredients; a real draft will be 5,000+). Nothing shows the caption or marks what the model
@@ -428,7 +435,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   PR 1: preview layout + sticky bar (client only). PR 2: caption + uncertain fields (server,
   shared, prompt). PR 3: marks and reasons in the UI.
 
-### U4 — The look: tokens, type, mark, dark mode — `look` — **high** — 2 PRs — `approved` (2026-11-09)
+### U4 — The look: tokens, type, mark, dark mode — `look` — **high** — 2 PRs — `done` (approved 2026-11-09; the theme choice and the user's wordmark since)
 
 - **Problem:** the app reads as a Tailwind starter: every element a bordered rectangle,
   light-only, system sans everywhere, an orange word for a mark (`m05.md` §15).
@@ -451,7 +458,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
 - **Touches:** new `RecipeCard.tsx`, `RecipeListPage.tsx`; `GET /api/recipes` already omits
   the thumbnail and serves it by URL (§5). Design §14 (the card's contents).
 
-### U6 — The queue as a status strip with Undo — `component` — **medium** — 1 PR — `proposed`
+### U6 — The queue as a status strip with Undo — `component` — **medium** — 1 PR — `done` (M8, on Add recipe: the Pinching it toast with Undo, cards with a picture, the count line)
 
 - **Problem:** dashed boxes with raw tracking URLs; "Ready to review" weaker than a card;
   no confirmation on pinch (`m05.md` §4). "Stuck loading" is the category's worst screen
@@ -466,7 +473,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
 - **Touches:** `ImportList.tsx`, `ImportActions.tsx`, new `PinchToast.tsx`; the worker's
   `step` already distinguishes fetching/analyzing (§4.2). No server change.
 
-### U7 — Mood chips in one row; the full filter in a sheet — `component` — **medium** — 1 PR — `proposed`
+### U7 — Mood chips in one row; the full filter in a sheet — `component` — **medium** — 1 PR — `done` (M8: a chip row and Filters, a sheet on a phone and a panel on a desktop)
 
 - **Problem:** 35 chips in the page flow push the list 1,700 px down; a result lands 1,850 px
   from the top (`m05.md` §5, `home-filters-open-360-full.png`). Spotify's five chips (C14).
@@ -477,7 +484,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
 - **Touches:** `ListFilters.tsx`, `TagPicker.tsx` (reused), new `FilterSheet.tsx`. No server
   change.
 
-### U8 — A PWA: installable, share target, Paste — `feature` — **high** for N1 — 2 PRs — `proposed`
+### U8 — A PWA: installable, share target, Paste — `feature` — **high** for N1 — 2 PRs — `proposed` (the user, 2026-11-09: later; not built)
 
 - **Problem:** N1 is six steps; the app isn't on the home screen; no share sheet (every
   competitor's first path, B synthesis). Android Chrome supports `share_target` for an
@@ -495,7 +502,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   is unchanged; the server must serve the manifest with the right MIME type if it serves the
   client in production.
 
-### U9 — Want to cook / Cooked — `feature` — **medium** — 2 PRs — `proposed`
+### U9 — Want to cook / Cooked — `feature` — **medium** — 2 PRs — `proposed` (not built)
 
 - **Problem:** N2: a library with no "new" and no "done" is a pile (A10: "never cooked or
   even looked at again"); Goodreads/Letterboxd/Mela all have the exclusive status (C12, C13,
@@ -510,7 +517,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   status, createdAt }`), `RecipeListPage.tsx`, `RecipePage.tsx`, cook mode; design §6, §7,
   §8, D20.
 
-### U10 — The source on the recipe — `flow` — **medium** — 1 small PR — `proposed`
+### U10 — The source on the recipe — `flow` — **medium** — 1 small PR — `done` (the post's name as a link on the recipe, cook mode, the review and a post's preview)
 
 - **Problem:** the recipe stores `source.url` and never shows it (`m05.md` §8); the rewind
   loop (A17) is exactly when a cook wants the video; nobody in the category offers a way back
@@ -520,7 +527,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   sources, "From a pasted post" / nothing.
 - **Touches:** `RecipePage.tsx`, later `CookPage.tsx`. No server change.
 
-### U11 — The recipe reads in its own direction — `look` — **medium** (high for Hebrew cooks) — 1 small PR — `proposed`
+### U11 — The recipe reads in its own direction — `look` — **medium** (high for Hebrew cooks) — 1 small PR — `done` (M10, with the Hebrew interface, design §16)
 
 - **Problem:** a Hebrew recipe is left-aligned under English headings with markers on the
   left (`recipe-hebrew-360.png`, `m05.md` §9); the forms got `dir="auto"` in M5, the read
@@ -531,7 +538,7 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   decision is the user's, §9).
 - **Touches:** `RecipePage.tsx`, `RecipeListPage.tsx` card titles, cook mode.
 
-### U12 — Shorter forms — `component` — **medium** — 2 PRs — `proposed`
+### U12 — Shorter forms — `component` — **medium** — 2 PRs — `done` (M8: one row an ingredient from a tablet up, short number fields, tags as chips with a sheet, a fixed Save bar)
 
 - **Problem:** an ingredient is four labelled boxes and a button; 14 ingredients are 56
   inputs (`edit-long-360-full.png`, 5,597 px); 35 tag chips open on every form; 240 px inputs
@@ -543,27 +550,96 @@ persona unless named. **Status:** `proposed` for all; only the user moves one.
   unchanged.
 - **Touches:** `RecipeForm.tsx`, `TextField.tsx`, `TagPicker.tsx`. No server change.
 
-### Pass 02 (2026-11-09): U13–U16 — `proposed`
+### Pass 02 (2026-11-09): U13–U16 — accepted by the user, built in M8 (U15 not seen live)
 
 Detail, evidence and wireframes in `pass-02.md` §4 and `wireframes/`. **U13 replaces U1** (a
 capture bar on the home) and **U14 absorbs U5** (cards with a face); U6's strip moves to the
 Pinch tab.
 
-- **U13 — Two tabs, Recipes and Pinch** — `flow` — **high** — 2 PRs — Must.
+- **U13 — Two tabs, Recipes and Pinch** — `flow` — **high** — 2 PRs — Must. `done` (M8; three
+  tabs since M11's All recipes, design §14.1).
 - **U14 — A face for every recipe** (the post's picture, else the dish's emoji from Gemini on a
-  cuisine tint) — `component` + server — **high** — 2 PRs — Must.
+  cuisine tint) — `component` + server — **high** — 2 PRs — Must. `done` (M8; the emoji larger in
+  M11, other pictures to choose from on the review, D58).
 - **U15 — Paste and go** (Paste sends; ⌘V anywhere on desktop) — `flow` — **medium** — 1 PR —
-  Should.
+  Should. `proposed`: no Paste button on the live box (m11); not checked further.
 - **U16 — Two columns on wide screens** for the recipe and cook mode, cook chrome in the
-  recipe's direction — `look` — **medium** — 1–2 PRs — Should.
+  recipe's direction — `look` — **medium** — 1–2 PRs — Should. `done` (seen at 1440 px on the
+  recipe, cook mode and a post's preview, m11).
 
 Suggested order after pass 02: U13 → U14 → U3 → U6 (on Pinch) → U15 → U16 → U7 → U10.
+
+### M11 review (2026-12-22): U17–U20 — `proposed`
+
+Evidence and screenshots in `m11.md`. All four are about All recipes and the first visit, now
+that sign-up is open.
+
+#### U17 — A first visit that says what Pinch is and leads to All recipes — `flow` — **high** (new users, N1) — 1 PR — `proposed`
+
+- **Problem:** signed out, `pinch.co.il` is a wordmark and a Log in form with no line on what
+  Pinch does; after sign-up, Add recipe is an empty box and My recipes' empty state leads back
+  to it. A person without a reel on the clipboard has nothing to do, and All recipes, where a
+  first recipe is two taps away, isn't mentioned (m11 §1).
+- **Evidence:** `ui-craft` "Empty states explain and offer the next action"; the launch audit's
+  `edges-4` named a tagline; pass 02's queue empty state asked for three "how it works" steps.
+- **Change:** one line under the wordmark on Log in and Sign up ("Pinch a recipe from a reel,
+  cook it later", English and Hebrew). On Add recipe with an empty queue and no recipes, and in
+  My recipes' "No recipes yet": a second, quiet action, "or start from one someone pinched",
+  to All recipes. No tour, no modal.
+- **Touches:** `AuthFrame.tsx`, `ImportPage.tsx`, `NoRecipesYet.tsx`, the locales; design §14.
+  No server change. Bundle: strings only.
+
+#### U18 — All recipes uses the page on a desktop; a quieter meta line — `look` — **medium** (Daniel) — 1 PR — `proposed`
+
+- **Problem:** the grid sits in the 720 px column with My recipes' column rule, so cards are
+  227 px at 768, 171 px at 1024 and 134 px at 1440, beside 360 px of empty page each side;
+  titles are cut and the meta line wraps. Every post says "1 saved", and that part is what
+  wraps onto a line of its own at every width (m11 §2, §4).
+- **Evidence:** `ui-craft` responsive and hierarchy; My recipes' cards are 182 px on the same
+  screen; Daniel pinches from a laptop (§2).
+- **Change:** the page as wide as My recipes' from 1024 px (`Layout`'s `max-w-7xl`, as
+  `/recipes`), with columns chosen so a card is My recipes' size or larger; the count shown from 2 saved up, and kept
+  on one line with its number. **The user's call:** hiding "1 saved" changes §14.1's card.
+- **Touches:** `ExplorePage.tsx`, `ExploreCard.tsx`, `Layout.tsx`; design §14.1. No server change.
+
+#### U19 — The shelf knows what you have — `flow` — **medium** (N1, N2) — 1–2 PRs — `proposed`
+
+- **Problem:** after Pinch it the preview still offers Pinch it; when the toast leaves, the
+  draft is a badge on another tab. A post already saved shows Pinch it too, and its card has
+  no mark (m11 §3).
+- **Evidence:** `ui-craft` feedback (a toast is for things off-screen; this is on screen);
+  the 409 already knows the answer (`useShowExisting`), only after a press.
+- **Change:** `GET /api/explore/:key` (and each item of `GET /api/explore`) says what the user
+  has from that post: nothing, a draft (its import's id) or a recipe (its id). The preview's
+  button is then Pinch it, **Review** or **In My recipes · View**; a saved post's card carries
+  a small check. PR 1 could be client only: the button changes after this session's own pinch
+  or 409.
+- **Touches:** `server/` explore routes and `findExplore`, `shared/` explore schemas,
+  `ExplorePostPage.tsx`, `ExploreCard.tsx`; design §8, §14.1. The answer becomes per user, so
+  the picture's and the list's caching need a look.
+
+#### U20 — Find on the shelf — `feature` — **medium** now, **high** as the shelf grows (N2, D2) — 2–3 PRs — `proposed`
+
+- **Problem:** 46 posts are 7,175 px on a phone with two choices and no search; "quick,
+  vegetarian" (N2) and "chickpeas" (D2) work in My recipes and not here. The preview shows no
+  tags or nutrition, which the saved copy has (m11 §3). Design §14.1: "Search and filters come
+  after".
+- **Evidence:** the persona jobs in §3; Spotify's few chips (C14), as U7.
+- **Change:** PR 1: tags and the nutrition line on the preview, from the shared answer. PR 2:
+  My recipes' chip row (a few tags) on All recipes, in the address. PR 3: search by title and
+  ingredient. Worth a short `/design-studio All recipes` pass first (m11's last section).
+- **Touches:** `server/` explore (`findExplore` filters, a text index on `links` or a filter in
+  the pipeline), `shared/`, `ExplorePage.tsx`, `ExplorePostPage.tsx`; design §7, §8, §14.1 and
+  its indexes.
+
+Suggested order: U17 → U18 → U19 → U20.
 
 ### Later, not proposed yet (needs a decision first, §9)
 
 Servings scaling (out of scope in design §1, table stakes in every competitor, B6/B4/B10);
 a shopping list (A6: 66% buy from a recipe); TikTok; export (C4); per-step timestamps to the
-reel; UI in Hebrew.
+reel; UI in Hebrew. Since built: servings scaling (design D48), the Hebrew interface (M10,
+§16), TikTok (M11, D59). Still later: the shopping list, export, timestamps.
 
 ### Suggested order
 
