@@ -175,57 +175,55 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   aria-hidden="true"
                   className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
-                <div className="min-w-0 flex-1">
-                  <Input
-                    ref={inputRef}
-                    id={id}
-                    name={field.name}
-                    value={field.state.value}
-                    // It stays still: text that keeps changing needs a way to stop it (WCAG 2.2.2).
-                    placeholder="Paste a link or text"
-                    // Empty, left to right, so the caret sits by the sparkles and the placeholder
-                    // (in English in Hebrew too, as Pinch it: design §16.8, the user's call); typed
-                    // in, it follows what's typed (Hebrew reads right to left), and says its
-                    // language, as the editor's boxes do (§16.5).
-                    dir={field.state.value === "" ? "ltr" : "auto"}
-                    lang={field.state.value === "" ? "en" : contentLang(field.state.value)}
-                    aria-invalid={invalid}
-                    aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
-                    enterKeyHint="send"
-                    // The group shows focus and the edge. Important (!): the global focus ring is
-                    // unlayered, so a plain utility can't remove it.
-                    className="rounded-none border-0 bg-transparent outline-none! placeholder:text-ellipsis"
-                    onChange={(event) => {
-                      field.handleChange(event.target.value);
-                      setWaiting({ pasted: event.target.value });
-                    }}
-                    onBlur={field.handleBlur}
-                    // A recipe's text comes with its lines, which an input would drop, gluing
-                    // "2 eggs" to "1 onion": they become " · " instead, at the caret.
-                    onPaste={(event) => {
-                      const text = event.clipboardData.getData("text");
-                      if (!/[\r\n]/.test(text)) return;
+                <Input
+                  ref={inputRef}
+                  id={id}
+                  name={field.name}
+                  value={field.state.value}
+                  // It stays still: text that keeps changing needs a way to stop it (WCAG 2.2.2).
+                  placeholder="Paste a link or text"
+                  // Empty, left to right, so the caret sits by the sparkles and the placeholder
+                  // (in English in Hebrew too, as Pinch it: design §16.8, the user's call); typed
+                  // in, it follows what's typed (Hebrew reads right to left), and says its
+                  // language, as the editor's boxes do (§16.5).
+                  dir={field.state.value === "" ? "ltr" : "auto"}
+                  lang={field.state.value === "" ? "en" : contentLang(field.state.value)}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
+                  enterKeyHint="send"
+                  // The group shows focus and the edge. Important (!): the global focus ring is
+                  // unlayered, so a plain utility can't remove it.
+                  className="flex-1 rounded-none border-0 bg-transparent outline-none! placeholder:text-ellipsis"
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                    setWaiting({ pasted: event.target.value });
+                  }}
+                  onBlur={field.handleBlur}
+                  // A recipe's text comes with its lines, which an input would drop, gluing
+                  // "2 eggs" to "1 onion": they become " · " instead, at the caret.
+                  onPaste={(event) => {
+                    const text = event.clipboardData.getData("text");
+                    if (!/[\r\n]/.test(text)) return;
+                    event.preventDefault();
+                    const box = event.currentTarget;
+                    const end = box.value.length;
+                    box.setRangeText(
+                      oneLine(text),
+                      box.selectionStart ?? end,
+                      box.selectionEnd ?? end,
+                      "end",
+                    );
+                    field.handleChange(box.value);
+                    setWaiting({ pasted: box.value });
+                  }}
+                  onKeyDown={(event) => {
+                    // Enter sends (the form's own), but not while an input method is composing
+                    // a word: that Enter picks the word.
+                    if (event.key === "Enter" && event.nativeEvent.isComposing) {
                       event.preventDefault();
-                      const box = event.currentTarget;
-                      const end = box.value.length;
-                      box.setRangeText(
-                        oneLine(text),
-                        box.selectionStart ?? end,
-                        box.selectionEnd ?? end,
-                        "end",
-                      );
-                      field.handleChange(box.value);
-                      setWaiting({ pasted: box.value });
-                    }}
-                    onKeyDown={(event) => {
-                      // Enter sends (the form's own), but not while an input method is composing
-                      // a word: that Enter picks the word.
-                      if (event.key === "Enter" && event.nativeEvent.isComposing) {
-                        event.preventDefault();
-                      }
-                    }}
-                  />
-                </div>
+                    }
+                  }}
+                />
                 <PhotosDialog ref={photosRef} />
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                   {(isSubmitting) => (

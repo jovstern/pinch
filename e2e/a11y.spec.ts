@@ -140,5 +140,7 @@ test("Skip to content is the first Tab, and takes the focus to the page's conten
   expect((await scan(page)).violations).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  // No ring around the whole page.
+  await expect(page.getByRole("main")).toHaveCSS("outline-style", "none");
   await expect(page).toHaveURL(/\/recipes$/);
 });

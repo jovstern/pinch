@@ -63,6 +63,9 @@ export function Layout() {
           tabIndex={-1}
           className={cn(
             "mx-auto w-full max-w-3xl flex-1 px-4 py-8 wrap-anywhere sm:px-6",
+            // No ring around the whole page when it takes the focus (the skip link, or a click on
+            // its text and then a key): it isn't a control.
+            "outline-none!",
             // Add recipe centres its field in the height left (ImportPage), and My recipes its
             // "No recipes yet": a column, so their my-auto has the room to share. The same for a
             // page that is only an empty state (not found, the page that didn't load: EmptyState).
