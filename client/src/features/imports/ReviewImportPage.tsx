@@ -15,7 +15,12 @@ import { InSentence } from "../../components/InSentence.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { ApiError, deleteResource, sendJson } from "../../lib/api.ts";
 import { isolate } from "../../lib/isolate.ts";
-import { dismissToast, toastCouldntSave, toastDiscarded, toastSaved } from "../../lib/toasts.tsx";
+import {
+  dismissImportToasts,
+  toastCouldntSave,
+  toastDiscarded,
+  toastSaved,
+} from "../../lib/toasts.tsx";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "../recipes/LazyRecipeForm.tsx";
 import { toFormValues } from "../recipes/recipeFormValues.ts";
@@ -46,7 +51,7 @@ function ReviewImport({ id }: { id: string }) {
   // An effect: the toasts live outside React. The draft's "ready to review" toast (its id is the
   // import's) has done its job once the draft is open, and from 768 px it would sit over Save.
   useEffect(() => {
-    dismissToast(id);
+    dismissImportToasts(id);
   }, [id]);
   const queryClient = useQueryClient();
   const navigate = useNavigate();

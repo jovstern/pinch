@@ -388,3 +388,5 @@ which it needs.
       one accepted, and the manual tests' checklist
 - [x] AC3 The focus and the announcements (the audit's F6, F8): every page opened in the app takes
       the focus on its title (`PageHeading`), and the toasts' region is there before the first toast
+- [x] AC4 Undo without a time limit (the audit's F3): a toast with an Undo stays until it's used or
+      closed

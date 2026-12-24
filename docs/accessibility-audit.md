@@ -38,7 +38,7 @@ didn't load; the form to log in again.
 |---|---|---|---|---|---|
 | F1 | `/` | The steam keeps moving and the placeholder changes every 2 s. Only the system's reduced motion stops the steam; typing stops the placeholder too | 2.2.2 (A) | Serious | **Accepted** (the user, 2026-12-24): a known limitation, for the statement |
 | F2 | `/` | While an import cooks, its line changes every 3 s and shimmers. A progress indicator may be exempt; lines that say nothing of the progress are arguable | 2.2.2 (A) | Moderate | **Accepted** (the user, 2026-12-24): the line keeps changing; a known limitation, for the statement |
-| F3 | Every page with an Undo | The Undo after deleting a recipe goes after 8 s, and Pinch it's after 5, even with the focus on it. Only a mouse over it holds it, or Sonner's Alt+T, which Pinch doesn't mention | 2.2.1 (A) | Serious | Open |
+| F3 | Every page with an Undo | The Undo after deleting a recipe goes after 8 s, and Pinch it's after 5, even with the focus on it. Only a mouse over it holds it, or Sonner's Alt+T, which Pinch doesn't mention | 2.2.1 (A) | Serious | **Fixed** 2026-12-24: a toast with an Undo stays until it's used or closed with its ✕ |
 | F4 | `/recipes/new`, `/edit`, `/imports/:id`, `/login`, `/signup` | Nothing says which fields are required until the form is sent: no words, no `aria-required` | 3.3.2 (A) | Moderate | Open |
 | F5 | Every signed-in page | The current tab differs from the others only by colour, at every width, and the two colours are under 3:1 apart (icons on a phone 2.5:1, words from 768 px 2.9:1 light and 2.3:1 dark). Screen readers do get `aria-current` | 1.4.1 (A) | Moderate | Open |
 | F6 | Most links and buttons that open a page | The focus is lost to the top of the document after Cook, Edit, Cancel, a recipe's tag, Ready to review, and Log in to Sign up. After a header tab it stays on the tab, so the new page may not be said. Only a card and the breadcrumbs move it to the new page's title | 2.4.3 (A) | Serious | **Fixed** 2026-12-24: every page opened in the app takes the focus on its title |
@@ -72,9 +72,7 @@ marked as English, so WCAG is met; a user who reads only Hebrew still can't read
 
 ## Next
 
-1. **Undo** (F3), one PR: a toast with an Undo stays until it's closed or used, with a ✕, as an
-   error does.
-2. **What shows** (F4, F5, F9, F10), one PR: required fields say so, in words and to a screen
+1. **What shows** (F4, F5, F9, F10), one PR: required fields say so, in words and to a screen
    reader; the current tab and suggestion get a mark that isn't colour; a chip tabbed to comes
    whole into view.
 

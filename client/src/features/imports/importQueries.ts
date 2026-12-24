@@ -10,7 +10,7 @@ import {
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { ApiError, deleteResource, getJson, sendJson } from "../../lib/api.ts";
-import { dismissToast, toastCancelled } from "../../lib/toasts.tsx";
+import { dismissImportToasts, toastCancelled } from "../../lib/toasts.tsx";
 
 // What a 429 from sending or retrying an import says (none for any other error): the user's day's
 // cap (D22), or everyone's (D30), which the API names by its code. In English, for its toast, as
@@ -102,7 +102,7 @@ export async function cancelImport(queryClient: QueryClient, id: string) {
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 404)) throw error;
   }
-  dismissToast(id);
+  dismissImportToasts(id);
   await queryClient.invalidateQueries({ queryKey: importListQuery.queryKey });
   toastCancelled();
 }
