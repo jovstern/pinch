@@ -2,13 +2,13 @@ import { RecipeSchema, type RecipeInput } from "@pinch/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { sendJson } from "../../lib/api.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { toastChangesSaved } from "../../lib/toasts.tsx";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "./LazyRecipeForm.tsx";
 import { toFormValues } from "./recipeFormValues.ts";
@@ -34,7 +34,7 @@ export function EditRecipePage() {
       queryClient.setQueryData(recipeQuery(id).queryKey, saved);
       void refetchRecipeLists(queryClient);
       // replace: Back never returns to the form; it goes to the recipe page Edit was opened from.
-      void navigate(`/recipes/${id}`, { replace: true, state: focusHeading });
+      void navigate(`/recipes/${id}`, { replace: true });
       toastChangesSaved();
     },
   });
@@ -59,11 +59,10 @@ export function EditRecipePage() {
         ]}
         page={t("editor.edit")}
       />
-      {/* The breadcrumbs name the page, so its heading is for screen readers. tabIndex -1: it
-          takes the focus after Try again (TryAgainButton). */}
-      <h1 tabIndex={-1} className="sr-only">
+      {/* The breadcrumbs name the page, so its heading is for screen readers. */}
+      <PageHeading className="sr-only">
         <InSentence sentence={(title) => t("editor.editTitle", { title })} text={recipe.title} />
-      </h1>
+      </PageHeading>
       <LazyRecipeForm
         defaultValues={toFormValues(recipe)}
         source={recipe.source}

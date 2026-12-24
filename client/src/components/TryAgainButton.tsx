@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { focusPageHeading } from "../lib/useHeadingFocus.ts";
+import { focusPageHeading } from "../lib/focusPageHeading.ts";
 import { Button } from "./ui/Button.tsx";
 
 type TryAgainButtonProps = {

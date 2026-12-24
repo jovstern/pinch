@@ -2,10 +2,10 @@ import { RecipeSchema, type RecipeInput } from "@pinch/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { sendJson } from "../../lib/api.ts";
 import { toastSaved } from "../../lib/toasts.tsx";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 import { LazyRecipeForm } from "./LazyRecipeForm.tsx";
 import { emptyRecipe } from "./recipeFormValues.ts";
 import { recipeQuery, refetchRecipeLists } from "./recipeQueries.ts";
@@ -24,7 +24,7 @@ export function NewRecipePage() {
       // new recipe, not to the list.
       void refetchRecipeLists(queryClient);
       // replace: Back from the new recipe goes where the user was, not to a blank form.
-      void navigate(`/recipes/${recipe.id}`, { replace: true, state: focusHeading });
+      void navigate(`/recipes/${recipe.id}`, { replace: true });
       toastSaved(recipe.title);
     },
   });
@@ -38,10 +38,7 @@ export function NewRecipePage() {
         links={[{ label: t("header.addRecipe"), to: "/" }]}
         page={t("header.writeRecipe")}
       />
-      {/* tabIndex -1: it takes the focus after a toast's Undo (toasts.tsx). */}
-      <h1 tabIndex={-1} className="sr-only">
-        {t("header.writeRecipe")}
-      </h1>
+      <PageHeading className="sr-only">{t("header.writeRecipe")}</PageHeading>
       {/* The faster way, for a recipe that's already written down somewhere. Above the form,
           not its intro: it's the page's largest text, and inside the form it waited for the
           form's chunk to paint (LCP 2.6 s, docs/metrics/m08.md). */}

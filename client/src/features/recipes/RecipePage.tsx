@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { Button } from "../../components/ui/Button.tsx";
@@ -11,7 +12,6 @@ import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
 import { isolate } from "../../lib/isolate.ts";
-import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { sendJson } from "../../lib/api.ts";
 import { editedSincePinched } from "./editedSincePinched.ts";
@@ -48,7 +48,6 @@ export function RecipePage() {
   });
   const { status, isLoadingError, data: recipe, error, isFetching } = query;
   const tryAgain = useTryAgain(query);
-  const headingRef = useHeadingFocus(recipe !== undefined);
   // Before the early returns (a hook); the recipe's servings once it's here.
   const scale = useScale(recipe?.servings);
   // The recipe in another language, or back (design D56): the answer is the recipe, shown at
@@ -113,15 +112,13 @@ export function RecipePage() {
           {/* w-fit: a title in the other language sits at the page's start edge, under the
               crumbs, and reads in its own direction inside (design §16.5). The same on the
               description, the ingredients and the steps. */}
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
+          <PageHeading
             dir="auto"
             lang={contentLang(recipe.title)}
             className="w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
           >
             {recipe.title}
-          </h1>
+          </PageHeading>
           {/* One block, so the nutrition sits close under the source and details. */}
           <div className="mt-2 grid gap-1 text-sm text-muted-foreground">
             <p>

@@ -10,8 +10,8 @@ import { TryAgainButton } from "../../components/TryAgainButton.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Skeleton } from "../../components/ui/Skeleton.tsx";
 import { pageLanguage } from "../../i18n.ts";
+import { focusPageHeading } from "../../lib/focusPageHeading.ts";
 import { cn } from "../../lib/cn.ts";
-import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { ChoiceGroup } from "../recipes/ChoiceGroup.tsx";
 import { ExploreCard } from "./ExploreCard.tsx";
@@ -37,7 +37,6 @@ export function ExplorePage() {
   const { hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const tryAgain = useTryAgain(query);
   const failed = isLoadingError || tryAgain.asking;
-  const headingRef = useHeadingFocus();
   const posts = data && uniquePosts(data.pages);
   const empty = !isPlaceholderData && posts?.length === 0;
   const listRef = useRef<HTMLUListElement>(null);
@@ -74,11 +73,7 @@ export function ExplorePage() {
   return (
     <>
       <title>{`${t("header.allRecipes")} · Pinch`}</title>
-      <PageTitle
-        headingRef={headingRef}
-        title={t("header.allRecipes")}
-        subtitle={t("explore.intro")}
-      />
+      <PageTitle title={t("header.allRecipes")} subtitle={t("explore.intro")} />
 
       {/* Where My recipes has its search: the order then the language, chips from 768 px; on a
           phone two small button groups, side by side when they fit. */}
@@ -155,7 +150,7 @@ export function ExplorePage() {
                 change({ ...choices, allLanguages: true });
                 // The button goes with its message: focus to the page's heading, so the
                 // keyboard carries on from the top of the page rather than the document's.
-                headingRef.current?.focus();
+                focusPageHeading();
               }}
             >
               {t("explore.showAllLanguages")}

@@ -71,7 +71,7 @@ test("saves a new recipe and shows it, its title focused", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 
-  // Focus on the new page's title, not lost to the page (useHeadingFocus).
+  // Focus on the new page's title, not lost to the page (PageHeading).
   expect(await screen.findByRole("heading", { level: 1, name: "Toast" })).toHaveFocus();
   // Sonner draws its toast on its own schedule, which a busy machine can put after the heading.
   expect(await screen.findByText("Saved to My recipes")).toBeInTheDocument();

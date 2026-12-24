@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import { CardPicture } from "../../components/CardPicture.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { formatNumber } from "../../lib/formatNumber.ts";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 import { platformNames } from "../../lib/platformNames.ts";
 import { postPath } from "./exploreQueries.ts";
 
@@ -14,8 +13,6 @@ export function ExploreCard({ item, eager }: { item: ExploreItem; eager: boolean
   return (
     <Link
       to={`/explore/${encodeURIComponent(item.key)}`}
-      // The page that opens takes the focus on its title (useHeadingFocus), as the card is gone.
-      state={focusHeading}
       className="group flex flex-col rounded-card focus-visible:outline-offset-4!"
     >
       {/* As RecipeCard: the meta line follows its title's side, its words in their own order. */}

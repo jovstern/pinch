@@ -14,7 +14,6 @@ import { Skeleton } from "../../components/ui/Skeleton.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useAfterStart } from "../../lib/useAfterStart.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
-import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { LazyFiltersPanel } from "./LazyFiltersPanel.tsx";
 import { ListFilters } from "./ListFilters.tsx";
@@ -62,7 +61,6 @@ export function RecipeListPage() {
   const failed = isLoadingError || tryAgain.asking;
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const headingRef = useHeadingFocus();
   // From 1024 px (Tailwind's lg), where the Filters are a panel. Below, it isn't drawn at all, so
   // a phone never fetches its chunk on the way to the grid (LCP, docs/metrics/m08.md).
   const wide = useMediaQuery("(min-width: 64rem)");
@@ -123,7 +121,6 @@ export function RecipeListPage() {
     <>
       <title>{`${t("header.myRecipes")} · Pinch`}</title>
       <PageTitle
-        headingRef={headingRef}
         title={t("header.myRecipes")}
         count={recipeCount || undefined}
         subtitle={t("recipes.intro")}
