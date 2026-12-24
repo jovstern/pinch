@@ -5,10 +5,10 @@ import {
   type DuplicateLink,
   type Import,
 } from "@pinch/shared";
-import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Sparkles } from "lucide-react";
-import { useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { FieldError } from "../../components/FieldError.tsx";
 import { Button } from "../../components/ui/Button.tsx";
@@ -16,6 +16,7 @@ import { Input } from "../../components/ui/Input.tsx";
 import { ApiError, sendJson } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { contentLang } from "../../lib/contentLang.ts";
+import { useMediaQuery } from "../../lib/useMediaQuery.ts";
 import { dismissAllToasts, toastPinchingOrHeld } from "../../lib/toasts.tsx";
 import { cancelImport, importListQuery, limitNote } from "./importQueries.ts";
 import { PhotosDialog, useSendingPhotos } from "./PhotosDialog.tsx";
@@ -90,6 +91,10 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
     },
   });
 
+  // The examples go round only while the box is empty: typing stops them (WCAG's pause), and
+  // they aren't shown then anyway.
+  const example = useExample(useSelector(form.store, (state) => state.values.pasted === ""));
+
   // The box empty, with no message, and nothing typed waits (waiting.ts).
   function empty() {
     form.reset({ pasted: "" });
@@ -138,15 +143,15 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
           const invalid = field.state.meta.errors.some((message) => typeof message === "string");
           return (
             <>
-              {/* The placeholder is short, so the label names the field and the hint says what
-                  goes in it. */}
+              {/* The placeholder is short and isn't read, so the label names the field and the
+                  hint says what goes in it. */}
               <label htmlFor={id} className="sr-only">
                 {t("imports.pasteLabel")}
               </label>
               <p id={hintId} className="sr-only">
                 {t("imports.pasteHint")}
               </p>
-              {/* What the box takes, once the user types and the placeholder is gone
+              {/* What the box takes, once the user types and the placeholder's examples are gone
                   (the user's call, 2026-12-07). Above the box, out of the flow, so the centred
                   row doesn't move; one line (28 px with its margin), so with the box at the top it
                   stays inside main's 32 px over it, clear of the header's tabs, and it never takes
@@ -175,55 +180,70 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
                   aria-hidden="true"
                   className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
-                <Input
-                  ref={inputRef}
-                  id={id}
-                  name={field.name}
-                  value={field.state.value}
-                  // It stays still: text that keeps changing needs a way to stop it (WCAG 2.2.2).
-                  placeholder="Paste a link or text"
-                  // Empty, left to right, so the caret sits by the sparkles and the placeholder
-                  // (in English in Hebrew too, as Pinch it: design §16.8, the user's call); typed
-                  // in, it follows what's typed (Hebrew reads right to left), and says its
-                  // language, as the editor's boxes do (§16.5).
-                  dir={field.state.value === "" ? "ltr" : "auto"}
-                  lang={field.state.value === "" ? "en" : contentLang(field.state.value)}
-                  aria-invalid={invalid}
-                  aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
-                  enterKeyHint="send"
-                  // The group shows focus and the edge. Important (!): the global focus ring is
-                  // unlayered, so a plain utility can't remove it.
-                  className="flex-1 rounded-none border-0 bg-transparent outline-none! placeholder:text-ellipsis"
-                  onChange={(event) => {
-                    field.handleChange(event.target.value);
-                    setWaiting({ pasted: event.target.value });
-                  }}
-                  onBlur={field.handleBlur}
-                  // A recipe's text comes with its lines, which an input would drop, gluing
-                  // "2 eggs" to "1 onion": they become " · " instead, at the caret.
-                  onPaste={(event) => {
-                    const text = event.clipboardData.getData("text");
-                    if (!/[\r\n]/.test(text)) return;
-                    event.preventDefault();
-                    const box = event.currentTarget;
-                    const end = box.value.length;
-                    box.setRangeText(
-                      oneLine(text),
-                      box.selectionStart ?? end,
-                      box.selectionEnd ?? end,
-                      "end",
-                    );
-                    field.handleChange(box.value);
-                    setWaiting({ pasted: box.value });
-                  }}
-                  onKeyDown={(event) => {
-                    // Enter sends (the form's own), but not while an input method is composing
-                    // a word: that Enter picks the word.
-                    if (event.key === "Enter" && event.nativeEvent.isComposing) {
+                {/* The placeholder is drawn over the box, not the input's own: half of it changes,
+                    and that half comes in moving (the user's calls, 2026-12-07), which a
+                    placeholder can't. Shown only while the box is empty; not read (the hint is). */}
+                <div className="relative min-w-0 flex-1">
+                  {field.state.value === "" && (
+                    <span
+                      aria-hidden="true"
+                      lang="en"
+                      className="pointer-events-none absolute inset-y-0 start-3 end-0 flex items-center overflow-hidden whitespace-pre text-muted-foreground"
+                    >
+                      {"Paste "}
+                      <span key={example} className="min-w-0 truncate motion-safe:animate-word-in">
+                        {example}
+                      </span>
+                    </span>
+                  )}
+                  <Input
+                    ref={inputRef}
+                    id={id}
+                    name={field.name}
+                    value={field.state.value}
+                    // Empty, left to right, so the caret sits by the sparkles and the placeholder
+                    // (in English in Hebrew too, as Pinch it: design §16.8, the user's call); typed
+                    // in, it follows what's typed (Hebrew reads right to left), and says its
+                    // language, as the editor's boxes do (§16.5).
+                    dir={field.state.value === "" ? "ltr" : "auto"}
+                    lang={field.state.value === "" ? "en" : contentLang(field.state.value)}
+                    aria-invalid={invalid}
+                    aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
+                    enterKeyHint="send"
+                    // The group shows focus and the edge. Important (!): the global focus ring is
+                    // unlayered, so a plain utility can't remove it.
+                    className="rounded-none border-0 bg-transparent outline-none!"
+                    onChange={(event) => {
+                      field.handleChange(event.target.value);
+                      setWaiting({ pasted: event.target.value });
+                    }}
+                    onBlur={field.handleBlur}
+                    // A recipe's text comes with its lines, which an input would drop, gluing
+                    // "2 eggs" to "1 onion": they become " · " instead, at the caret.
+                    onPaste={(event) => {
+                      const text = event.clipboardData.getData("text");
+                      if (!/[\r\n]/.test(text)) return;
                       event.preventDefault();
-                    }
-                  }}
-                />
+                      const box = event.currentTarget;
+                      const end = box.value.length;
+                      box.setRangeText(
+                        oneLine(text),
+                        box.selectionStart ?? end,
+                        box.selectionEnd ?? end,
+                        "end",
+                      );
+                      field.handleChange(box.value);
+                      setWaiting({ pasted: box.value });
+                    }}
+                    onKeyDown={(event) => {
+                      // Enter sends (the form's own), but not while an input method is composing
+                      // a word: that Enter picks the word.
+                      if (event.key === "Enter" && event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                      }
+                    }}
+                  />
+                </div>
                 <PhotosDialog ref={photosRef} />
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                   {(isSubmitting) => (
@@ -285,6 +305,27 @@ export function ImportForm({ inputRef }: { inputRef: RefObject<HTMLInputElement 
       </form.Field>
     </form>
   );
+}
+
+// The placeholder's changing half, after "Paste": what the box takes, one after another (the
+// user's calls, 2026-12-07), in English in Hebrew too (design §16.8). The longest just fit a
+// 360 px phone's box; a narrower one ends them with an ellipsis. The first is the one the box shows while it loads
+// (LazyImportForm). With reduced motion, only the first: the hint says all of it.
+const EXAMPLES = ["Instagram Reel", "YouTube Short", "TikTok Video", "Facebook Reel", "free text"];
+
+function useExample(going: boolean) {
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!going || still) return;
+    const timer = setInterval(() => {
+      setIndex((index) => (index + 1) % EXAMPLES.length);
+    }, 2000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [going, still]);
+  return still ? EXAMPLES[0] : EXAMPLES[index];
 }
 
 // TanStack Form types a form's error as unknown, so this checks it (as FieldError does).

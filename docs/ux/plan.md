@@ -289,13 +289,13 @@ avatar's menu. Drawing more in this style:
 **Motion.** 180 ms ease-out for enter/expand; the "Making…" row shimmers; a card's thumbnail
 → recipe header uses the View Transition API where supported; all off under
 `prefers-reduced-motion`. **The one exception** (the user's call, 2026-12-22): white steam rises
-slowly behind Add recipe, fading in over 2 s and slowing to a still frame within 5 s (WCAG 2.2.2,
-`docs/ACCESSIBILITY_PLAN.md` 1.1; until 2026-12-24 it never stopped), and only there: never cook mode, where the page
+slowly behind Add recipe, fading in over 2 s, and only there: never cook mode, where the page
 is read from a distance. A small WebGL shader (`startSteam.ts`), on `surface-sunken` in light and the page's own
 `surface` in dark, with the header above it in `surface`. One still frame under
 `prefers-reduced-motion`; it stops while the tab is hidden. Text straight on the page passes AA
-over the thickest of it (the lowest: the dark theme's red error, 4.57:1). The paste box's border is
-3:1 against the box's own fill, no longer against the page (light 2.93:1, dark 2.47:1 at worst).
+over the thickest of it (in dark the lowest is the red error, 5.11:1; the dark steam was made
+fainter on 2026-12-24, the user's call). The paste box's border is
+3:1 against the box's own fill, no longer against the page (light 2.93:1, dark 2.76:1 at worst).
 
 **Mark.** The user's own (2026-11-11): a "Pinch" script wordmark in `#A33612`
 (`--color-accent-strong`) and its "P" as the favicon; they replace the pinched-fingers glyph

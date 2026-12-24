@@ -378,6 +378,8 @@ which it needs.
 - [x] End of milestone: e2e locally as always; UI review and observer (Lighthouse, axe) on the
       production URL; a smoke test there (sign up, a real link; the reset email skipped this time,
       the user's call); demo (`docs/ux/m11.md`, `docs/metrics/m11.md`; their fixes F1–F5)
-- [x] AC1 Accessibility, Phase 1 (`docs/ACCESSIBILITY_PLAN.md`): the paste box's placeholder stays
-      still, the steam settles within 5 s, and a "Skip to content" link comes first on every
-      signed-in page (`a11y-7`); the form's headings and the mixed languages were right already
+- [x] AC1 Accessibility, Phase 1 (`docs/ACCESSIBILITY_PLAN.md`): a "Skip to content" link comes
+      first on every signed-in page (`a11y-7`); the form's headings and the mixed languages were
+      right already. The changing placeholder and the steam stay as they are (1.1, the user's
+      call, 2026-12-24): a known limitation (WCAG 2.2.2), for the statement. The dark theme's steam is fainter (the
+      user's call)

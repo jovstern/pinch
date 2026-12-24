@@ -42,6 +42,8 @@ The hint cycles indefinitely (Instagram Reel, TikTok Video, YouTube Short, free 
 
 **Done when:** nothing on the page moves or changes automatically for more than 5 seconds without a way to stop it.
 
+**Decision (the user, 2026-12-24):** not changed. The placeholder keeps changing, and the steam behind the page keeps moving; both stay still with `prefers-reduced-motion`, and the placeholder's changes are hidden from screen readers. List it in the statement as a known limitation.
+
 ### 1.2 Section headings in the recipe form (`/recipes/new`) - WCAG 1.3.1
 
 "מצרכים" and "אופן ההכנה" look like headings but are not `h2` or `h3`.
