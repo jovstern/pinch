@@ -386,3 +386,5 @@ which it needs.
 - [x] AC2 Accessibility, Phase 2, the audit (`docs/accessibility-audit.md`): every route in both
       languages and themes at 1280 and 320 px; ten findings, two of them the user's calls,
       one accepted, and the manual tests' checklist
+- [x] AC3 The focus and the announcements (the audit's F6, F8): every page opened in the app takes
+      the focus on its title (`PageHeading`), and the toasts' region is there before the first toast

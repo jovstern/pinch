@@ -1072,11 +1072,12 @@ queue keeps the error's height, so the box above doesn't move. Offline, a page's
 once into these (TanStack's `networkMode: "always"`, in `main.tsx`), rather than waiting as a
 skeleton until the network is back, and fills in by itself once it is (`refetchOnReconnect`).
 
-After Save, Save changes, Delete or a draft's Discard, a card opened (My recipes, a recipe's
-similar ones, All recipes), a crumb, or a toast's View, the page that opens takes the focus on
-its heading, so the keyboard and a screen reader carry on from there rather than from the page's
-start; a recipe or a post's preview whose heading waits for its data takes it once it's drawn
-(M11's UI review). A toast's
+Every page opened from inside the app (a tab, a card, a crumb, Cook, Edit, Cancel, a save, a
+toast's View...) takes the focus on its title, so the keyboard and a screen reader carry on from
+there rather than from the page's start: `PageHeading`, every page's h1, does it as it's drawn, so
+no link has to ask, nor Back (the accessibility audit's F6, 2026-12-24; until then only some links asked). A
+page the browser itself loads, and a filter, leave the focus alone. The toasts' region is on the
+page from a second after it opens, empty, so a screen reader hears the first toast too (F8). A toast's
 button that opens no page (Undo, Try again, Retry) closes its toast, and the focus goes back to
 where it was before the toast (Sonner's own), or, when that's gone (the deleted recipe's page),
 to the page's h1 (every page's h1 has `tabIndex` -1), not to the page's start (launch audit

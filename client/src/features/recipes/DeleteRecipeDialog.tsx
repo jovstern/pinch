@@ -14,7 +14,6 @@ import {
 import { Button } from "../../components/ui/Button.tsx";
 import { deleteResource, sendJson } from "../../lib/api.ts";
 import { toastDeleted, toastRestored } from "../../lib/toasts.tsx";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 import { recipeQuery, refetchRecipeLists, similarRecipesQuery } from "./recipeQueries.ts";
 
 type DeleteRecipeDialogProps = {
@@ -39,7 +38,7 @@ export function DeleteRecipeDialog({ recipe, onClose, focusOnClose }: DeleteReci
       // recipe, which would now answer 404. refetchType "all": the lists aren't on screen, and
       // an inactive query isn't refetched otherwise.
       await refetchRecipeLists(queryClient);
-      void navigate("/recipes", { state: focusHeading });
+      void navigate("/recipes");
       // The recipe's own queries go (its page and cook mode share one, its similar ones the
       // other): kept, Back would show it as if it were still there, the failed refetch keeping
       // it on screen. Gone, Back asks the API, whose 404 is the not-found page. Undo puts the
@@ -66,7 +65,7 @@ export function DeleteRecipeDialog({ recipe, onClose, focusOnClose }: DeleteReci
     queryClient.setQueryData(recipeQuery(recipe.id).queryKey, restored);
     await refetchRecipeLists(queryClient);
     toastRestored(restored.title, () => {
-      void navigate(`/recipes/${recipe.id}`, { state: focusHeading });
+      void navigate(`/recipes/${recipe.id}`);
     });
   }
 

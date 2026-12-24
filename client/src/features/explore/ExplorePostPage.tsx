@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { NotFoundPage } from "../../components/NotFoundPage.tsx";
 import { RecipeFace } from "../../components/RecipeFace.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
@@ -13,7 +14,6 @@ import { ApiError, sendJson } from "../../lib/api.ts";
 import { contentLang } from "../../lib/contentLang.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { toastSaved } from "../../lib/toasts.tsx";
-import { focusHeading, useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { useShowExisting } from "../imports/useShowExisting.ts";
 import { IngredientList } from "../recipes/IngredientList.tsx";
@@ -37,7 +37,6 @@ export function ExplorePostPage() {
   const query = useQuery(explorePostQuery(key));
   const { status, isLoadingError, data: post, error, isFetching } = query;
   const tryAgain = useTryAgain(query);
-  const headingRef = useHeadingFocus(post !== undefined);
   const queryClient = useQueryClient();
   const showExisting = useShowExisting();
   const url = urlOfKey(key);
@@ -112,15 +111,13 @@ export function ExplorePostPage() {
           />
         )}
         <div className="mt-4 min-w-0 lg:mt-0">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
+          <PageHeading
             dir="auto"
             lang={contentLang(post.title)}
             className="w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
           >
             {post.title}
-          </h1>
+          </PageHeading>
           <p className="mt-2 text-sm text-muted-foreground">
             {/* The post, credited and a click away (design §14.1). */}
             <RecipeSource source={{ type: post.platform, url }} /> · {details}
@@ -137,7 +134,7 @@ export function ExplorePostPage() {
           <div className="mt-5">
             {myRecipeId ? (
               <Button asChild variant="secondary" className="w-full sm:w-auto">
-                <Link ref={openRef} to={`/recipes/${myRecipeId}`} state={focusHeading}>
+                <Link ref={openRef} to={`/recipes/${myRecipeId}`}>
                   <Check aria-hidden="true" className="size-4" />
                   {t("explore.openMine")}
                 </Link>

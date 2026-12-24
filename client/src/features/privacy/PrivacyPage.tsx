@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { pageLanguage } from "../../i18n.ts";
 import { LanguageSwitch } from "../auth/LanguageSwitch.tsx";
 import { Wordmark } from "../auth/Wordmark.tsx";
@@ -17,7 +18,9 @@ export function PrivacyPage() {
         <Wordmark />
       </Link>
       <article className="mt-8 w-full max-w-2xl rounded-card border border-border bg-card p-6 sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight text-balance">{text.title}</h1>
+        <PageHeading className="text-3xl font-bold tracking-tight text-balance">
+          {text.title}
+        </PageHeading>
         <p className="mt-4 text-pretty">{text.intro}</p>
         {text.sections.map((section) => (
           <section key={section.heading} className="mt-8">

@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { contentLang } from "../../lib/contentLang.ts";
 import { isolate } from "../../lib/isolate.ts";
@@ -85,16 +86,14 @@ export function CookPage() {
         ]}
         page={t("cook.cook")}
       />
-      {/* w-fit: at the page's start edge, by its subtitle, in either language (design §16.5).
-          tabIndex -1: it takes the focus after Try again (TryAgainButton). */}
-      <h1
-        tabIndex={-1}
+      {/* w-fit: at the page's start edge, by its subtitle, in either language (design §16.5). */}
+      <PageHeading
         dir="auto"
         lang={contentLang(recipe.title)}
         className="mt-2 w-fit max-w-full text-3xl font-bold tracking-tight text-balance"
       >
         {recipe.title}
-      </h1>
+      </PageHeading>
       <p className="mt-2 text-sm text-muted-foreground">
         <RecipeSource source={recipe.source} />
         {/* Nothing while the browser is still asked, so it doesn't flicker from one to the other. */}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageHeading } from "../../components/PageHeading.tsx";
 
 // Log in, Sign up and "We couldn't reach Pinch"'s frame (design §14): the logo over a card, in the
 // middle of the screen. Not the app's header: its tabs, counts and Write a recipe are a signed-in
@@ -27,7 +28,9 @@ export function AuthFrame({
       <title>{tabTitle}</title>
       {logo}
       <div className="mt-8 w-full max-w-sm rounded-card border border-border bg-card p-6 sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight text-balance">{title}</h1>
+        <PageHeading className="text-3xl font-bold tracking-tight text-balance">
+          {title}
+        </PageHeading>
         {children}
       </div>
       {footer && <p className="mt-6 text-center text-text-muted">{footer}</p>}

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { cn } from "../../lib/cn.ts";
-import { useHeadingFocus } from "../../lib/useHeadingFocus.ts";
 import { ImportList } from "./ImportList.tsx";
 import { importListQuery } from "./importQueries.ts";
 import { LazyImportForm } from "./LazyImportForm.tsx";
@@ -14,7 +14,6 @@ export function ImportPage() {
   const { t } = useTranslation();
   // The paste box, where focus goes after an import is retried or dismissed.
   const pasteBoxRef = useRef<HTMLInputElement>(null);
-  const headingRef = useHeadingFocus();
   // The queue's height decides where the centred block sits, so the block shows once the queue
   // is known (or failed to load, even while Try again asks again: useTryAgain): drawn before, it
   // would jump as the cards arrive (CLS).
@@ -25,9 +24,7 @@ export function ImportPage() {
       {/* The page is named by its tab (design §16.3: "· Pinch" is kept). */}
       <title>{`${t("header.addRecipe")} · Pinch`}</title>
       {/* The selected tab names the page on screen; the heading names it for screen readers. */}
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t("header.addRecipe")}
-      </h1>
+      <PageHeading className="sr-only">{t("header.addRecipe")}</PageHeading>
       {/* Outside the block below, which is invisible until the queue is known. */}
       <Steam />
       {/* In the middle of the height the header leaves (main is a column here: Layout). As the

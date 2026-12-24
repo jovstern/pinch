@@ -3,7 +3,6 @@ import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { contentLang } from "../../lib/contentLang.ts";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 
 type BreadcrumbProps = {
   // The pages above this one, from the top: "My recipes", then (in the editor) the recipe.
@@ -29,8 +28,6 @@ export function Breadcrumb({ links, page }: BreadcrumbProps) {
             <li className={index === 0 ? "shrink-0" : "max-w-[28ch] min-w-0"}>
               <Link
                 to={link.to}
-                // The page it leads to takes the focus on its title, as the crumb is gone.
-                state={focusHeading}
                 dir="auto"
                 lang={contentLang(link.label)}
                 className="block truncate px-1 leading-11 underline-offset-4 hover:text-foreground hover:underline"

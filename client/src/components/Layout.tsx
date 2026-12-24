@@ -4,13 +4,16 @@ import { Outlet, useLocation } from "react-router";
 import { useImportToasts } from "../features/imports/useImportToasts.ts";
 import { cn } from "../lib/cn.ts";
 import { useToastSent } from "../lib/toasts.tsx";
+import { useAfterStart } from "../lib/useAfterStart.ts";
 import { useScrollToTop } from "../lib/useScrollToTop.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Header } from "./Header.tsx";
 
-// Its own chunk, with Sonner, fetched with the first toast (lib/toasts.tsx), which shows once it's
-// there. No fallback: there is nothing else to show. A chunk that won't load means no toasts, not
-// a broken page (the ErrorBoundary is around the page, not the frame).
+// Its own chunk, with Sonner, fetched a second after the page, out of the way of its first paint,
+// or with a toast sent sooner (lib/toasts.tsx). Not only with the first toast: the region that
+// screen readers listen to must be there before its words (WCAG 4.1.3). No fallback: there is
+// nothing else to show. A chunk that won't load means no toasts, not a broken page (the
+// ErrorBoundary is around the page, not the frame).
 const Toaster = lazy<ComponentType<{ alwaysTop: boolean }>>(() =>
   import("./ui/Toaster.tsx").then(
     (module) => ({ default: module.Toaster }),
@@ -27,6 +30,7 @@ export function Layout() {
   useImportToasts();
   useScrollToTop();
   const toastSent = useToastSent();
+  const started = useAfterStart();
   // Add recipe's and My recipes' own pages, where Write a recipe floats below 1024 px (not All
   // recipes': a page of others' recipes).
   const onTabPage = pathname === "/" || pathname === "/recipes";
@@ -91,7 +95,7 @@ export function Layout() {
           </ErrorBoundary>
         </main>
       </div>
-      {toastSent && (
+      {(started || toastSent) && (
         <Suspense>
           {/* At the top in the editor on every width: at the bottom they'd sit over its Save
               (pinned to the bottom up to 1024 px, at the foot of the right column from there). */}

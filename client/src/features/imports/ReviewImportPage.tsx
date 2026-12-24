@@ -9,13 +9,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { Breadcrumb } from "../../components/ui/Breadcrumb.tsx";
 import { InSentence } from "../../components/InSentence.tsx";
 import { Thumbnail } from "../../components/Thumbnail.tsx";
 import { ApiError, deleteResource, sendJson } from "../../lib/api.ts";
 import { isolate } from "../../lib/isolate.ts";
 import { dismissToast, toastCouldntSave, toastDiscarded, toastSaved } from "../../lib/toasts.tsx";
-import { focusHeading } from "../../lib/useHeadingFocus.ts";
 import { useTryAgain } from "../../lib/useTryAgain.ts";
 import { LazyRecipeForm, usePreloadRecipeForm } from "../recipes/LazyRecipeForm.tsx";
 import { toFormValues } from "../recipes/recipeFormValues.ts";
@@ -66,7 +66,7 @@ function ReviewImport({ id }: { id: string }) {
         refetchType: "all",
       });
       // replace: Back from the recipe goes to the list, not to a draft that no longer exists.
-      void navigate(`/recipes/${recipe.id}`, { replace: true, state: focusHeading });
+      void navigate(`/recipes/${recipe.id}`, { replace: true });
       toastSaved(recipe.title);
     },
   });
@@ -91,7 +91,7 @@ function ReviewImport({ id }: { id: string }) {
         queryKey: importListQuery.queryKey,
         refetchType: "all",
       });
-      void navigate("/", { replace: true, state: focusHeading });
+      void navigate("/", { replace: true });
       // Undo puts it back in the queue, on /, where the user now is (D27).
       toastDiscarded(job?.draft?.title, () => restoreImport(queryClient, id));
     },
@@ -107,10 +107,9 @@ function ReviewImport({ id }: { id: string }) {
   const noDraft = (
     <>
       <title>{`${t("editor.noDraft")} · Pinch`}</title>
-      {/* tabIndex -1: it takes the focus after a toast's Undo (toasts.tsx). */}
-      <h1 tabIndex={-1} className="mt-8 text-3xl font-bold tracking-tight text-balance">
+      <PageHeading className="mt-8 text-3xl font-bold tracking-tight text-balance">
         {t("editor.noDraft")}
-      </h1>
+      </PageHeading>
       <p className="mt-3 text-pretty text-text-muted">{t("editor.noDraftWhy")}</p>
       <Link to="/" className="mt-3 inline-block font-semibold text-accent-strong underline">
         {t("editor.backToAdd")}
@@ -146,14 +145,13 @@ function ReviewImport({ id }: { id: string }) {
           />
         }
       />
-      {/* The breadcrumbs name the page, so its heading is for screen readers. tabIndex -1: it
-          takes the focus after Try again (TryAgainButton). */}
-      <h1 tabIndex={-1} className="sr-only">
+      {/* The breadcrumbs name the page, so its heading is for screen readers. */}
+      <PageHeading className="sr-only">
         <InSentence
           sentence={(title) => t("editor.reviewTitle", { title })}
           text={job.draft.title}
         />
-      </h1>
+      </PageHeading>
       <LazyRecipeForm
         // A form takes its values once: a translation, or the original back, is a new one.
         key={job.draft.language}

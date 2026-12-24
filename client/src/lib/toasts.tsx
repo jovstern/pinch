@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import type { ExternalToast } from "sonner";
 import { ApiError } from "./api.ts";
 import { contentLang } from "./contentLang.ts";
-import { focusPageHeading } from "./useHeadingFocus.ts";
+import { focusPageHeading } from "./focusPageHeading.ts";
 
 // Every toast in the app, by name, with how long it stays (design §14; the table in the
 // wireframe home.html). In English in both languages (the user's call, design §16.8, D46), so
@@ -22,10 +22,10 @@ function Title({ title }: { title: string }) {
   return <bdi lang={contentLang(title)}>{title}</bdi>;
 }
 
-// Whether a toast has been sent yet. The Layout mounts the Toaster only then: fetched as the app
-// started, it and Sonner were on every page's path to its first paint, ~0.2 s of LCP
-// (docs/metrics/m08.md). A toast sent before the Toaster is there shows once it is: Sonner gives
-// a new Toaster the toasts still open.
+// Whether a toast has been sent yet. The Layout mounts the Toaster then, or a second after the
+// page: fetched as the app started, it and Sonner were on every page's path to its first
+// paint, ~0.2 s of LCP (docs/metrics/m08.md). A toast sent before the Toaster is there shows once
+// it is: Sonner gives a new Toaster the toasts still open.
 let toastSent = false;
 const listeners = new Set<() => void>();
 
