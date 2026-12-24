@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { contentLang } from "../lib/contentLang.ts";
 import { FieldError } from "./FieldError.tsx";
 import { Input } from "./ui/Input.tsx";
@@ -16,6 +17,8 @@ type TextFieldProps = {
   label: string;
   // For a row of boxes under column names (a recipe's ingredients): read, not shown.
   hideLabel?: boolean;
+  // Said by the label, in words, and to a screen reader (WCAG 3.3.2, design §14).
+  required?: boolean;
   // An example, not instructions: the label says what goes in.
   placeholder?: string;
   // "numeric" for numbers: a text input with the number keyboard, so nothing typed is lost.
@@ -46,6 +49,7 @@ export type FieldBox = {
   lang?: string;
   onBlur: () => void;
   onValueChange: (value: string) => void;
+  "aria-required"?: true;
   "aria-invalid": boolean;
   "aria-describedby"?: string;
   "data-marked"?: true;
@@ -58,6 +62,7 @@ export function TextField({
   field,
   label,
   hideLabel,
+  required,
   placeholder,
   inputMode,
   type,
@@ -67,6 +72,7 @@ export function TextField({
   control,
   className = "",
 }: TextFieldProps) {
+  const { t } = useTranslation();
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -94,6 +100,7 @@ export function TextField({
     lang: ownDirection ? contentLang(field.state.value) : undefined,
     onBlur: field.handleBlur,
     onValueChange: field.handleChange,
+    "aria-required": required ? true : undefined,
     "aria-invalid": invalid,
     "aria-describedby": describedBy.length > 0 ? describedBy.join(" ") : undefined,
     // The form's "Go to the first" finds marked boxes by it.
@@ -103,9 +110,17 @@ export function TextField({
 
   return (
     <div className={className}>
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1 block text-sm font-semibold"}>
-        {label}
-      </label>
+      <div className={hideLabel ? "sr-only" : "mb-1 flex items-baseline gap-1 text-sm"}>
+        <label htmlFor={id} className="font-semibold">
+          {label}
+        </label>
+        {/* Beside the label, not in it: aria-required already says it to a screen reader. */}
+        {required && !hideLabel && (
+          <span aria-hidden="true" className="text-text-muted">
+            {t("frame.required")}
+          </span>
+        )}
+      </div>
       {control ? (
         control(box)
       ) : (

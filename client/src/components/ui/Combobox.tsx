@@ -160,7 +160,9 @@ export function Combobox({
             onClick={() => {
               pick(option);
             }}
-            className="flex min-h-11 min-w-28 cursor-default items-center rounded-control px-3 select-none hover:bg-secondary aria-selected:bg-secondary"
+            // The keyboard's option has the focus ring, inside the list's edge: the fill alone is
+            // too close to the list's (WCAG 1.4.11).
+            className="flex min-h-11 min-w-28 cursor-default items-center rounded-control px-3 -outline-offset-2 outline-ring select-none hover:bg-secondary aria-selected:bg-secondary aria-selected:outline-2"
           >
             {option}
           </li>

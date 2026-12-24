@@ -79,11 +79,19 @@ export function SignupPage() {
         }}
       >
         <form.Field name="name">
-          {(field) => <TextField field={field} label={t("auth.name")} autoComplete="name" />}
+          {(field) => (
+            <TextField field={field} label={t("auth.name")} required autoComplete="name" />
+          )}
         </form.Field>
         <form.Field name="email">
           {(field) => (
-            <TextField field={field} label={t("auth.email")} type="email" autoComplete="email" />
+            <TextField
+              field={field}
+              label={t("auth.email")}
+              required
+              type="email"
+              autoComplete="email"
+            />
           )}
         </form.Field>
         <form.Field name="password">
@@ -91,6 +99,7 @@ export function SignupPage() {
             <TextField
               field={field}
               label={t("auth.password")}
+              required
               type="password"
               autoComplete="new-password"
               hint={t("auth.passwordHint")}

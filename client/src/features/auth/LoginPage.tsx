@@ -100,7 +100,13 @@ export function LoginPage() {
       >
         <form.Field name="email">
           {(field) => (
-            <TextField field={field} label={t("auth.email")} type="email" autoComplete="email" />
+            <TextField
+              field={field}
+              label={t("auth.email")}
+              required
+              type="email"
+              autoComplete="email"
+            />
           )}
         </form.Field>
         <form.Field name="password">
@@ -108,6 +114,7 @@ export function LoginPage() {
             <TextField
               field={field}
               label={t("auth.password")}
+              required
               type="password"
               autoComplete="current-password"
             />

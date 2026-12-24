@@ -266,6 +266,7 @@ export function RecipeForm({
               <TextField
                 field={field}
                 label={t("editor.title")}
+                required
                 placeholder={t("editor.titlePlaceholder")}
                 markId={markId("title")}
               />
@@ -284,7 +285,10 @@ export function RecipeForm({
             // More space between rows than inside one, where a row takes two lines (a phone).
             <fieldset className="grid gap-3 sm:gap-2">
               <legend className="mb-3 font-display text-xl font-semibold">
-                {t("recipe.ingredients")}
+                {t("recipe.ingredients")}{" "}
+                <span className="font-sans text-sm font-normal text-text-muted">
+                  {t("editor.ingredientsNeeded")}
+                </span>
               </legend>
               <FieldError errors={list.state.meta.errors} />
               {/* The columns' names, once over the rows (each box is named for screen readers
@@ -347,6 +351,7 @@ export function RecipeForm({
                                 field={field}
                                 label={t("editor.ingredient")}
                                 hideLabel
+                                required
                                 placeholder={
                                   example ? t("editor.ingredientPlaceholder") : undefined
                                 }
@@ -400,7 +405,10 @@ export function RecipeForm({
           {(list) => (
             <fieldset className="grid gap-3">
               <legend className="mb-3 font-display text-xl font-semibold">
-                {t("recipe.steps")}
+                {t("recipe.steps")}{" "}
+                <span className="font-sans text-sm font-normal text-text-muted">
+                  {t("editor.stepsNeeded")}
+                </span>
               </legend>
               <FieldError errors={list.state.meta.errors} />
               {list.state.value.map((_, index) => {
@@ -423,6 +431,7 @@ export function RecipeForm({
                           field={field}
                           label={t("editor.step", { position })}
                           hideLabel
+                          required
                           control={textarea}
                           markId={markId(field.name)}
                           placeholder={index === 0 ? t("editor.stepPlaceholder") : ""}

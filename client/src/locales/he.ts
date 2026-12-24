@@ -58,6 +58,7 @@ export const he: Translation<typeof en> = {
     deleting: "מחיקה…",
   },
   frame: {
+    required: "(חובה)",
     notFound: "הדף לא נמצא",
     nothingHere: "אין כלום בכתובת הזאת.",
     backToRecipes: "לחזור למתכונים שלי",
@@ -357,6 +358,8 @@ export const he: Translation<typeof en> = {
     deleting: "מחיקה…",
   },
   editor: {
+    ingredientsNeeded: "(לפחות אחד)",
+    stepsNeeded: "(לפחות שלב אחד)",
     gotText: "יש מתכון כתוב? אפשר",
     pasteIt: "להדביק אותו בהוספת מתכון",
     fillsIn: "ו\u2011Pinch ימלא את הטופס.",

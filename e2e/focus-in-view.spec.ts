@@ -58,6 +58,28 @@ test.describe("on a short screen", () => {
   });
 });
 
+test.describe("on a narrow phone", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const language of ["en", "he"] as const) {
+    test(`each quick filter tabbed to is whole on the screen (${language})`, async ({ page }) => {
+      const saved = await page.request.patch("/api/auth/me", { data: { language } });
+      expect(saved.ok()).toBe(true);
+      await page.goto("/recipes");
+      const chips = page
+        .getByRole("group", { name: language === "en" ? "Common tags" : "תגיות נפוצות" })
+        .getByRole("button");
+      await expect(chips).toHaveCount(5);
+      await tabTo(page, chips.first());
+      for (const chip of await chips.all()) {
+        await expect(chip).toBeFocused();
+        await expect(chip).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press("Tab");
+      }
+    });
+  }
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 780 } });
 

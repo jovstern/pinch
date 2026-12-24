@@ -8,6 +8,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// jsdom has no scrollIntoView, which a quick filter calls as it takes the focus (TagChips).
+Element.prototype.scrollIntoView = vi.fn();
+
 const omelette: Recipe = {
   id: "6650a1b2c3d4e5f600000001",
   title: "Omelette",

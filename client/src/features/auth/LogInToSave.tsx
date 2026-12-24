@@ -115,6 +115,7 @@ export function LogInToSave({ saved, leaving }: { saved: () => void; leaving: ()
                 <TextField
                   field={field}
                   label={t("auth.password")}
+                  required
                   type="password"
                   autoComplete="current-password"
                 />

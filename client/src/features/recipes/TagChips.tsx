@@ -29,7 +29,12 @@ export function TagChips({ selected, onChange }: TagChipsProps) {
     <div
       role="group"
       aria-label={t("recipes.commonTags")}
-      className="-mx-4 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-0.5 sm:-mx-6 sm:px-6"
+      // A chip tabbed to comes whole into view, clear of the screen's edge (scroll-px-4): the
+      // browser leaves one that is partly in view where it is.
+      onFocus={(event) => {
+        event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }}
+      className="-mx-4 mt-3 flex scroll-px-4 [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-0.5 sm:-mx-6 sm:px-6"
     >
       {commonTags.map((tag) => (
         <Toggle

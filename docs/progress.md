@@ -390,3 +390,5 @@ which it needs.
       the focus on its title (`PageHeading`), and the toasts' region is there before the first toast
 - [x] AC4 Undo without a time limit (the audit's F3): a toast with an Undo stays until it's used or
       closed
+- [x] AC5 What shows (the audit's F4, F5, F9, F10): required fields say so, the current tab has a
+      bar, the Unit's suggestion the focus ring, and a quick filter tabbed to is whole on the screen

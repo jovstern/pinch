@@ -39,13 +39,13 @@ didn't load; the form to log in again.
 | F1 | `/` | The steam keeps moving and the placeholder changes every 2 s. Only the system's reduced motion stops the steam; typing stops the placeholder too | 2.2.2 (A) | Serious | **Accepted** (the user, 2026-12-24): a known limitation, for the statement |
 | F2 | `/` | While an import cooks, its line changes every 3 s and shimmers. A progress indicator may be exempt; lines that say nothing of the progress are arguable | 2.2.2 (A) | Moderate | **Accepted** (the user, 2026-12-24): the line keeps changing; a known limitation, for the statement |
 | F3 | Every page with an Undo | The Undo after deleting a recipe goes after 8 s, and Pinch it's after 5, even with the focus on it. Only a mouse over it holds it, or Sonner's Alt+T, which Pinch doesn't mention | 2.2.1 (A) | Serious | **Fixed** 2026-12-24: a toast with an Undo stays until it's used or closed with its ✕ |
-| F4 | `/recipes/new`, `/edit`, `/imports/:id`, `/login`, `/signup` | Nothing says which fields are required until the form is sent: no words, no `aria-required` | 3.3.2 (A) | Moderate | Open |
-| F5 | Every signed-in page | The current tab differs from the others only by colour, at every width, and the two colours are under 3:1 apart (icons on a phone 2.5:1, words from 768 px 2.9:1 light and 2.3:1 dark). Screen readers do get `aria-current` | 1.4.1 (A) | Moderate | Open |
+| F4 | `/recipes/new`, `/edit`, `/imports/:id`, `/login`, `/signup` | Nothing says which fields are required until the form is sent: no words, no `aria-required` | 3.3.2 (A) | Moderate | **Fixed** 2026-12-24: "(required)" and "(at least one)" by the labels, and `aria-required` |
+| F5 | Every signed-in page | The current tab differs from the others only by colour, at every width, and the two colours are under 3:1 apart (icons on a phone 2.5:1, words from 768 px 2.9:1 light and 2.3:1 dark). Screen readers do get `aria-current` | 1.4.1 (A) | Moderate | **Fixed** 2026-12-24: a bar under the current tab, at every width |
 | F6 | Most links and buttons that open a page | The focus is lost to the top of the document after Cook, Edit, Cancel, a recipe's tag, Ready to review, and Log in to Sign up. After a header tab it stays on the tab, so the new page may not be said. Only a card and the breadcrumbs move it to the new page's title | 2.4.3 (A) | Serious | **Fixed** 2026-12-24: every page opened in the app takes the focus on its title |
 | F7 | `/recipes`, `/explore`, Similar recipes | A card's title is cut at two lines, so with wider text spacing some words go. The whole title is on the page it opens | 1.4.12 (AA) | Minor | **Accepted** (the user, 2026-12-24): a known limitation, for the statement |
 | F8 | Every signed-in page | The toasts are the queue's only announcements, and their live region is added with the first toast, so a screen reader may miss that one. An import that gets ready on its own review page isn't announced (read in the code) | 4.1.3 (AA) | Moderate | **Fixed** 2026-12-24: the region is there a second after the page, and a draft that gets ready on its own page takes the focus on its title; to confirm with a screen reader |
-| F9 | The editor's Unit | The suggestion the arrow keys are on is marked only by a fill, about 1.2:1 against the list | 1.4.11 (AA) | Minor | Open |
-| F10 | `/recipes`, 320 px | Tab to a quick filter at the row's end leaves about two thirds of it off the screen | 2.4.7 (AA), an improvement | Minor | Open |
+| F9 | The editor's Unit | The suggestion the arrow keys are on is marked only by a fill, about 1.2:1 against the list | 1.4.11 (AA) | Minor | **Fixed** 2026-12-24: the suggestion has the focus ring |
+| F10 | `/recipes`, 320 px | Tab to a quick filter at the row's end leaves about two thirds of it off the screen | 2.4.7 (AA), an improvement | Minor | **Fixed** 2026-12-24: a chip tabbed to comes whole into view |
 
 Not a failure, but worth knowing: the toasts are in English in Hebrew too (design §16.8). They are
 marked as English, so WCAG is met; a user who reads only Hebrew still can't read them.
@@ -72,9 +72,8 @@ marked as English, so WCAG is met; a user who reads only Hebrew still can't read
 
 ## Next
 
-1. **What shows** (F4, F5, F9, F10), one PR: required fields say so, in words and to a screen
-   reader; the current tab and suggestion get a mark that isn't colour; a chip tabbed to comes
-   whole into view.
+Nothing is open: F1, F2 and F7 are accepted, for the accessibility statement (Phase 3), and the
+rest are fixed.
 
 ## Manual tests (Phase 5)
 

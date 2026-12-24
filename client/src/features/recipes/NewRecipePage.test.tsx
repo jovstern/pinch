@@ -536,7 +536,7 @@ test("in Hebrew, writing a recipe: its page, fields and buttons are in Hebrew", 
   // left to right. Once it holds text, the text's own (§16.5).
   expect(title).not.toHaveAttribute("dir");
   expect(screen.getByLabelText("תיאור")).toBeInTheDocument();
-  expect(screen.getByRole("group", { name: "מצרכים" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "מצרכים (לפחות אחד)" })).toBeInTheDocument();
   const row = within(screen.getByRole("group", { name: "מצרך 1" }));
   expect(row.getByLabelText("כמות")).toHaveAttribute("placeholder", "200");
   // The unit's label and example are Hebrew; its suggestions are tested below.
@@ -544,7 +544,7 @@ test("in Hebrew, writing a recipe: its page, fields and buttons are in Hebrew", 
   expect(row.getByLabelText("מצרך")).toHaveAttribute("placeholder", "למשל: קמח");
   expect(row.getByLabelText("הערה")).toHaveAttribute("placeholder", "הערה (לא חובה)");
   expect(row.getByRole("button", { name: "להסיר את מצרך 1" })).toBeDisabled();
-  expect(screen.getByRole("group", { name: "אופן ההכנה" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "אופן ההכנה (לפחות שלב אחד)" })).toBeInTheDocument();
   expect(screen.getByLabelText("שלב 1")).toHaveAttribute(
     "placeholder",
     "למשל: לשטוף את העדשים ולרכך את הבצל.",
@@ -882,4 +882,17 @@ test("a kept recipe doesn't come back for another account, or after a while", as
   keptFromGoogle({ minutesAgo: 20 });
   renderApp("/recipes/new");
   expect(await screen.findByLabelText("Title")).toHaveValue("");
+});
+
+test("what a recipe needs is said before Save, in words and to a screen reader", async () => {
+  renderApp("/recipes/new");
+
+  const title = await screen.findByRole("textbox", { name: "Title" });
+  expect(title).toBeRequired();
+  expect(screen.getByText("(required)")).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Ingredients (at least one)" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Ingredient" })).toBeRequired();
+  expect(screen.getByRole("group", { name: "Steps (at least one)" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Step 1" })).toBeRequired();
+  expect(screen.getByRole("textbox", { name: "Description" })).not.toBeRequired();
 });
