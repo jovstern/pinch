@@ -58,7 +58,6 @@ export const he: Translation<typeof en> = {
     deleting: "מחיקה…",
   },
   frame: {
-    required: "(חובה)",
     notFound: "הדף לא נמצא",
     nothingHere: "אין כלום בכתובת הזאת.",
     backToRecipes: "לחזור למתכונים שלי",
@@ -501,6 +500,7 @@ export const he: Translation<typeof en> = {
     and_other: "{{first}} ו\u2011{{second}}",
   },
   ui: {
+    required: "(חובה)",
     close: "לסגור",
     breadcrumb: "נתיב ניווט",
   },

@@ -78,6 +78,19 @@ test.describe("on a narrow phone", () => {
       }
     });
   }
+
+  // At its visible edge, by hand: Playwright's click would scroll it into view first.
+  test("a quick filter cut off by the screen's edge can be pressed", async ({ page }) => {
+    await page.goto("/recipes");
+    const chip = page.getByRole("button", { name: "Breakfast" });
+    await expect(chip).toBeVisible();
+    const box = (await chip.boundingBox())!;
+    expect(box.x + box.width).toBeGreaterThan(320);
+    await page.mouse.move(box.x + 10, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  });
 });
 
 test.describe("on a phone", () => {

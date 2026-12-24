@@ -49,7 +49,7 @@ export type FieldBox = {
   lang?: string;
   onBlur: () => void;
   onValueChange: (value: string) => void;
-  "aria-required"?: true;
+  "aria-required"?: boolean;
   "aria-invalid": boolean;
   "aria-describedby"?: string;
   "data-marked"?: true;
@@ -100,7 +100,7 @@ export function TextField({
     lang: ownDirection ? contentLang(field.state.value) : undefined,
     onBlur: field.handleBlur,
     onValueChange: field.handleChange,
-    "aria-required": required ? true : undefined,
+    "aria-required": required,
     "aria-invalid": invalid,
     "aria-describedby": describedBy.length > 0 ? describedBy.join(" ") : undefined,
     // The form's "Go to the first" finds marked boxes by it.
@@ -114,10 +114,10 @@ export function TextField({
         <label htmlFor={id} className="font-semibold">
           {label}
         </label>
-        {/* Beside the label, not in it: aria-required already says it to a screen reader. */}
+        {/* Hidden from a screen reader: aria-required already says it. */}
         {required && !hideLabel && (
           <span aria-hidden="true" className="text-text-muted">
-            {t("frame.required")}
+            {t("ui.required")}
           </span>
         )}
       </div>

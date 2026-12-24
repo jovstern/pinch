@@ -3,7 +3,8 @@
 Phase 2 of `docs/ACCESSIBILITY_PLAN.md`: what was checked, what was found, and what is open. The
 target is WCAG 2.1 AA. The first pass is Claude's, on 2026-12-24, on master `c05255d`.
 
-**Pinch does not meet AA today:** some findings below are open or accepted, most of them of level A.
+**Pinch does not meet AA today:** three findings below are accepted as known limitations, two of
+them of level A.
 **No person has tested with a screen reader yet** (Phase 5, the checklist below), so nothing here
 says that Pinch works with one. Only the plan's own table was checked, not every criterion of WCAG
 2.1: orientation (1.3.4), content on hover (1.4.13) and pointer gestures (2.5.1), for example,
@@ -72,8 +73,8 @@ marked as English, so WCAG is met; a user who reads only Hebrew still can't read
 
 ## Next
 
-Nothing is open: F1, F2 and F7 are accepted, for the accessibility statement (Phase 3), and the
-rest are fixed.
+No finding is left to fix: F1, F2 and F7 are accepted, for the accessibility statement (Phase 3),
+and the rest are fixed. F8 is still to be confirmed with a screen reader (Phase 5).
 
 ## Manual tests (Phase 5)
 

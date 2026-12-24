@@ -30,12 +30,12 @@ function tabOf(pathname: string) {
 // in dark a step lighter than the row (border), as a near-black page there would look pressed
 // into it.
 // The before: is a bar under the selected one, on every width: the colours alone are too close to
-// tell it by (WCAG 1.4.1).
+// tell it by (WCAG 1.4.1). A border, as forced colours drop a background.
 const tabClass = cn(
   "relative inline-flex items-center justify-center font-medium whitespace-nowrap",
   "size-9 rounded-full bg-muted text-foreground after:absolute after:-inset-1 aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary",
   "md:size-auto md:min-h-11 md:flex-1 md:gap-2 md:rounded-control md:bg-transparent md:px-3 md:text-muted-foreground md:after:hidden",
-  "before:absolute before:inset-x-2 before:-bottom-2 before:h-[3px] before:rounded-full aria-[current=page]:before:bg-primary md:before:inset-x-3 md:before:bottom-0.5",
+  "before:absolute before:inset-x-2 before:-bottom-2 before:rounded-full before:border-primary aria-[current=page]:before:border-b-3 md:before:inset-x-3 md:before:bottom-0.5",
   "md:aria-[current=page]:bg-background md:aria-[current=page]:text-foreground dark:md:aria-[current=page]:bg-border",
 );
 

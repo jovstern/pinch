@@ -974,9 +974,7 @@ My recipes a notebook (`NotebookText`), All recipes a group (`UserRoundGroup`). 
 768 px) a tab is only its icon, its name only read out, in a 36 px circle of its own, the
 avatar's size (touch area 44; 40 px until the user's call of 2026-12-22), at the end beside the
 avatar, as an app's top bar: the circles grey, the selected one tinted
-with the brand's colour and its icon in it, over a short bar in it (at every width, so the
-current tab isn't told by colour alone, WCAG 1.4.1, the accessibility audit's F5, 2026-12-24) (the
-user's call, 2026-12-22; until then the three
+with the brand's colour and its icon in it (the user's call, 2026-12-22; until then the three
 labelled tabs shared the row's middle, with a second row under 375 px). Add recipe's icon has a
 count: every import in its queue, whatever its status (the user's call, 2026-12-22: until then
 only the ready ones), a badge in the brand's colour: on a phone a small one (14 px) on the
@@ -988,7 +986,8 @@ notification: how many recipes there are follows the page's title instead, "My r
 (the user's call, 2026-12-22; until then on the tab). From 768 px the tabs are as
 wide as they need, in the header's true centre (the
 tabs centred: the user's call, 2026-11-14; before, they sat beside the logo), each its icon and
-its name. My recipes and All recipes open with a title and a line on what the page is for
+its name. At every width the current tab has a short bar under it, so it isn't told by colour alone
+(WCAG 1.4.1, the accessibility audit's F5, 2026-12-24). My recipes and All recipes open with a title and a line on what the page is for
 (`PageTitle`: "My recipes – 12", "The recipes you saved, ready when you are."; "All recipes", "Recipes
 people pinched from posts, to look through and make your own."); Add recipe has none on screen,
 the box saying what to do (the user's call, 2026-12-22). It is a grid of
@@ -1090,7 +1089,8 @@ to the page's h1 (every page's h1 has `tabIndex` -1), not to the page's start (l
 
 What a form needs is said before it's sent (WCAG 3.3.2, the accessibility audit's F4, 2026-12-24):
 "(required)" beside a field's label (the title; Log in's and Sign up's), "(at least one)" after
-Ingredients and Steps, and `aria-required` on each of their boxes. The rest is optional.
+Ingredients and Steps, and `aria-required` on
+each of these fields, each ingredient's name and each step. The rest is optional.
 
 Leaving the editor with changes asks once: Cancel ("Discard your changes?"), a draft's Discard
 (always, as it deletes it), and closing or reloading the tab (the browser's own question). A link

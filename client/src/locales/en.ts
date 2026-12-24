@@ -65,8 +65,6 @@ export const en = {
   // The frame's own pages: an address with nothing at it, and a page that failed to render
   // (NotFoundPage, ErrorBoundary).
   frame: {
-    // Beside a field's label (TextField).
-    required: "(required)",
     notFound: "Page not found",
     nothingHere: "There is nothing at this address.",
     backToRecipes: "Back to My recipes",
@@ -438,7 +436,7 @@ export const en = {
   // names are the recipe's (recipe.ingredients, recipe.steps, recipe.tags); its toasts stay
   // English (D46). A field's own messages are the shared schemas' (validation).
   editor: {
-    // After Ingredients and Steps.
+    // After Ingredients and Steps. Two, as Hebrew names the step: its heading isn't a plural.
     ingredientsNeeded: "(at least one)",
     stepsNeeded: "(at least one)",
     // Write a recipe's page: its title, breadcrumb and heading are the header's Write a recipe.
@@ -615,6 +613,8 @@ export const en = {
   },
   // The shared components' own words (components/ui): a sheet's ✕, a breadcrumb's landmark.
   ui: {
+    // Beside a field's label (TextField).
+    required: "(required)",
     close: "Close",
     breadcrumb: "Breadcrumb",
   },
