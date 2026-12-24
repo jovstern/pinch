@@ -1,6 +1,7 @@
 // The steam behind Add recipe: one WebGL fragment shader, no library. Noise bent by noise, so it
 // curls and never visibly loops. Drawn small and stretched (steam is blurry anyway), 30 times a
-// second, stopped while the tab is hidden. With reduced motion, one still frame.
+// second, stopped while the tab is hidden. It slows down and settles into a still frame, as what
+// moves for over 5 seconds needs a way to stop it (WCAG 2.2.2). With reduced motion, one still frame.
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const FRAGMENT = `precision highp float;
 uniform sampler2D n;   // 64x64 random greys, made once
@@ -28,6 +29,8 @@ void main(){
 const SCALE = 0.35;
 // 30 a second, less 4 ms: a frame that comes slightly early isn't skipped.
 const FRAME_MS = 1000 / 30 - 4;
+// How long it moves, its fade in included: just under the 5 seconds.
+const SETTLE_MS = 4800;
 // "Soft": the strongest the steam gets, per theme. Dark, any stronger and the paste box's red error
 // over the thickest of it would fail AA (4.57:1 here).
 const ALPHA = { light: 0.92, dark: 0.125 };
@@ -78,6 +81,7 @@ export function startSteam(host: HTMLElement, dark: boolean): () => void {
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let time = 40;
+  let moved = 0; // how long it has moved so far, in ms
   let last = 0;
   let frame = 0;
 
@@ -96,15 +100,18 @@ export function startSteam(host: HTMLElement, dark: boolean): () => void {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   function loop(now: number) {
-    frame = requestAnimationFrame(loop);
+    if (moved < SETTLE_MS) frame = requestAnimationFrame(loop);
     if (now - last < FRAME_MS) return;
-    time += Math.min(now - last, 100) / 1000;
+    moved = Math.min(moved + now - last, SETTLE_MS);
+    time += ((now - last) / 1000) * (1 - moved / SETTLE_MS);
     last = now;
     draw();
   }
   function update() {
     cancelAnimationFrame(frame);
     draw();
+    // The time it wasn't moving (the tab hidden) doesn't count.
+    last = performance.now();
     if (!still.matches && !document.hidden) frame = requestAnimationFrame(loop);
   }
 

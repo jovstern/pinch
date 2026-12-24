@@ -126,3 +126,19 @@ test.describe("signed out", () => {
     });
   }
 });
+
+// The first Tab on a page, then Enter, skips the header (WCAG 2.4.1), with no #main in the address.
+test("Skip to content is the first Tab, and takes the focus to the page's content", async ({
+  page,
+}) => {
+  await page.goto("/recipes");
+  await expect(page.getByRole("link", { name: /Red lentil soup/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  expect((await scan(page)).violations).toEqual([]);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page).toHaveURL(/\/recipes$/);
+});

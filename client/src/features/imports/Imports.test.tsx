@@ -520,44 +520,20 @@ test("the paste box's placeholder and an empty box read left to right", async ()
   renderApp("/");
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
-  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram Reel");
-  expect(placeholderOf(box)).toHaveAttribute("lang", "en");
+  expect(box).toHaveAttribute("placeholder", "Paste a link or text");
+  expect(box).toHaveAttribute("lang", "en");
   expect(box).toHaveAttribute("dir", "ltr");
 });
 
-// The paste box's placeholder, drawn over it (ImportForm), as a sighted user sees it.
-function placeholderOf(box: HTMLElement) {
-  return box.parentElement?.querySelector("[aria-hidden=true]");
-}
-
-// Only the interval is faked, as in the worker's lines below.
-test("the placeholder goes through what the box takes, and once typed in, the line above says it", async () => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+test("once the paste box is typed in, the line above says what it takes", async () => {
   stubApi([[]]);
   renderApp("/");
 
   const box = await screen.findByRole("textbox", { name: "Pinch a recipe from a reel" });
-  const shown = [placeholderOf(box)?.textContent];
-  for (let tick = 0; tick < 5; tick += 1) {
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    shown.push(placeholderOf(box)?.textContent);
-  }
-  expect(shown).toEqual([
-    "Paste Instagram Reel",
-    "Paste YouTube Short",
-    "Paste TikTok Video",
-    "Paste Facebook Reel",
-    "Paste free text",
-    "Paste Instagram Reel",
-  ]);
-
   const line = screen.getByText(en.imports.worksWith);
   expect(line).toHaveClass("opacity-0");
   fireEvent.change(box, { target: { value: "h" } });
   expect(line).not.toHaveClass("opacity-0");
-  expect(placeholderOf(box)).toBeFalsy();
 });
 
 test("a ready one counts its things to look at", async () => {
@@ -1378,8 +1354,8 @@ test("in Hebrew, Add recipe's box and its upload are in Hebrew, its placeholder 
     "אפשר להדביק סרטון קצר מ\u2011YouTube, סרטון מ\u2011TikTok, ריל מ\u2011Facebook או מ\u2011Instagram, או מתכון כטקסט",
   );
   // The placeholder and Pinch it stay in English (D46, the user's call, 2026-11-14).
-  expect(placeholderOf(box)).toHaveTextContent("Paste Instagram Reel");
-  expect(placeholderOf(box)).toHaveAttribute("lang", "en");
+  expect(box).toHaveAttribute("placeholder", "Paste a link or text");
+  expect(box).toHaveAttribute("lang", "en");
   expect(screen.getByText("Pinch it")).toHaveAttribute("lang", "en");
   expect(screen.getByRole("button", { name: "Pinch it" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "להוסיף מתכון" })).toBeInTheDocument();

@@ -8,6 +8,7 @@ import { messages } from "@pinch/shared";
 export const en = {
   // The app's frame: the logo, the tabs, Write a recipe and the avatar's menu (Header, UserMenu).
   header: {
+    skipToContent: "Skip to content",
     home: "Pinch, Add recipe",
     nav: "Main",
     addRecipe: "Add recipe",

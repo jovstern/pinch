@@ -22,6 +22,16 @@ test("steam rises behind Add recipe, through a change of theme, and stops on ano
   await expect(page.locator("canvas")).toHaveCount(0);
 });
 
+test("the steam settles into a still frame within 5 seconds", async ({ page }) => {
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  await page.waitForTimeout(5000);
+  const settled = await canvas.screenshot();
+  await page.waitForTimeout(500);
+  expect((await canvas.screenshot()).equals(settled)).toBe(true);
+});
+
 test.describe("when the steam doesn't load", () => {
   test.use({ expectedConsoleErrors: [/ERR_FAILED/] });
 

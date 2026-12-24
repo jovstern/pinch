@@ -7,6 +7,7 @@ import type { en } from "./en.ts";
 // in English (D46).
 export const he: Translation<typeof en> = {
   header: {
+    skipToContent: "לדלג לתוכן",
     home: "Pinch, להוסיף מתכון",
     nav: "ראשי",
     addRecipe: "להוסיף מתכון",
