@@ -1,7 +1,8 @@
 import { PageHeading } from "./PageHeading.tsx";
 
 // A tab page's title and a line under it saying what the page is for (My recipes, All recipes),
-// and after the title, muted, how many there are when the page knows (My recipes – 12). Smaller than an inner page's title: the tab already names the page.
+// and after the title, muted, how many there are when the page knows (My recipes – 12).
+// Smaller than an inner page's title: the tab already names the page.
 export function PageTitle({
   title,
   count,

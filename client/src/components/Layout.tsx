@@ -11,8 +11,9 @@ import { Header } from "./Header.tsx";
 
 // Its own chunk, with Sonner, fetched a second after the page, out of the way of its first paint,
 // or with a toast sent sooner (lib/toasts.tsx). Not only with the first toast: the region that
-// screen readers listen to must be there before its words (WCAG 4.1.3). No fallback: there is nothing else to show. A chunk that won't load means no toasts, not
-// a broken page (the ErrorBoundary is around the page, not the frame).
+// screen readers listen to must be there before its words (WCAG 4.1.3). No fallback: there is
+// nothing else to show. A chunk that won't load means no toasts, not a broken page (the
+// ErrorBoundary is around the page, not the frame).
 const Toaster = lazy<ComponentType<{ alwaysTop: boolean }>>(() =>
   import("./ui/Toaster.tsx").then(
     (module) => ({ default: module.Toaster }),

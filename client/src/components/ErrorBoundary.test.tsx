@@ -1,10 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
 import { expect, test, vi } from "vitest";
 import { inHebrew } from "../test-utils.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 
-// In a router, as in the app: the page's title reads where it is (PageHeading).
 function Broken(): never {
   throw new Error("chunk failed to load");
 }
@@ -16,7 +14,6 @@ test("a screen that throws shows a way forward, not a blank page", () => {
     <ErrorBoundary>
       <Broken />
     </ErrorBoundary>,
-    { wrapper: MemoryRouter },
   );
 
   const alert = screen.getByRole("alert");
@@ -37,7 +34,6 @@ test("in Hebrew, the page that didn't load says so in Hebrew", async () => {
     <ErrorBoundary>
       <Broken />
     </ErrorBoundary>,
-    { wrapper: MemoryRouter },
   );
 
   expect(screen.getByRole("heading", { level: 1, name: "הדף לא נטען" })).toBeInTheDocument();

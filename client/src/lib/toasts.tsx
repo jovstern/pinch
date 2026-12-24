@@ -23,9 +23,9 @@ function Title({ title }: { title: string }) {
 }
 
 // Whether a toast has been sent yet. The Layout mounts the Toaster then, or a second after the
-// page: fetched as the app started, it and Sonner were on every page's path to its first paint, ~0.2 s of LCP
-// (docs/metrics/m08.md). A toast sent before the Toaster is there shows once it is: Sonner gives
-// a new Toaster the toasts still open.
+// page: fetched as the app started, it and Sonner were on every page's path to its first
+// paint, ~0.2 s of LCP (docs/metrics/m08.md). A toast sent before the Toaster is there shows once
+// it is: Sonner gives a new Toaster the toasts still open.
 let toastSent = false;
 const listeners = new Set<() => void>();
 

@@ -1075,7 +1075,7 @@ skeleton until the network is back, and fills in by itself once it is (`refetchO
 Every page opened from inside the app (a tab, a card, a crumb, Cook, Edit, Cancel, a save, a
 toast's View...) takes the focus on its title, so the keyboard and a screen reader carry on from
 there rather than from the page's start: `PageHeading`, every page's h1, does it as it's drawn, so
-no link has to ask (the accessibility audit's F6, 2026-12-24; until then only some links asked). A
+no link has to ask, nor Back (the accessibility audit's F6, 2026-12-24; until then only some links asked). A
 page the browser itself loads, and a filter, leave the focus alone. The toasts' region is on the
 page from a second after it opens, empty, so a screen reader hears the first toast too (F8). A toast's
 button that opens no page (Undo, Try again, Retry) closes its toast, and the focus goes back to

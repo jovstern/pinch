@@ -50,6 +50,27 @@ test("a draft opened from the queue is focused on its title", async ({ page }) =
   await expect(title(page, /^Review /)).toBeFocused();
 });
 
+// The page the browser loaded leaves the focus alone only the first time.
+test("Back to the page the browser loaded is focused on its title", async ({ page }) => {
+  await page.goto("/recipes");
+  await page.getByRole("link", { name: /Red lentil soup/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(title(page, "Red lentil soup")).toBeFocused();
+  await page.goBack();
+  await expect(title(page, /^My recipes/)).toBeFocused();
+});
+
+// Its toast is left out on this page (useImportToasts), so the focus is what says it.
+test("a draft that gets ready on its own page is focused on its title", async ({ page }) => {
+  const created = await page.request.post("/api/imports", {
+    data: { type: "link", url: "https://youtu.be/e2e-focus-own-page" },
+  });
+  const { id } = (await created.json()) as { id: string };
+  await page.goto(`/imports/${id}`);
+  await expect(title(page, "No draft to review")).toBeVisible();
+  await expect(title(page, /^Review /)).toBeFocused({ timeout: 15_000 });
+});
+
 test("Log in to Sign up is focused on its title", async ({ page }) => {
   await newVisitor(page);
   await page.goto("/login");

@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { cn } from "../../lib/cn.ts";
 import { ImportList } from "./ImportList.tsx";
 import { importListQuery } from "./importQueries.ts";
 import { LazyImportForm } from "./LazyImportForm.tsx";
 import { Steam } from "./Steam.tsx";
-import { PageHeading } from "../../components/PageHeading.tsx";
 
 // The Add recipe tab, at / (design §14, D24): paste a link or a post's text, or upload photos of a
 // recipe from the box's picture button, and the queue of what's being turned into recipes.

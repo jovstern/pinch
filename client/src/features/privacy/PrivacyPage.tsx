@@ -1,9 +1,9 @@
 import { Link } from "react-router";
+import { PageHeading } from "../../components/PageHeading.tsx";
 import { pageLanguage } from "../../i18n.ts";
 import { LanguageSwitch } from "../auth/LanguageSwitch.tsx";
 import { Wordmark } from "../auth/Wordmark.tsx";
 import { privacyText } from "./privacyText.ts";
-import { PageHeading } from "../../components/PageHeading.tsx";
 
 // Privacy (design §14, D55), at /privacy: what Pinch keeps, who else sees it, and how to delete
 // it, for anyone, signed in or out (outside SessionGate, App.tsx). Framed as Log in is, without a
