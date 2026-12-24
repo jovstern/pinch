@@ -34,10 +34,7 @@ async function fillSignup() {
 test("signed out, a page sends the user to Log in, which keeps the page to come back to", async () => {
   stubFetch(notFound);
   renderApp("/recipes?tags=meal:dinner", { me: null });
-  // The file's first test also waits for Log in's own chunk (App.tsx), over a second on CI.
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Log in" }, { timeout: 4000 }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Log in" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
     "href",
     "/signup?next=%2Frecipes%3Ftags%3Dmeal%3Adinner",

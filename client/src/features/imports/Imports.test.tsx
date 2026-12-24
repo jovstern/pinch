@@ -287,7 +287,7 @@ test("while a link is worked on, its status is asked again until it's ready to r
 
   expect(await screen.findByText("Working on it…")).toBeInTheDocument();
   // The 2 s poll, with time to spare.
-  expect(await screen.findByText("Ready to review", {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText("Ready to review")).toBeInTheDocument();
   const review = screen.getByRole("link", { name: "Ready to review" });
   expect(review).toHaveAttribute("href", "/imports/6650a1b2c3d4e5f600000001");
   // Nothing left cooking.
