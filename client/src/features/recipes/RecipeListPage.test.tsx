@@ -57,7 +57,7 @@ test("says how many recipes there are after its title, not on its tab", async ()
   renderApp("/recipes");
   // Asked for a second after the page starts (useAfterStart).
   expect(
-    await screen.findByRole("heading", { level: 1, name: "My recipes – 12" }, { timeout: 3000 }),
+    await screen.findByRole("heading", { level: 1, name: "My recipes – 12" }),
   ).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByRole("link", { name: /^My recipes/ })).toHaveAccessibleName("My recipes");
