@@ -714,16 +714,43 @@ test("a draft ready before Pinching it's toast is gone takes its place, Undo and
   expect(await findToast("Pinching it")).toBeInTheDocument();
   await vi.advanceTimersByTimeAsync(2000);
 
-  // One toast, by the import's id: its Undo can't delete the draft (launch audit flows-1).
+  // Its Undo goes with it: it can't delete the draft (launch audit flows-1).
   const ready = await findToast("Tomato pasta is ready to review");
-  expect(screen.queryByText("Pinching it")).not.toBeInTheDocument();
-  // Sonner merges it into the Pinching toast: not with its spinner.
-  expect(ready.querySelector(".lucide-loader-circle")).toBeNull();
+  await waitFor(() => {
+    expect(screen.queryByText("Pinching it")).not.toBeInTheDocument();
+  });
   expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
-  // Nor its ✕ and its staying: this one goes by itself.
+  // No ✕, and it goes by itself.
   expect(within(ready).queryByRole("button", { name: "Close toast" })).not.toBeInTheDocument();
   await vi.advanceTimersByTimeAsync(9000);
   expect(ready).not.toBeInTheDocument();
+});
+
+test("a draft ready while a newer link is pinched has its toast on top, not under", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const first = importOf({});
+  const second = importOf({ id: "6650a1b2c3d4e5f600000002" });
+  const sent = [first, second];
+  stubApi([[], [first], [second, first], [second, importOf({ status: "ready", draft })]], () =>
+    Response.json(sent.shift(), { status: 202 }),
+  );
+  renderApp("/");
+
+  await pinchReel();
+  await findToast("Pinching it");
+  await pinchReel();
+  await waitFor(() => {
+    expect(screen.getAllByText("Pinching it")).toHaveLength(2);
+  });
+  await vi.advanceTimersByTimeAsync(4000);
+
+  expect(await findToast("Tomato pasta is ready to review")).toHaveAttribute("data-front", "true");
+  await waitFor(() => {
+    expect(screen.getAllByText("Pinching it")).toHaveLength(1);
+  });
+  // Closing the first one's Pinching it doesn't close this one.
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(toastOf("Tomato pasta is ready to review")).toHaveAttribute("data-removed", "false");
 });
 
 test("Pinching it stays until its import leaves the queue, cancelled in another tab say", async () => {

@@ -16,7 +16,7 @@ const normal = seconds(5);
 const long = seconds(8);
 // An error and an Undo stay until they're closed (✕) or used: an error so it can't be missed, an
 // Undo so nobody has to be quick (WCAG 2.2.1, design §14).
-const untilClosed = Infinity;
+const untilClosed = { duration: Infinity, closeButton: true, onDismiss: refocusIfLost };
 
 // A recipe's title in a toast's sentence or description.
 function Title({ title }: { title: string }) {
@@ -70,6 +70,16 @@ export function dismissToast(id: string) {
   );
 }
 
+// The toast of a send. Not the import's id alone, which its ready or failed toast has: Sonner would
+// change this one where it is, under any newer toast, where the news isn't seen.
+const sentId = (id: string) => `sent-${id}`;
+
+// An import's toasts, both: it's reviewed, retried or gone.
+export function dismissImportToasts(id: string) {
+  dismissToast(sentId(id));
+  dismissToast(id);
+}
+
 // Every toast closed: a session that ended mid-visit (SessionGate) leaves nothing of the user's.
 export function dismissAllToasts() {
   if (!toastSent) return;
@@ -102,6 +112,16 @@ function keepingFocus(label: string, onClick: () => void) {
   };
 }
 
+// A toast closed with the focus in it: Sonner gives the focus back only when no other toast is open
+// and what had it is still there. Otherwise it falls to <body>, so it goes to the page's h1.
+function refocusIfLost() {
+  if (!document.activeElement?.closest("[data-sonner-toaster]")) return;
+  // Once Sonner has taken the toast off the page, 200 ms later.
+  setTimeout(() => {
+    if (document.activeElement === document.body) focusPageHeading();
+  }, 300);
+}
+
 // A toast with Undo, on a send or a delete (design D27). What it does is the caller's: a request,
 // then the queries to refresh. Sonner closes the toast as it's pressed; a failure says so, with
 // Try again. A 404 isn't the connection: what it would bring back is gone (deleted for good, or in
@@ -119,7 +139,7 @@ function withUndo(undo: () => Promise<void>) {
       }
     });
   };
-  return { duration: untilClosed, closeButton: true, action: keepingFocus("Undo", run) };
+  return { ...untilClosed, action: keepingFocus("Undo", run) };
 }
 
 // Green, for a step that finished while the user was elsewhere: a draft ready, a recipe saved or
@@ -129,12 +149,12 @@ const finished = {
   classNames: { toast: "border-success! bg-success-soft! text-success!", icon: "*:text-success!" },
 };
 
-// Sent: the queue takes it from here. Undo cancels it. The import's id is the toast's, as the
-// queue's toasts are: its ready or failed toast takes this one's place, and the review page closes
-// it, so its Undo can't delete the draft being reviewed (launch audit flows-1).
+// Sent: the queue takes it from here. Undo cancels it. The import's ready or failed toast closes
+// it, and so does the review page, so its Undo can't delete the draft being reviewed (launch audit
+// flows-1).
 export function toastPinching(id: string, undo: () => Promise<void>) {
   showToast("message", "Pinching it", {
-    id,
+    id: sentId(id),
     description: "Usually under a minute",
     icon: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
     ...withUndo(undo),
@@ -149,7 +169,7 @@ export function toastPinchingOrHeld(job: Import, undo: () => Promise<void>) {
     return;
   }
   showToast("message", "Saved for tomorrow", {
-    id: job.id,
+    id: sentId(job.id),
     description: "Today's limit is reached. Retry it from the queue tomorrow.",
     icon: <Clock className="size-4" />,
     ...withUndo(undo),
@@ -165,6 +185,7 @@ export function toastCancelled() {
 // can be closed once it's retried or gone (importToasts.ts).
 // lookAt: what the draft asks the user to check ("3 things to look at"), when it asks anything.
 export function toastReady(id: string, title: string, review: () => void, lookAt?: string) {
+  dismissToast(sentId(id));
   showToast(
     "success",
     <>
@@ -173,8 +194,7 @@ export function toastReady(id: string, title: string, review: () => void, lookAt
     {
       ...finished,
       id,
-      // Sonner merges a toast into the open one with its id: the Pinching toast's spinner and ✕ go.
-      icon: undefined,
+      // Sonner merges a toast into the open one with its id: a failure's ✕ goes.
       closeButton: undefined,
       description: lookAt,
       duration: long,
@@ -190,13 +210,11 @@ export function toastImportFailed(
   reason: string | undefined,
   retry: (() => void) | undefined,
 ) {
+  dismissToast(sentId(id));
   showToast("error", title, {
+    ...untilClosed,
     id,
-    // As toastReady: not the Pinching toast's spinner.
-    icon: undefined,
     description: reason,
-    duration: untilClosed,
-    closeButton: true,
     action: retry && keepingFocus("Retry", retry),
   });
 }
@@ -223,7 +241,7 @@ export function toastAlreadyPinching() {
 // Past the day's cap, the user's or everyone's (design §1, D30): trying again won't help, so no
 // Try again. Neutral, not red: a limit isn't something that went wrong (as under the paste box).
 export function toastLimit(message: string) {
-  showToast("message", message, { duration: untilClosed, closeButton: true });
+  showToast("message", message, untilClosed);
 }
 
 // A new recipe in My recipes, from Review or written by hand. Without the wireframe's View:
@@ -279,8 +297,7 @@ export function toastCouldntSave(tryAgain: () => void, title = "Couldn't save", 
   showToast("error", title, {
     id,
     description: "Check your connection",
-    duration: untilClosed,
-    closeButton: true,
+    ...untilClosed,
     action: keepingFocus("Try again", tryAgain),
   });
 }

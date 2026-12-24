@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
-  dismissToast,
+  dismissImportToasts,
   toastCouldntSave,
   toastLimit,
   toastImportFailed,
@@ -58,7 +58,7 @@ export function useImportToasts() {
       const status = now.get(job.id);
       const retried = job.status === "failed" && status !== "failed" && status !== "ready";
       if (status === undefined || retried) {
-        dismissToast(job.id);
+        dismissImportToasts(job.id);
       }
     }
     const statuses = new Map(previous.items.map((job) => [job.id, job.status]));
