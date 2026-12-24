@@ -81,6 +81,8 @@ test.describe("on a narrow phone", () => {
 
   // At its visible edge, by hand: Playwright's click would scroll it into view first.
   test("a quick filter cut off by the screen's edge can be pressed", async ({ page }) => {
+    const saved = await page.request.patch("/api/auth/me", { data: { language: "en" } });
+    expect(saved.ok()).toBe(true);
     await page.goto("/recipes");
     const chip = page.getByRole("button", { name: "Breakfast" });
     await expect(chip).toBeVisible();
