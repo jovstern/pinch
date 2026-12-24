@@ -384,5 +384,5 @@ which it needs.
       call, 2026-12-24): a known limitation (WCAG 2.2.2), for the statement. The dark theme's steam is fainter (the
       user's call)
 - [x] AC2 Accessibility, Phase 2, the audit (`docs/accessibility-audit.md`): every route in both
-      languages and themes at 1280 and 320 px; seven findings, two of them the user's calls, one
-      accepted, and the manual tests' checklist
+      languages and themes at 1280 and 320 px; ten findings, two of them the user's calls,
+      one accepted, and the manual tests' checklist
