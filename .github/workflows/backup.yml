@@ -20,11 +20,17 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     steps:
+      # age from its release, not Ubuntu's package: Ubuntu's (1.1) can't encrypt to the post-quantum
+      # keys (age1pq1…) that a newer age-keygen makes. Checked against the release's sum.
       - name: Install mongodump and age
         run: |
           curl -fsSLo tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb
           sudo apt-get update
-          sudo apt-get install -y ./tools.deb age
+          sudo apt-get install -y ./tools.deb
+          curl -fsSLo age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age.tar.gz" | sha256sum -c -
+          tar -xzf age.tar.gz
+          sudo install age/age* /usr/local/bin/
       # Straight into age: the plain archive is never written to the runner's disk.
       # AGE_RECIPIENT: the user's public key ("age1…"), a repo variable, as it isn't secret.
       # --quiet: the repo is public, and so is this log; mongodump's progress would show every
