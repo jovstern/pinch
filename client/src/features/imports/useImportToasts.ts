@@ -52,11 +52,12 @@ export function useImportToasts() {
     before.current = data;
     if (previous === undefined || data === undefined) return;
     const now = new Map(data.items.map((job) => [job.id, job.status]));
-    // A failure retried (from its card or another tab) or dismissed: its toast is out of date.
-    // A ready one takes its place by itself (the same id).
+    // Gone from the queue (dismissed, or cancelled in another tab), or a failure retried: its toast
+    // is out of date. A ready or failed one takes its place by itself (the same id).
     for (const job of previous.items) {
       const status = now.get(job.id);
-      if (job.status === "failed" && status !== "failed" && status !== "ready") {
+      const retried = job.status === "failed" && status !== "failed" && status !== "ready";
+      if (status === undefined || retried) {
         dismissToast(job.id);
       }
     }

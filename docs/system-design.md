@@ -999,10 +999,13 @@ a recipe's status confirms itself in a toast, with the next step when there is o
 ready to review (Review; its description counts the things to look at), failed (Retry), saved, changes saved, deleted, discarded, couldn't save
 (Try again). Saved has no View: saving already opens the recipe. Couldn't save is for the
 one-click actions (Dismiss, Discard, the toast's Retry, Undo); a form keeps its error by its fields, and
-Delete's stays in its dialog. **Undo** (D27) is on Pinch it's toast (5 s: it cancels the import,
+Delete's stays in its dialog. **Undo** (D27) is on Pinch it's toast (it cancels the import,
 then "Cancelled"; the toast has the import's id, so a ready or failed toast takes its place and the
 review page closes it: its Undo never reaches a draft being reviewed, and a Save after the draft is
-gone shows "No draft to review", not Try again) and on deleted, discarded and dismissed (8 s). The user stays where they are:
+gone shows "No draft to review", not Try again) and on deleted, discarded and dismissed. A
+toast with Undo stays until it's used or closed with its ✕, as an error does, so nobody has to be
+quick (WCAG 2.2.1, the accessibility audit's F3, 2026-12-24; it was 5 and 8 s); Pinch it's also goes
+once its import leaves the queue. The user stays where they are:
 an undone delete says "Back in My recipes" with View (Delete has left the recipe's page); an undone
 discard or dismiss puts the import back in the queue, and the queue's own toast says it's ready to
 review (Review) or failed (Retry). An Undo that fails says "Couldn't undo", with Try again; one

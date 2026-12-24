@@ -32,6 +32,28 @@ test("delete a recipe, then Undo: it's back in My recipes", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Undo dumplings" })).toBeVisible();
 });
 
+// Nobody has to be quick (WCAG 2.2.1): it used to go after 8 s.
+test("a toast with Undo stays until it's closed", async ({ page }) => {
+  const created = await page.request.post("/api/recipes", {
+    data: { title: "Patient pie", ingredients: [{ name: "flour" }], steps: ["Bake."], tags: [] },
+  });
+  const { id } = (await created.json()) as { id: string };
+  await page.goto(`/recipes/${id}`);
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete…" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+
+  const toast = page.getByRole("listitem").filter({ hasText: "Deleted Patient pie" });
+  await expect(toast).toBeVisible();
+  await page.waitForTimeout(9000);
+  await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
+  // By keyboard, the focus isn't lost with it.
+  await toast.getByRole("button", { name: "Close toast" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(toast).toHaveCount(0);
+  await expect(page.locator("body")).not.toBeFocused();
+});
+
 test("Pinch it, then Undo: the link leaves the queue", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Pinch a recipe from a reel").fill("https://youtu.be/e2e-undo");

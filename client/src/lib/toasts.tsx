@@ -14,7 +14,8 @@ const seconds = (n: number) => n * 1000;
 const short = seconds(3);
 const normal = seconds(5);
 const long = seconds(8);
-// An error stays until it's closed, so it can't be missed.
+// An error and an Undo stay until they're closed (✕) or used: an error so it can't be missed, an
+// Undo so nobody has to be quick (WCAG 2.2.1, design §14).
 const untilClosed = Infinity;
 
 // A recipe's title in a toast's sentence or description.
@@ -101,11 +102,11 @@ function keepingFocus(label: string, onClick: () => void) {
   };
 }
 
-// Undo, on the toasts of a send or a delete (design D27). What it does is the caller's: a request,
+// A toast with Undo, on a send or a delete (design D27). What it does is the caller's: a request,
 // then the queries to refresh. Sonner closes the toast as it's pressed; a failure says so, with
 // Try again. A 404 isn't the connection: what it would bring back is gone (deleted for good, or in
 // another tab), and Try again would only fail again.
-function undoAction(undo: () => Promise<void>) {
+function withUndo(undo: () => Promise<void>) {
   const run = () => {
     undo().catch((error: unknown) => {
       if (error instanceof ApiError && error.status === 404) {
@@ -118,7 +119,7 @@ function undoAction(undo: () => Promise<void>) {
       }
     });
   };
-  return keepingFocus("Undo", run);
+  return { duration: untilClosed, closeButton: true, action: keepingFocus("Undo", run) };
 }
 
 // Green, for a step that finished while the user was elsewhere: a draft ready, a recipe saved or
@@ -129,16 +130,14 @@ const finished = {
 };
 
 // Sent: the queue takes it from here. Undo cancels it. The import's id is the toast's, as the
-// queue's toasts are: a draft can be ready before this one's 5 s are up (at once, for a link
-// Pinch has read before, D28), and its ready or failed toast then takes this one's place, and the
-// review page closes it, so its Undo can't delete the draft being reviewed (launch audit flows-1).
+// queue's toasts are: its ready or failed toast takes this one's place, and the review page closes
+// it, so its Undo can't delete the draft being reviewed (launch audit flows-1).
 export function toastPinching(id: string, undo: () => Promise<void>) {
   showToast("message", "Pinching it", {
     id,
     description: "Usually under a minute",
     icon: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
-    duration: normal,
-    action: undoAction(undo),
+    ...withUndo(undo),
   });
 }
 
@@ -153,8 +152,7 @@ export function toastPinchingOrHeld(job: Import, undo: () => Promise<void>) {
     id: job.id,
     description: "Today's limit is reached. Retry it from the queue tomorrow.",
     icon: <Clock className="size-4" />,
-    duration: long,
-    action: undoAction(undo),
+    ...withUndo(undo),
   });
 }
 
@@ -175,8 +173,9 @@ export function toastReady(id: string, title: string, review: () => void, lookAt
     {
       ...finished,
       id,
-      // Sonner merges a toast into the open one with its id: the Pinching toast's spinner goes.
+      // Sonner merges a toast into the open one with its id: the Pinching toast's spinner and ✕ go.
       icon: undefined,
+      closeButton: undefined,
       description: lookAt,
       duration: long,
       action: { label: "Review", onClick: review },
@@ -247,10 +246,7 @@ export function toastDeleted(title: string, undo: () => Promise<void>) {
     <>
       Deleted <Title title={title} />
     </>,
-    {
-      duration: long,
-      action: undoAction(undo),
-    },
+    withUndo(undo),
   );
 }
 
@@ -269,13 +265,12 @@ export function toastRestored(title: string, view: () => void) {
 export function toastDiscarded(title: string | undefined, undo: () => Promise<void>) {
   showToast("success", "Discarded", {
     description: title === undefined ? undefined : <Title title={title} />,
-    duration: long,
-    action: undoAction(undo),
+    ...withUndo(undo),
   });
 }
 
 export function toastDismissed(undo: () => Promise<void>) {
-  showToast("success", "Dismissed", { duration: long, action: undoAction(undo) });
+  showToast("success", "Dismissed", withUndo(undo));
 }
 
 // A change that couldn't reach the server, with Try again. Only for one-click actions, which can

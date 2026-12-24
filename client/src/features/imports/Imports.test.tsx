@@ -720,6 +720,25 @@ test("a draft ready before Pinching it's toast is gone takes its place, Undo and
   // Sonner merges it into the Pinching toast: not with its spinner.
   expect(ready.querySelector(".lucide-loader-circle")).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  // Nor its ✕ and its staying: this one goes by itself.
+  expect(within(ready).queryByRole("button", { name: "Close toast" })).not.toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(9000);
+  expect(ready).not.toBeInTheDocument();
+});
+
+test("Pinching it stays until its import leaves the queue, cancelled in another tab say", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const cooking = importOf({ status: "processing" });
+  const lists = [[], ...Array.from({ length: 20 }, () => [cooking]), []];
+  stubApi(lists);
+  renderApp("/");
+
+  await pinchReel();
+  const pinching = await findToast("Pinching it");
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(pinching).toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(40_000);
+  expect(pinching).not.toBeInTheDocument();
 });
 
 test("Undo on Dismiss's toast brings the failed link back", async () => {
