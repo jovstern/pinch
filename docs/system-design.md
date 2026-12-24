@@ -945,7 +945,8 @@ noise, and M5/M6 only swap the extractor.
 ## 14. Screens
 
 Phone first (§1); the wireframes in `docs/ux/wireframes/` (pass 02, revision 2) show each
-screen at 360 and 1440 px. Every page sits in one frame (D24): a header of three tabs, **Add
+screen at 360 and 1440 px. The first Tab on every signed-in page is **Skip to content**, shown only
+while focused: it takes the focus past the header, to `main` (WCAG 2.4.1). Every page sits in one frame (D24): a header of three tabs, **Add
 recipe** (its badge counts drafts ready to review), **My recipes** and **All recipes** (a Coming
 soon page, §14.1), then the avatar: the
 drawn one the user picked (D62, `client/public/avatars/<id>.svg`), else their Google picture (§8.3), else the dumpling, in a 44 px circle (36 px on a phone, its touch area still 44; the

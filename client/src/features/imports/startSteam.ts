@@ -28,9 +28,9 @@ void main(){
 const SCALE = 0.35;
 // 30 a second, less 4 ms: a frame that comes slightly early isn't skipped.
 const FRAME_MS = 1000 / 30 - 4;
-// "Soft": the strongest the steam gets, per theme. Dark, any stronger and the paste box's red error
-// over the thickest of it would fail AA (4.57:1 here).
-const ALPHA = { light: 0.92, dark: 0.125 };
+// "Soft": the strongest the steam gets, per theme. Dark is fainter than AA needs (the user's call,
+// 2026-12-24): the paste box's red error over the thickest of it is 5.11:1, and would fail past 0.125.
+const ALPHA = { light: 0.92, dark: 0.09 };
 
 // Puts a canvas in the host and runs until the returned function is called. The canvas is made
 // here, not by React, so an effect that runs twice (StrictMode) gets a fresh context each time.

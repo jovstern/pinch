@@ -6,8 +6,10 @@ import { messages } from "@pinch/shared";
 // i18next picks one by count. The strings move here area by area (M10's slices); the rest are
 // still in the components.
 export const en = {
-  // The app's frame: the logo, the tabs, Write a recipe and the avatar's menu (Header, UserMenu).
+  // The app's frame: the logo, the tabs, Write a recipe and the avatar's menu (Header, UserMenu),
+  // and the skip link before them (Layout).
   header: {
+    skipToContent: "Skip to content",
     home: "Pinch, Add recipe",
     nav: "Main",
     addRecipe: "Add recipe",
